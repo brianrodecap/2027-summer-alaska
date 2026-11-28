@@ -11,14 +11,6 @@ import { HeaderRow } from './HeaderRow';
 import { useDayWeather } from './useDayWeather';
 import { usePlaceWeatherLink } from './usePlaceWeatherLink';
 
-// A Stay only ever carries deckGroup/shipZone when its Lodging is a cruise
-// cabin (see Lodging's own "cruise-cabin-only extensions" note in
-// model/types.ts) — the generic, trip-agnostic way to recognize "this day is
-// aboard the ship" without hardcoding this trip's leg id.
-function isCruiseDay(day: Day): boolean {
-  return day.stays.some((s) => Boolean(s.lodging?.deckGroup || s.lodging?.shipZone));
-}
-
 // Sunrise or sunset: the time alone on screen, named for screen readers. A dash
 // holds the place of one that couldn't be looked up, so the other still reads.
 function SunTime({ name, time, href }: { name: string; time: string | null; href: string | null }) {
@@ -35,46 +27,27 @@ function SunTime({ name, time, href }: { name: string; time: string | null; href
 // behind the header's viewport gate: refetched on every visit, never saved with
 // the trip. The moon needs only the date, so it always shows.
 export function DayWeatherRows({ day, inView }: { day: Day; inView: boolean }) {
-  const hasAnyPlace = Boolean(day.sunrisePlaceId || day.sunsetPlaceId || day.weatherPlaceId);
-  // Air quality wants a place for every day, even one with no weatherPlaceId
-  // of its own — the same fallback chain weatherPlaceId itself already falls
-  // back through.
-  const airQualityPlaceId = day.weatherPlaceId ?? day.sunsetPlaceId ?? day.sunrisePlaceId;
-  const marinePlaceId = isCruiseDay(day) ? airQualityPlaceId : null;
-  const { weather, pending } = useDayWeather(
-    {
-      sunrisePlaceId: day.sunrisePlaceId,
-      sunsetPlaceId: day.sunsetPlaceId,
-      weatherPlaceId: day.weatherPlaceId,
-      airQualityPlaceId,
-      marinePlaceId,
-    },
-    day.date,
-    inView,
-  );
-  const sunriseHref = usePlaceWeatherLink(inView ? day.sunrisePlaceId : null);
-  const sunsetHref = usePlaceWeatherLink(inView ? day.sunsetPlaceId : null);
-  const hrefs = {
-    weather: usePlaceWeatherLink(inView ? day.weatherPlaceId : null),
-    aqi: usePlaceWeatherLink(inView ? airQualityPlaceId : null),
-    marine: usePlaceWeatherLink(inView ? marinePlaceId : null),
-  };
+  const { sunrisePlaceId, sunsetPlaceId, weatherPlaceId } = day;
+  const { weather, pending } = useDayWeather(day, inView);
+  const sunriseHref = usePlaceWeatherLink(inView ? sunrisePlaceId : null);
+  const sunsetHref = usePlaceWeatherLink(inView ? sunsetPlaceId : null);
+  const weatherHref = usePlaceWeatherLink(inView ? weatherPlaceId : null);
 
   const lines = weather ? weatherLines(weather) : [];
   const moon = getMoonPhase(day.date);
   const skeleton = <Skeleton variant="text" width={200} />;
   return (
     <>
-      {hasAnyPlace && (!weather || lines.length > 0) && (
+      {weatherPlaceId && (!weather || lines.length > 0) && (
         <HeaderRow label="Weather">
           {pending && skeleton}
           {!pending && !weather && 'Weather unavailable'}
           {lines.map((line) => (
             <div key={line[0].text}>
-              {line.map(({ text, source, color }, i) => (
-                <Fragment key={source + text}>
+              {line.map(({ text, color }, i) => (
+                <Fragment key={text}>
                   {i > 0 && ' · '}
-                  <InfoLink href={hrefs[source]}>
+                  <InfoLink href={weatherHref}>
                     <Box component="span" sx={{ color, whiteSpace: 'nowrap' }}>
                       {text}
                     </Box>
@@ -87,11 +60,22 @@ export function DayWeatherRows({ day, inView }: { day: Day; inView: boolean }) {
       )}
       <HeaderRow label="Sun and moon">
         {pending && skeleton}
-        {(weather?.sunrise || weather?.sunset) && (
+        {weather && (
           <div>
-            <SunTime name="Sunrise" time={weather.sunrise} href={sunriseHref} />
-            {' – '}
-            <SunTime name="Sunset" time={weather.sunset} href={sunsetHref} />
+            {(weather.sunrise || weather.sunset) && (
+              <>
+                <SunTime name="Sunrise" time={weather.sunrise} href={sunriseHref} />
+                {' – '}
+                <SunTime name="Sunset" time={weather.sunset} href={sunsetHref} />
+                {weather.sunsetNextDay && ' (next day)'}
+                {weather.daylight && ' · '}
+              </>
+            )}
+            {weather.daylight && (
+              <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                {weather.daylight}
+              </Box>
+            )}
           </div>
         )}
         <div>

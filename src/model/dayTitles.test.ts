@@ -211,4 +211,25 @@ describe('a day’s header weather place', () => {
     });
     expect(dayOf(data).weatherPlaceId).toBe('p_lodge');
   });
+
+  it('is where the day ends when the lodging has no real place, as a cabin does', () => {
+    const data = trip();
+    data.stays.push({
+      _id: 's1',
+      legId: 'leg_t',
+      scenarioId: null,
+      checkInAt: '2027-06-29T15:00',
+      checkOutAt: '2027-07-01T11:00',
+      lodging: { place: { id: null, label: 'Ship' } },
+      bookingId: null,
+      images: [],
+    });
+    for (const [id, at, place] of [
+      ['early', '2027-06-30T09:00', 'p_first'],
+      ['late', '2027-06-30T16:00', 'p_last'],
+    ]) {
+      data.activities.push({ ...activity(id, at, null), place: { id: place, label: place } });
+    }
+    expect(dayOf(data).weatherPlaceId).toBe('p_last');
+  });
 });

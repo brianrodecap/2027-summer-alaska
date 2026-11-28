@@ -1,7 +1,12 @@
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
 import { todayDateStr } from '../../model/tripModel';
-import { type DayWeather, type DayWeatherPlaces, getDayWeather } from '../../model/weather';
+import {
+  type DayWeather,
+  type DayWeatherSource,
+  getDayWeather,
+  isAtSea,
+} from '../../model/weather';
 
 interface DayWeatherState {
   weather: DayWeather | null;
@@ -11,20 +16,20 @@ interface DayWeatherState {
 }
 
 // Same "key the last result by what it was fetched for" pattern as
-// usePlaceDetails (see useKeyedAsync), keyed on the place ids + date together:
-// the same place can be looked up for several different days (a multi-night
-// Stay), and each one needs its own forecast-vs-average result. `active` is the
-// caller's viewport gate.
-export function useDayWeather(
-  places: DayWeatherPlaces,
-  date: string,
-  active: boolean,
-): DayWeatherState {
-  const ids = Object.values(places);
-  const canFetch = ids.some(Boolean) && hasGoogleApiKey();
-  const key = canFetch && active ? `${ids.join('|')}|${date}` : null;
+// usePlaceDetails (see useKeyedAsync), keyed on everything the lookup reads: the
+// same place can be looked up for several different days (a multi-night Stay),
+// and each one needs its own forecast-vs-average result. A day with no weather
+// place has no places at all. `active` is the caller's viewport gate.
+export function useDayWeather(day: DayWeatherSource, active: boolean): DayWeatherState {
+  const canFetch = Boolean(day.weatherPlaceId) && hasGoogleApiKey();
+  const key =
+    canFetch && active
+      ? [day.date, day.sunrisePlaceId, day.sunsetPlaceId, day.weatherPlaceId, isAtSea(day)].join(
+          '|',
+        )
+      : null;
   const { value: weather, loading } = useKeyedAsync(key, key !== null, () =>
-    getDayWeather(places, date, todayDateStr()),
+    getDayWeather(day, todayDateStr()),
   );
   return { weather, pending: canFetch && (!active || loading) };
 }

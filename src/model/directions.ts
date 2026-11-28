@@ -12,7 +12,7 @@ import { googleApiFetch } from './googleApiFetch';
 import { persisted } from './idbCache';
 import type { Route, RouteVariant, TravelMode } from './types';
 
-const METERS_PER_MILE = 1609.344;
+export const METERS_PER_MILE = 1609.344;
 
 export interface DriveInfo {
   minutes: number;

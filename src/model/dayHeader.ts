@@ -35,13 +35,6 @@ export type LiveHeader = Pick<
   'location' | 'sunrisePlaceId' | 'sunsetPlaceId' | 'weatherPlaceId' | 'summary'
 >;
 
-// The first value that is actually present, in order — the `a ?? b ?? c` chain
-// as a list, so a long fallback chain is one call instead of a branch per link.
-function firstPresent<T>(values: Array<T | null | undefined>): T | null {
-  for (const value of values) if (value !== null && value !== undefined) return value;
-  return null;
-}
-
 // The stay whose checkout is today but check-in wasn't (only touching this day
 // on the way out) is skipped in favor of wherever the day actually ends up.
 // When more than one scenario's Stay claims the same night, an unscoped Stay
@@ -79,18 +72,14 @@ function arrivingTransitOf(
 }
 
 // What names the day: the stay it ends in, else where a Transit arrives, else
-// where one departs, else the leg. The label and the place id each take the
-// first candidate that HAS one, independently.
+// where one departs, else the leg.
 function locationOf(
   frame: Pick<Day, 'leg' | 'transits'>,
   primaryStay: EnrichedStay | null,
   arriving: EnrichedTransit | undefined,
-): { label: string; placeId: string | null } {
+): string {
   const places = [primaryStay?.lodging?.place, arriving?.to, frame.transits[0]?.from];
-  return {
-    label: firstPresent(places.map((p) => p?.label)) ?? frame.leg.name,
-    placeId: firstPresent(places.map((p) => p?.id)),
-  };
+  return places.find((p) => p?.label)?.label ?? frame.leg.name;
 }
 
 // Everything in a day's header except its title (which may borrow a followed
@@ -104,11 +93,14 @@ export function liveHeader(input: LiveHeaderInput): LiveHeader {
   // Sunrise/sunset track wherever the day actually starts and ends — the
   // first/last place with a resolvable id in the day's own rows.
   const dayPlaceIds = orderedPlaceIds(rows);
+  const sunsetPlaceId = dayPlaceIds[dayPlaceIds.length - 1] ?? null;
   return {
-    location: location.label,
+    location,
     sunrisePlaceId: dayPlaceIds[0] ?? null,
-    sunsetPlaceId: dayPlaceIds[dayPlaceIds.length - 1] ?? null,
-    weatherPlaceId: location.placeId,
-    summary: deriveSummary({ scenarioTracks, rows, stays: frame.stays, location: location.label }),
+    sunsetPlaceId,
+    // Where you sleep; a lodging with no real place (a ship's cabin) or no
+    // stay at all leaves where the day ends.
+    weatherPlaceId: primaryStay?.lodging?.place.id ?? sunsetPlaceId,
+    summary: deriveSummary({ scenarioTracks, rows, stays: frame.stays, location }),
   };
 }

@@ -2,6 +2,7 @@
 // list, activity rows, and the open cards — nothing here is
 // scoped to just one of those surfaces (see docs/data-model.html for the
 // entity shapes these draw on).
+import type { SunTimes } from './sunTimes';
 import { activityTimeLabel } from './tripModel';
 import type {
   DiningFormat,
@@ -15,7 +16,6 @@ import type {
   RoutePlaceKind,
   TravelMode,
 } from './types';
-import type { PlaceSunriseSunset } from './weather';
 
 // ---------- enum vocabularies ----------
 // Every value of each union, for pickers, AI tool/extraction schemas, and input
@@ -217,12 +217,11 @@ export function isSunAnchoredActivity(activity: {
 // it. Falls back to the bare label when nothing's resolved yet (still
 // loading, no place to compute from, API key unconfigured) so this is
 // always safe to call.
-export function sunAnchoredTimeLabel(
-  timeLabel: string,
-  resolved: PlaceSunriseSunset | null,
-): string {
-  const time = timeLabel === 'Sunrise' ? resolved?.sunrise : resolved?.sunset;
-  return time ? `${timeLabel} (${time})` : timeLabel;
+export function sunAnchoredTimeLabel(timeLabel: string, resolved: SunTimes | null): string {
+  const rising = timeLabel === 'Sunrise';
+  const time = rising ? resolved?.sunrise : resolved?.sunset;
+  const nextDay = !rising && resolved?.sunsetNextDay ? ', next day' : '';
+  return time ? `${timeLabel} (${time}${nextDay})` : timeLabel;
 }
 
 // A drive-time/leg duration in minutes, formatted for display — plain

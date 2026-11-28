@@ -699,8 +699,8 @@ export interface Day extends DayFrame {
   // Real Google Place ids for the live weather strip, each answering a
   // different question: sunrise/sunset track wherever the day actually
   // starts/ends (the first and last place with a resolvable id in
-  // the day's rows), while the high/low temperature reads the place `location`
-  // was drawn from. null wherever nothing resolves to a real geocodable
+  // the day's rows), while every other reading comes from where you sleep, else
+  // where the day ends. null wherever nothing resolves to a real geocodable
   // point.
   sunrisePlaceId: string | null;
   sunsetPlaceId: string | null;

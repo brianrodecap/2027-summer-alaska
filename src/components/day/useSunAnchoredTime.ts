@@ -1,9 +1,10 @@
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
 import { isSunAnchoredActivity, sunAnchoredTimeLabel } from '../../model/formatting';
+import type { SunTimes } from '../../model/sunTimes';
 import { resolveSunPlaceId, todayDateStr } from '../../model/tripModel';
 import type { Day, EnrichedActivity } from '../../model/types';
-import { getPlaceSunriseSunset, type PlaceSunriseSunset } from '../../model/weather';
+import { getPlaceSunriseSunset } from '../../model/weather';
 
 // A sun-anchored ('Sunrise'/'Sunset' timeLabel, no startAt) Activity's
 // overline time text, folding in a real computed clock time once one
@@ -24,7 +25,7 @@ export function useSunAnchoredTime(
   const shouldFetch = Boolean(placeId) && hasGoogleApiKey();
   const key = placeId ? `${placeId}|${day.date}` : null;
 
-  const { value } = useKeyedAsync<string, PlaceSunriseSunset | null>(key, shouldFetch, () =>
+  const { value } = useKeyedAsync<string, SunTimes | null>(key, shouldFetch, () =>
     getPlaceSunriseSunset(placeId as string, day.date, todayDateStr()),
   );
   return anchored ? sunAnchoredTimeLabel(activity.timeLabel as string, value) : undefined;

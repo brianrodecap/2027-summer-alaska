@@ -215,7 +215,7 @@ const READ_TOOL_DEFINITIONS: BetaTool[] = [
   {
     name: 'get_weather',
     description:
-      "Weather for a trip day at that day's own places: sunrise/sunset, high/low °F, and — inside the ~2-week forecast window only — cloud cover, chance of rain and wind. Beyond the window it returns a multi-year climate average instead (isForecast false); say so when you use it.",
+      "Weather for a trip day at that day's own places: sunrise, sunset (sunsetNextDay when after midnight), daylight length, high/low °F, and, inside the 10-day forecast window only, cloud cover, chance of rain, wind and the day's lowest visibility in miles. Air quality and wave height show when forecast. With no sunrise or sunset, daylight says why: 24 or 0 hr daylight, or 'Sun up from/until' a time when only one end of the day has sun all day. Beyond the window temperatures are a multi-year climate average (isForecast false); say so when you use it.",
     input_schema: {
       type: 'object',
       properties: { date: DATE_PROPERTY },
@@ -300,17 +300,7 @@ export async function runReadTool(
     case 'get_weather': {
       const date = isoDate(input);
       const day = dayFor(ctx, date);
-      const weather = await getDayWeather(
-        {
-          sunrisePlaceId: day.sunrisePlaceId,
-          sunsetPlaceId: day.sunsetPlaceId,
-          weatherPlaceId: day.weatherPlaceId,
-          airQualityPlaceId: null,
-          marinePlaceId: null,
-        },
-        date,
-        ctx.today,
-      );
+      const weather = await getDayWeather(day, ctx.today);
       if (!weather) return `No weather is available for ${date} (no resolvable place that day).`;
       return JSON.stringify({ date, location: day.location, ...weather });
     }

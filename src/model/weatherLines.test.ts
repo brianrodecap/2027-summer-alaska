@@ -6,6 +6,10 @@ import { weatherLines } from './weatherLines';
 const nothing: DayWeather = {
   sunrise: '5:00am',
   sunset: '9:00pm',
+  sunsetNextDay: false,
+  allDaySun: false,
+  daylight: null,
+  visibilityMi: null,
   highF: null,
   lowF: null,
   isForecast: false,
@@ -23,7 +27,7 @@ describe('the weather lines of a day header', () => {
     expect(weatherLines(nothing)).toEqual([]);
   });
 
-  it('orders temperature, then rain, wind and cloud, then air and sea', () => {
+  it('orders temperature, rain and wind, cloud and visibility, then air and sea', () => {
     const all = {
       ...nothing,
       highF: 58,
@@ -32,15 +36,17 @@ describe('the weather lines of a day header', () => {
       precipProbabilityPct: 0,
       windMph: 14,
       cloudCoverPct: 90,
+      visibilityMi: 3,
       aqi: 34,
       waveHeightFt: 3.2,
     };
     expect(texts(all)).toEqual([
       ['58°/49° (forecast)'],
-      ['Rain 0%', 'Wind 14 mph', 'Cloud 90%'],
+      ['Rain 0%', 'Wind 14 mph'],
+      ['Cloud 90%', 'Visibility down to 3 mi'],
       ['AQI 34 (Good)', '3.2 ft seas'],
     ]);
-    expect(weatherLines(all)[2].map((r) => r.source)).toEqual(['aqi', 'marine']);
+    expect(weatherLines(all)[3][0].color).toBeDefined();
   });
 
   it('drops a missing reading and a line left empty', () => {
