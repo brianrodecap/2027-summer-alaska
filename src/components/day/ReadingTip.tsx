@@ -1,7 +1,10 @@
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
-import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Link from '@mui/material/Link';
+import Popover from '@mui/material/Popover';
+import Stack from '@mui/material/Stack';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { type ReactNode, useState } from 'react';
 
@@ -14,47 +17,45 @@ interface ReadingTipProps {
   children: ReactNode;
 }
 
-// A touch screen has only the tap: it opens the tooltip, with the Weather link
-// inside, until the next tap anywhere else, so only one is ever open. Starting a
-// scroll on a reading opens nothing.
+// A touch screen has only the tap: it opens a small popup saying what the reading
+// is, with the Weather link as a button. A tap anywhere else closes it. A popover
+// rather than a tooltip: the link is part of it, so tapping it can't close it
+// first.
 function TapTip({ tip, href, children }: ReadingTipProps) {
-  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
-    // Listens only while open: every day's readings would otherwise answer every tap.
-    <ClickAwayListener
-      onClickAway={() => setOpen(false)}
-      mouseEvent={open ? 'onClick' : false}
-      touchEvent={open ? 'onTouchEnd' : false}
-    >
-      <Tooltip
-        describeChild
-        open={open}
-        disableHoverListener
-        disableFocusListener
-        disableTouchListener
-        title={
-          href ? (
-            <>
-              {tip}
-              <br />
-              <Link href={href} target="_blank" rel="noopener" color="inherit">
-                Open in Weather
-              </Link>
-            </>
-          ) : (
-            tip
-          )
-        }
+    <>
+      <ButtonBase
+        aria-haspopup="dialog"
+        onClick={(e) => setAnchor(e.currentTarget)}
+        // set in its line of text, on the same baseline
+        sx={{ font: 'inherit', display: 'inline', verticalAlign: 'baseline' }}
       >
-        <ButtonBase
-          onClick={() => setOpen((was) => !was)}
-          // set in its line of text, on the same baseline
-          sx={{ font: 'inherit', display: 'inline', verticalAlign: 'baseline' }}
-        >
-          {children}
-        </ButtonBase>
-      </Tooltip>
-    </ClickAwayListener>
+        {children}
+      </ButtonBase>
+      <Popover
+        open={anchor !== null}
+        anchorEl={anchor}
+        onClose={() => setAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Stack sx={{ px: 2, py: 1, gap: 0.5, alignItems: 'flex-start' }}>
+          <Typography variant="body2">{tip}</Typography>
+          {href && (
+            <Button
+              href={href}
+              target="_blank"
+              rel="noopener"
+              variant="outlined"
+              sx={{ minHeight: 44 }}
+            >
+              Open in Weather
+            </Button>
+          )}
+        </Stack>
+      </Popover>
+    </>
   );
 }
 
