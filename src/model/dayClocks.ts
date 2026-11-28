@@ -1,9 +1,9 @@
 // Which clock a day's rows read on, for showing it when a day crosses a zone
 // line (a drive from Denver to Page, a flight to Anchorage) or a clock change:
-// the day header's zone chip, zone labels on times, and a marker where the
+// the day header's Clocks row, zone labels on times, and a marker where the
 // clocks go forward or back. Worked out once per day, in the order the rows
 // show (each list's stay boundaries first and last, and each scenario box's
-// active branch where the box sits), so the chip, the labels and the markers
+// active branch where the box sits), so the row, the labels and the markers
 // all read the same answer.
 import { rowOrder } from './dayLayout';
 import { dragIdOf } from './reorder';

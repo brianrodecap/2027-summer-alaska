@@ -94,7 +94,7 @@ import {
 import { movesSelection } from '../daysview/useDayDrag';
 import { StayExtras, StayGoogle, StayLines } from '../detail/StayCardDetails';
 import { TransitExtras, TransitGoogle, TransitLines } from '../detail/TransitCardDetails';
-import { InfoLink } from '../shared/InfoChip';
+import { InfoLink } from '../shared/InfoLink';
 import { renderMaterialIcon, transitModeIconName, TRAVEL_MODE_ICON } from '../shared/materialIcon';
 import { planColor } from '../shared/planColor';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';

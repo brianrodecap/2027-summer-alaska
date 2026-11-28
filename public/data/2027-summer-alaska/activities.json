@@ -9,7 +9,17 @@
     "text": "Pick up rental car at ANC.",
     "place": {
       "id": "ChIJ13s4RLKiyFYROmJ7yCd4CVU",
-      "label": "Rental Car Center"
+      "label": "Rental Car Center",
+      "timeZone": "America/Anchorage",
+      "images": [
+        {
+          "placePhoto": {
+            "placeId": "ChIJ13s4RLKiyFYROmJ7yCd4CVU"
+          },
+          "credit": null,
+          "caption": null
+        }
+      ]
     },
     "bookingId": "booking_act_jun26_2",
     "mealType": null,
@@ -39,7 +49,7 @@
         "diningFormat": "sit-down",
         "place": {
           "id": "ChIJ14LWxYC9yFYRkKKOyOoSric",
-          "label": "Humpy’s Great Alaskan Alehouse",
+          "label": "Humpy's Great Alaskan Alehouse",
           "images": [
             {
               "placePhoto": {
@@ -48,7 +58,8 @@
               "credit": null,
               "caption": null
             }
-          ]
+          ],
+          "timeZone": "America/Anchorage"
         },
         "includedIn": null,
         "bookingId": null
@@ -5229,7 +5240,8 @@
           "credit": null,
           "caption": null
         }
-      ]
+      ],
+      "timeZone": "America/Anchorage"
     },
     "bookingId": null,
     "mealType": null,

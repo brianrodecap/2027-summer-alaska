@@ -12,7 +12,7 @@ import { todayDateStr } from '../../model/tripModel';
 import type { Place } from '../../model/types';
 import { getPlaceTemperature, type PlaceTemperature } from '../../model/weather';
 import { temperatureColor } from '../../model/weatherColors';
-import { InfoLink } from '../shared/InfoChip';
+import { InfoLink } from '../shared/InfoLink';
 import { useInViewport } from './useInViewport';
 import { usePlaceWeatherLink } from './usePlaceWeatherLink';
 
@@ -34,7 +34,7 @@ function usePlaceElevation(placeId: string | null) {
 // sits in a card's header, right of the name and left of the photo. Off (renders
 // nothing) unless at least one toggle is on and the entity actually resolves a Place.
 //
-// Gated behind the same viewport check DayWeatherChips uses: DaysView mounts
+// Gated behind the same viewport check DayWeatherRows uses: DaysView mounts
 // every day's rows at once regardless of scroll position, so without this
 // every enabled row across the whole trip would fetch the instant the page
 // loads instead of as each one actually scrolls into view.

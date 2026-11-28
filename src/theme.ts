@@ -17,11 +17,7 @@ import {
 // ScenarioTabsSection's existing primary/error semantic mapping), so `error` below is the
 // mustard-gold, not a literal warning red.
 export interface ConditionsPalette {
-  sunrise: string;
-  sunset: string; // dusk indigo
-  moon: string; // night-sky violet — distinct from sunset's indigo
-  wind: string; // breeze teal
-  wave: string; // ocean blue — distinct from wind's teal and sunset's indigo
+  moon: string; // violet: AI drafts and the route planner's draft line
   elevation: string; // terrain brown — distinct from every weather color
   alertExtreme: string; // NWS "Extreme": reds nothing else on the site uses,
   alertSevere: string; // since no other reading says "this can hurt someone"
@@ -52,9 +48,9 @@ declare module '@mui/material/styles' {
       highest: string;
     };
     // Fixed, domain-meaningful accents for the day list's live-conditions icons
-    // (weather/travel/elevation chips) and the top severities of an NWS alert.
+    // (elevation lines, drafts) and the top severities of an NWS alert.
     // Not tied to primary/secondary/error's scenario semantics — each names what
-    // the color *depicts* (sunrise gold, road brown), so each mode can tune its
+    // the color *depicts* (night violet, terrain brown), so each mode can tune its
     // own value where the other's would be illegible on its ground.
     conditions: ConditionsPalette;
     // The route planner's variant line colors: direct, then the scenic ones in
@@ -102,11 +98,7 @@ const DARK_PALETTE: PaletteOptions = {
     main: '#f2c14e',
   },
   conditions: {
-    sunrise: '#f9a825',
-    sunset: '#5c6bc0',
     moon: '#9575cd',
-    wind: '#00897b',
-    wave: '#0277bd',
     elevation: '#8d6e63',
     alertExtreme: '#c62828',
     alertSevere: '#e64a19',
@@ -162,11 +154,7 @@ const LIGHT_PALETTE: PaletteOptions = {
   },
   // Dark palette's accents, deepened where they'd wash out on cream.
   conditions: {
-    sunrise: '#b26a00',
-    sunset: '#3f4fa0',
     moon: '#6a4fb0',
-    wind: '#00695c',
-    wave: '#01579b',
     elevation: '#7a5a4e',
     alertExtreme: '#b71c1c',
     alertSevere: '#c43e12',

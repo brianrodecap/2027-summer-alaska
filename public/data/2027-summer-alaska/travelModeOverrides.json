@@ -122,5 +122,17 @@
   {
     "segmentKey": "segment:activity-act_jul4_5->stay-3aaee9b5-4d98-4c45-a29f-15aa732ee0dd-2027-07-04",
     "mode": "WALK"
+  },
+  {
+    "segmentKey": "segment:transit-transit_portalsworth_out-arrive->activity-act_lc_d2_portalsworth_hike",
+    "mode": "WALK"
+  },
+  {
+    "segmentKey": "segment:activity-act_lc_d2_portalsworth_hike->activity-a570c483-3e78-47d0-ba9e-c688d8759d11",
+    "mode": "WALK"
+  },
+  {
+    "segmentKey": "segment:activity-a570c483-3e78-47d0-ba9e-c688d8759d11->transit-transit_portalsworth_return-depart",
+    "mode": "WALK"
   }
 ]

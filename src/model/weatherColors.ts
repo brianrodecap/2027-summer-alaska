@@ -1,8 +1,5 @@
-// Colors describing weather conditions, shared by DayWeatherChips,
-// PlaceConditionsLine, and DayAlertsBanner — kept in one pure module (rather
-// than exported alongside the DayWeatherChips component) so a palette tweak
-// in one place can't silently desync from the others, and so the component
-// file itself only exports components.
+// Colors describing weather conditions, for the day header's air quality, a
+// card's temperature and the alerts banner, in one pure module.
 
 export const CLOUD_COLOR = '#78909c'; // overcast blue-grey
 export const RAIN_COLOR = '#1e88e5'; // rain blue

@@ -20,10 +20,8 @@ import { useDayAlerts } from './useDayAlerts';
 // theme's dedicated `conditions.alertExtreme`/`alertSevere` reds (nothing else
 // on the site uses them, since no other reading here ever needed to say "this
 // can hurt someone"); the rest are fixed, domain-accurate weatherColors.ts
-// values — AQI_BANDS' exact amber for Moderate and DayWeatherChips's
-// rain-blue/cloud-grey for Minor/Unknown, so "amber = use some caution" and
-// "blue-grey = informational" mean the same thing across every weather
-// surface on the site.
+// values: AQI_BANDS' exact amber for Moderate, so amber means "use some
+// caution" in the header too, and blue and grey for Minor and Unknown.
 function severityColor(severity: NwsSeverity, palette: Theme['palette']): string {
   switch (severity) {
     case 'Extreme':
@@ -84,7 +82,7 @@ function AlertCard({ alert }: { alert: NwsAlert }) {
 // National Weather Service alerts (watches/warnings/advisories) active for
 // this day's places — rendered at the very top of the day block, ahead of
 // the sticky header's own Collapse, so a live severe-weather alert can't be
-// hidden by collapsing the day the way DayWeatherChips/NotesCluster can (see
+// hidden by collapsing the day the way DayWeatherRows/NotesCluster can (see
 // DayAccordion). Only ever fetches for the day matching the real-world today/
 // tomorrow (useDayAlerts); every other day renders nothing, no skeleton
 // either, since there's nothing to wait on.

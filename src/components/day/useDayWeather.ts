@@ -5,30 +5,26 @@ import { type DayWeather, type DayWeatherPlaces, getDayWeather } from '../../mod
 
 interface DayWeatherState {
   weather: DayWeather | null;
-  loading: boolean;
-  failed: boolean;
+  // Still to be looked up or being looked up; false once there's an answer, or
+  // there never will be one.
+  pending: boolean;
 }
 
 // Same "key the last result by what it was fetched for" pattern as
-// usePlaceDetails (see useKeyedAsync), just keyed on the three place ids +
-// date together — the same place can be looked up for several different days
-// (a multi-night Stay), and each one needs its own forecast-vs-average result.
-export function useDayWeather(places: DayWeatherPlaces, date: string): DayWeatherState {
-  const { sunrisePlaceId, sunsetPlaceId, weatherPlaceId, airQualityPlaceId, marinePlaceId } =
-    places;
-  const hasAnyPlace = Boolean(
-    sunrisePlaceId || sunsetPlaceId || weatherPlaceId || airQualityPlaceId || marinePlaceId,
+// usePlaceDetails (see useKeyedAsync), keyed on the place ids + date together:
+// the same place can be looked up for several different days (a multi-night
+// Stay), and each one needs its own forecast-vs-average result. `active` is the
+// caller's viewport gate.
+export function useDayWeather(
+  places: DayWeatherPlaces,
+  date: string,
+  active: boolean,
+): DayWeatherState {
+  const ids = Object.values(places);
+  const canFetch = ids.some(Boolean) && hasGoogleApiKey();
+  const key = canFetch && active ? `${ids.join('|')}|${date}` : null;
+  const { value: weather, loading } = useKeyedAsync(key, key !== null, () =>
+    getDayWeather(places, date, todayDateStr()),
   );
-  const shouldFetch = hasAnyPlace && hasGoogleApiKey();
-  const key = hasAnyPlace
-    ? `${sunrisePlaceId}|${sunsetPlaceId}|${weatherPlaceId}|${airQualityPlaceId}|${marinePlaceId}|${date}`
-    : null;
-
-  const {
-    value: weather,
-    loading,
-    failed,
-  } = useKeyedAsync(key, shouldFetch, () => getDayWeather(places, date, todayDateStr()));
-
-  return { weather, loading, failed };
+  return { weather, pending: canFetch && (!active || loading) };
 }

@@ -15,14 +15,10 @@ import { DEFAULT_NOTE_KIND } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { DayAlertsBanner } from './DayAlertsBanner';
 import { DayHeader } from './DayHeader';
-import { DayInfoStrip } from './DayInfoStrip';
 import { DAY_SCROLL_GAP, dayElementId, DAYS_APP_BAR_HEIGHT } from './dayLayout';
 import { DayMenu } from './DayMenu';
 import { DayPoster } from './DayPoster';
 import { DayTimeline } from './DayTimeline';
-import { DayTravelChip } from './DayTravelChip';
-import { DayWeatherChips } from './DayWeatherChips';
-import { useInViewport } from './useInViewport';
 
 // One of the accordion's own two AccordionActions — lets a day that's
 // missing something (a meal, a leg of a drive, a place to sleep, a
@@ -61,18 +57,13 @@ function AddNoteButton({ date, dateLabel }: { date: string; dateLabel: string })
   );
 }
 
-// One MUI Accordion per Day — AccordionSummary (date/title, the live
-// weather/travel info strip) stays sticky at the top of the viewport while
-// that day's own AccordionDetails (notes, the full timeline) scrolls past,
-// then hands off to the next day's summary the moment this one's block
-// scrolls out of view. DayAlertsBanner stays outside the Accordion
-// entirely — a park-closure warning has to stay visible even while the day
-// is collapsed, so it can never live inside AccordionDetails. The info
-// strip itself (DayTravelChip/DayWeatherChips) only renders while expanded
-// — tapping DayTravelChip opens the map dialog directly, so there's no
-// separate map button; collapsing a day hides it along with everything
-// else in AccordionDetails' spirit, even though the strip technically
-// lives in AccordionSummary for sticky-positioning reasons.
+// One MUI Accordion per Day — AccordionSummary (the day header's rows) stays
+// sticky at the top of the viewport while that day's own AccordionDetails
+// (notes, the full timeline) scrolls past, then hands off to the next day's
+// summary the moment this one's block scrolls out of view. DayAlertsBanner
+// stays outside the Accordion entirely — a park-closure warning has to stay
+// visible even while the day is collapsed. Collapsing hides the travel,
+// weather and sun rows.
 //
 // Memoized: DaysView holds several bits of dialog-open state (the map
 // dialog, scroll elevation) that change on nearly every tap. Without memo, each of those
@@ -92,7 +83,6 @@ export const DayAccordion = memo(function DayAccordion({
   poster?: { tripStart: string | null };
 }) {
   const [expanded, setExpanded] = useState(true);
-  const { ref: infoRef, inView } = useInViewport<HTMLDivElement>();
 
   return (
     <Box
@@ -123,46 +113,7 @@ export const DayAccordion = memo(function DayAccordion({
             px: 2,
           }}
         >
-          <Box
-            sx={{
-              display: 'grid',
-              width: '100%',
-              minWidth: 0,
-              gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) minmax(0, 1.4fr)' },
-              gridTemplateAreas: {
-                xs: `"title" "info"`,
-                sm: `"title info"`,
-              },
-              columnGap: 1,
-              rowGap: 0.75,
-              alignItems: 'center',
-            }}
-          >
-            <Box sx={{ gridArea: 'title', minWidth: 0 }}>
-              <DayHeader day={day} expanded={expanded} poster={Boolean(poster)} />
-            </Box>
-            {/* Stays mounted while collapsed (hidden via display:none, not
-                unmounted) so this box's viewport latch and DayTravelChip/
-                DayWeatherChips' resolved weather/travel keep their state
-                across a collapse/re-expand instead of re-fetching and
-                flashing loading skeletons again every time. One latch here
-                (rather than one per child) means the two rows observe a
-                single shared element instead of two. */}
-            <Box
-              ref={infoRef}
-              sx={{
-                gridArea: 'info',
-                minWidth: 0,
-                justifySelf: { xs: 'stretch', sm: 'end' },
-                display: expanded ? 'block' : 'none',
-              }}
-            >
-              <DayInfoStrip>
-                <DayTravelChip day={day} onOpenMap={onOpenMap} inView={inView} />
-                <DayWeatherChips day={day} inView={inView} />
-              </DayInfoStrip>
-            </Box>
-          </Box>
+          <DayHeader day={day} expanded={expanded} poster={Boolean(poster)} onOpenMap={onOpenMap} />
           <DayMenu day={day} />
         </AccordionSummary>
         <AccordionDetails sx={{ px: 2 }}>

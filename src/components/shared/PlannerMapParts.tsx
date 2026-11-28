@@ -7,6 +7,7 @@ import { type Ref, useEffect, useState } from 'react';
 
 import type { Coordinates } from '../../model/placeCoordinates';
 import { materialIcon } from './materialIcon';
+import { VISUALLY_HIDDEN } from './visuallyHidden';
 
 // The pieces the route planner's map and the day map share, so the two look alike.
 
@@ -18,16 +19,6 @@ const RemoveIcon = materialIcon('remove');
 const PREVIEW_ZOOM = 9;
 
 const RING = 22;
-
-// Text a screen reader reads that nobody sees.
-const VISUALLY_HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-} as const;
 
 // A ring on a point, in a line's color: filled for an end or the stop a preview is
 // at, an open ring for a via. `glyph` is what is inside it. Its name shows beside it

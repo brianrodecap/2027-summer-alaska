@@ -678,7 +678,7 @@ describe('travel segments', () => {
     expect(pairs).toEqual(['p_Home Cafe>p_Home Airport', 'p_Far Airport>p_Rental Office']);
   });
 
-  // segmentKey is what DayTravelChip resolves a travel-mode override against;
+  // segmentKey is what DayTravelRow resolves a travel-mode override against;
   // null means "no override to look up, fall back to DRIVE" — a "Staying"
   // night's stop has no single row of its own to key off.
   it('has a null segmentKey for a hop touching a Staying night', () => {

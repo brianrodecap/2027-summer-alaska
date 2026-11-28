@@ -114,21 +114,34 @@ export function portCallWhenLabel(call: PortCall): string {
 export const portCallIcon = (kind: PortCall['kind']) =>
   kind === 'scenic' ? 'landscape' : 'anchor';
 
-// Only the end(s) of the stop that fall on `date`: an overnight stay reads
-// "Arrives 8:00 PM" on its first day and "All aboard 6:00 AM" on its last.
-export function portCallDayLabel(call: PortCall, date: string): string {
-  const arrivesToday = !!call.arrivesAt && dateOnly(call.arrivesAt) === date;
-  const departsToday = !!call.departsAt && dateOnly(call.departsAt) === date;
-  const where = call.kind === 'scenic' ? `Cruising past ${call.place.label}` : call.place.label;
-  const aboard = call.kind === 'port' ? 'All aboard' : 'Leaves';
-  const at = (t: string | null | undefined) => (t ? formatTime(t) : '');
-  if (arrivesToday && departsToday) {
-    return `${where} · ${at(call.arrivesAt)}–${at(call.departsAt)}${call.kind === 'port' ? ' (all aboard)' : ''}`;
+// A ship call's times on one of its days: only the end(s) of the stop that fall
+// on `date`.
+function portCallTimes(call: PortCall, date: string): string {
+  const on = (t: string | null | undefined) => (t && dateOnly(t) === date ? formatTime(t) : null);
+  const arrives = on(call.arrivesAt);
+  const departs = on(call.departsAt);
+  const port = call.kind === 'port';
+  if (arrives && departs) {
+    return port ? `${arrives} ashore, all aboard ${departs}` : `${arrives} to ${departs}`;
   }
-  if (arrivesToday)
-    return `${where} · Arrives ${at(call.arrivesAt)}${call.departsAt ? ' · overnight' : ''}`;
-  if (departsToday) return `${where} · ${aboard} ${at(call.departsAt)}`;
-  return where;
+  if (arrives) return `Arrives ${arrives}${call.departsAt ? ', overnight' : ''}`;
+  if (departs) return `${port ? 'All aboard' : 'Leaves'} ${departs}`;
+  return 'All day';
+}
+
+// The day header's rows for a day's ship calls. The place is left out when the
+// day has one call and its title already names it: the title is the place's
+// name, or the start of it.
+export function portCallRows(calls: PortCall[], date: string, title: string) {
+  return calls.map((call) => {
+    const named = calls.length === 1 && `${call.place.label} `.startsWith(`${title} `);
+    const times = portCallTimes(call, date);
+    return {
+      key: `${call.place.label}-${call.arrivesAt}-${call.departsAt}`,
+      label: call.kind === 'port' ? 'In port' : 'At sea',
+      text: named ? times : `${call.place.label}: ${times}`,
+    };
+  });
 }
 
 // Port calls in the order the ship makes them; a call with neither time
