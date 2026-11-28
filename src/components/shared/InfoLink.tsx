@@ -1,6 +1,8 @@
 import Link from '@mui/material/Link';
 import type { ReactNode } from 'react';
 
+import { OUTSIDE_LINK_PROPS } from './outsideLink';
+
 // A tappable deep link (a Weather-app link today, but any URL works)
 // wrapping content when one resolved, rendered plain otherwise — the same
 // optional-link shape every weather, elevation and travel reading on the site
@@ -19,14 +21,11 @@ export function InfoLink({
   return (
     <Link
       href={href}
-      target="_blank"
-      rel="noopener"
       aria-label={label}
-      // Stops the click from bubbling up to a clickable ancestor — the
-      // day header's AccordionSummary would otherwise toggle expand/collapse
-      // in the same tap that opens the external link.
+      // Stops the click from bubbling up to a clickable ancestor, such as a
+      // timeline card, which would otherwise open in the same tap.
       onClick={(event) => event.stopPropagation()}
-      sx={{ color: 'inherit', textDecoration: 'none' }}
+      {...OUTSIDE_LINK_PROPS}
     >
       {children}
     </Link>

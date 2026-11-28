@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DayKind } from './dayKind';
-import { kindStamp, planCount, posterCaption } from './dayPoster';
+import { kindStamp, planCount, posterCaption, shortDate } from './dayPoster';
 
 describe('the caption of a day poster', () => {
   it('names the day of the month, the weekday, the month and the day of the trip', () => {
@@ -54,5 +54,11 @@ describe('the stamp of a kind of day', () => {
     expect(planCount([tab('a'), tab('a'), tab('a'), tab('b')])).toBe(3);
     expect(planCount([tab('a')])).toBe(1);
     expect(planCount([])).toBe(0);
+  });
+});
+
+describe('the date in a day’s pinned strip', () => {
+  it('is the weekday and the day of the month, with no leading zero', () => {
+    expect(shortDate('2027-07-05')).toBe('Mon 5');
   });
 });

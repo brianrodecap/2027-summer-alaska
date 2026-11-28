@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { TEST_TODAY } from '../test/today';
-import { daySelectionRows, daySelectionState } from './daySelection';
+import { daySelectionRows } from './daySelection';
 import { buildLiveDays } from './liveDays';
 import { applyMoveToDay, selectionToMove } from './moveToDay';
 import { activityNodeKey, buildTripView } from './tripModel';
@@ -107,7 +107,7 @@ function busyDay(): TripData {
   return data;
 }
 
-describe('what "select this day" selects', () => {
+describe('what "move this day" takes', () => {
   it('takes each activity, drive and plan group, and leaves the stay', () => {
     const rows = daySelectionRows(dayOf(busyDay()), new Set());
     const walk = rows.find((r) => r.members.activityIds.includes('walk'))!;
@@ -155,20 +155,6 @@ describe('what "select this day" selects', () => {
       images: [],
     });
     expect(daySelectionRows(dayOf(data), new Set())).toEqual([]);
-  });
-});
-
-describe('how much of a day is selected', () => {
-  const rows = daySelectionRows(dayOf(busyDay()), new Set());
-
-  it('is none, some or all of its rows', () => {
-    expect(daySelectionState(rows, new Set())).toBe('none');
-    expect(daySelectionState(rows, new Set([rows[0].dragId]))).toBe('some');
-    expect(daySelectionState(rows, new Set(rows.map((r) => r.dragId)))).toBe('all');
-  });
-
-  it('ignores selected rows that belong to other days', () => {
-    expect(daySelectionState(rows, new Set(['activity-elsewhere']))).toBe('none');
   });
 });
 

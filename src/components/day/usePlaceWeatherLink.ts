@@ -10,7 +10,7 @@ import { weatherAppUrl } from '../../model/weatherLink';
 export function usePlaceWeatherLink(placeId: string | null): string | null {
   const { value } = useKeyedAsync(placeId, placeId !== null, async (id: string) => {
     const coords = await getCoordinates(id);
-    return weatherAppUrl(coords);
+    return weatherAppUrl(coords, navigator.userAgent);
   });
   return value;
 }

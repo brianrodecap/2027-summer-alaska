@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 
 import { dayKind } from '../../model/dayKind';
 import { kindStamp, planCount, posterCaption } from '../../model/dayPoster';
@@ -10,8 +11,17 @@ import { SCENE_FOR_KIND } from './art/sceneFor';
 import { DayTitleField } from './DayTitleField';
 
 // A day's poster: the scene for its kind of day, the day of the month in large gold,
-// "Tue · June · Day 4", the title, and a stamp naming the kind of day.
-export function DayPoster({ day, tripStart }: { day: Day; tripStart: string | null }) {
+// "Tue · June · Day 4", the title, a stamp naming the kind of day, and the day's
+// controls.
+export function DayPoster({
+  day,
+  tripStart,
+  controls,
+}: {
+  day: Day;
+  tripStart: string | null;
+  controls: ReactNode;
+}) {
   const kind = dayKind(day);
   const caption = posterCaption(day.date, tripStart);
   const stamp = kindStamp(kind, planCount(day.scenarioTracks));
@@ -23,13 +33,25 @@ export function DayPoster({ day, tripStart }: { day: Day; tripStart: string | nu
       <Box sx={{ position: 'absolute', inset: 0 }}>
         <PosterScene scene={SCENE_FOR_KIND[kind]} />
       </Box>
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 8,
+          right: 8,
+          zIndex: 1,
+          borderRadius: 6,
+          bgcolor: 'rgba(20,14,6,0.35)',
+        }}
+      >
+        {controls}
+      </Box>
       {stamp && (
         <Typography
           component="span"
           sx={{
             position: 'absolute',
             top: 12,
-            right: 12,
+            left: 12,
             px: 1,
             py: 0.5,
             border: '1.5px solid currentColor',
@@ -76,7 +98,7 @@ export function DayPoster({ day, tripStart }: { day: Day; tripStart: string | nu
           >
             {caption.dayLine}
           </Typography>
-          <DayTitleField day={day} expanded onPoster />
+          <DayTitleField day={day} onPoster />
         </Box>
       </Box>
     </Box>

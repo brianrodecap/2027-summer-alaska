@@ -12,7 +12,7 @@ import {
 
 // Per statically built view: what each date's live Day was last time, so a
 // selection change that doesn't touch a date hands that date back as the very
-// same object (DayAccordion is memoized on it). Keyed by the view because a
+// same object (DayBlock is memoized on it). Keyed by the view because a
 // new view means every frame is new anyway — nothing to reuse. Only ever
 // WRITTEN from an effect (a committed render), never while rendering, so a
 // render React discards (StrictMode's double invoke, an interrupted concurrent

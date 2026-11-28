@@ -13,7 +13,7 @@ import { parseIsoDateUTC, parseMonthDayUTC } from './isoDate';
 import { fetchOpenMeteoJson } from './openMeteoClient';
 import { type Coordinates, coordKey, getCoordinates } from './placeCoordinates';
 import { daySun, type SunTimes, sunTimes } from './sunTimes';
-import { addDaysStr } from './tripModel';
+import { addDaysStr, isKnownZone, wallClockIn, wallClockMs } from './tripModel';
 import type { Day } from './types';
 
 // One place's weather on one date. Its sun, temperature and sky ride on one
@@ -59,7 +59,7 @@ const CLIMATE_WINDOW_DAYS = 3;
 // Versions this file's own persisted cache entries (climate averages) — see
 // placeCoordinates.ts/elevation.ts for their own independent versions of the
 // same idea, since coordinates/elevation moved out to their own modules.
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 
 // Climate history shifts slowly — a month is a comfortable margin against
 // re-pulling the whole archive every single session, while still picking up
@@ -98,10 +98,33 @@ function miles(meters: number | null | undefined): number | null {
 // its arrays under `.daily` the same way — generic over which fields a
 // particular request actually asked for.
 function fetchOpenMeteoDaily<T extends { time: string[] }>(url: string): Promise<T | null> {
-  return fetchOpenMeteoJson(url).then((json) => {
-    const daily = (json as { daily?: T } | null)?.daily;
-    return daily?.time?.length ? daily : null;
-  });
+  return fetchOpenMeteoJson(url).then((json) => onLocalClock(json as DailyResponse<T> | null));
+}
+
+interface DailyResponse<T> {
+  utc_offset_seconds?: number;
+  timezone?: string;
+  daily?: T;
+}
+
+// A response's daily block with its sunrise and sunset on the place's own clock;
+// null when it has no days. Open-Meteo writes every time in a response on one UTC
+// offset (utc_offset_seconds, the zone's offset when asked), so a summer date
+// asked about in winter comes back an hour early.
+export function onLocalClock<T extends { time: string[]; sunrise?: string[]; sunset?: string[] }>(
+  response: DailyResponse<T> | null,
+): T | null {
+  const daily = response?.daily;
+  if (!daily?.time?.length) return null;
+  const { utc_offset_seconds: offset, timezone } = response as DailyResponse<T>;
+  if (offset === undefined || !timezone || !isKnownZone(timezone)) return daily;
+  const local = (times: string[] | undefined) =>
+    times?.map((at) => wallClockIn(wallClockMs(at) - offset * 1000, timezone));
+  return {
+    ...daily,
+    ...(daily.sunrise && { sunrise: local(daily.sunrise) }),
+    ...(daily.sunset && { sunset: local(daily.sunset) }),
+  };
 }
 
 // Keyed on place + date, not just place — unlike coordinates/climate, a
@@ -126,7 +149,11 @@ function fetchForecastDay(coords: Coordinates, date: string): Promise<PlaceForec
       `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration,cloud_cover_mean,precipitation_probability_max,wind_speed_10m_max,visibility_min` +
       `&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date=${date}&end_date=${date}`;
     return fetchOpenMeteoDaily<DailyBlock>(url).then((daily) => {
-      if (!daily) return null;
+      // A day at the edge of the model can come back blank: the average stands in,
+      // rather than a blank reading as 0°.
+      if (!daily || daily.temperature_2m_max[0] == null || daily.temperature_2m_min[0] == null) {
+        return null;
+      }
       return {
         ...sunTimes(daily.sunrise[0], daily.sunset[0], daily.daylight_duration[0]),
         highF: Math.round(daily.temperature_2m_max[0]),
@@ -193,7 +220,7 @@ async function fetchClimateYears(
         `&temperature_unit=fahrenheit&timezone=auto`;
       const daily = await fetchOpenMeteoDaily<DailyBlock>(url);
       if (!daily) return [];
-      return daily.time.map((date, i) => ({
+      const days = daily.time.map((date, i) => ({
         monthDay: date.slice(5),
         highF: daily.temperature_2m_max[i],
         lowF: daily.temperature_2m_min[i],
@@ -201,6 +228,9 @@ async function fetchClimateYears(
         sunset: daily.sunset[i],
         daylightSeconds: daily.daylight_duration[i],
       }));
+      // A day the archive hasn't filled yet comes back blank, which would
+      // average in as 0°.
+      return days.filter((day) => day.highF != null && day.lowF != null);
     }),
   );
   return perYear.flat();
@@ -376,8 +406,8 @@ function fetchWaveHeightFt(coords: Coordinates, date: string): Promise<number | 
       `https://marine-api.open-meteo.com/v1/marine?latitude=${coords.lat}&longitude=${coords.lng}` +
       `&daily=wave_height_max&length_unit=imperial&timezone=auto&start_date=${date}&end_date=${date}`;
     const daily = await fetchOpenMeteoDaily<MarineDailyBlock>(url);
-    if (!daily?.wave_height_max?.length) return null;
-    return Math.round(daily.wave_height_max[0] * 10) / 10;
+    const height = daily?.wave_height_max?.[0];
+    return height == null ? null : Math.round(height * 10) / 10;
   });
 }
 
@@ -398,7 +428,7 @@ async function getWaveHeightFt(
 // weather place.
 export type DayWeatherSource = Pick<
   Day,
-  'date' | 'sunrisePlaceId' | 'sunsetPlaceId' | 'weatherPlaceId'
+  'date' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace'
 > & { stays: Pick<Day['stays'][number], 'lodging'>[] };
 
 // Only a cruise cabin's lodging carries a deck or ship zone, so either one marks
@@ -412,12 +442,13 @@ export async function getDayWeather(
   today: string,
 ): Promise<DayWeather | null> {
   if (!hasGoogleApiKey()) return null;
+  const [sunriseId, sunsetId, weatherId] = [
+    day.sunrisePlace,
+    day.sunsetPlace,
+    day.weatherPlace,
+  ].map((place) => place?.id ?? null);
   const uniqueIds = [
-    ...new Set(
-      [day.sunrisePlaceId, day.sunsetPlaceId, day.weatherPlaceId].filter((id): id is string =>
-        Boolean(id),
-      ),
-    ),
+    ...new Set([sunriseId, sunsetId, weatherId].filter((id): id is string => id !== null)),
   ];
   if (!uniqueIds.length) return null;
 
@@ -432,16 +463,16 @@ export async function getDayWeather(
     Promise.allSettled(
       uniqueIds.map(async (id) => [id, await getPlaceWeather(id, day.date, today)] as const),
     ),
-    getAirQuality(day.weatherPlaceId, day.date, today),
-    getWaveHeightFt(isAtSea(day) ? day.weatherPlaceId : null, day.date, today),
+    getAirQuality(weatherId, day.date, today),
+    getWaveHeightFt(isAtSea(day) ? weatherId : null, day.date, today),
   ]);
   for (const outcome of settled) {
     if (outcome.status === 'fulfilled') resolved.set(...outcome.value);
   }
 
-  const sunriseWeather = day.sunrisePlaceId ? resolved.get(day.sunrisePlaceId) : null;
-  const sunsetWeather = day.sunsetPlaceId ? resolved.get(day.sunsetPlaceId) : null;
-  const tempWeather = day.weatherPlaceId ? resolved.get(day.weatherPlaceId) : null;
+  const sunriseWeather = sunriseId ? resolved.get(sunriseId) : null;
+  const sunsetWeather = sunsetId ? resolved.get(sunsetId) : null;
+  const tempWeather = weatherId ? resolved.get(weatherId) : null;
   if (!sunriseWeather && !sunsetWeather && !tempWeather && aqi === null && marine === null) {
     return null;
   }

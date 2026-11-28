@@ -46,6 +46,7 @@ export function SelectionBar() {
       </Typography>
       <Button
         size="small"
+        variant="contained"
         startIcon={<EventIcon />}
         sx={{ whiteSpace: 'nowrap' }}
         onClick={() => requestMove(moves, clearRowSelection)}

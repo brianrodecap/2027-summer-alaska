@@ -80,17 +80,16 @@ function AlertCard({ alert }: { alert: NwsAlert }) {
 }
 
 // National Weather Service alerts (watches/warnings/advisories) active for
-// this day's places — rendered at the very top of the day block, ahead of
-// the sticky header's own Collapse, so a live severe-weather alert can't be
-// hidden by collapsing the day the way DayWeatherRows/NotesCluster can (see
-// DayAccordion). Only ever fetches for the day matching the real-world today/
-// tomorrow (useDayAlerts); every other day renders nothing, no skeleton
+// this day's places — rendered above the header's facts and outside what
+// collapsing hides, so a live severe-weather alert stays visible on a collapsed
+// day (see DayBlock). Only ever fetches for the day matching the real-world
+// today/tomorrow (useDayAlerts); every other day renders nothing, no skeleton
 // either, since there's nothing to wait on.
 export function DayAlertsBanner({ day }: { day: Day }) {
   const { alerts } = useDayAlerts(day.date, [
-    day.weatherPlaceId,
-    day.sunsetPlaceId,
-    day.sunrisePlaceId,
+    day.weatherPlace?.id ?? null,
+    day.sunsetPlace?.id ?? null,
+    day.sunrisePlace?.id ?? null,
   ]);
   if (!alerts.length) return null;
   return (

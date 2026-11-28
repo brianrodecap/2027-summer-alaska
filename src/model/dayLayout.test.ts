@@ -330,7 +330,7 @@ describe('layoutDay', () => {
         mealOptionIndex: new Map(),
       });
       const day = days.find((d) => d.date === '2027-06-01')!;
-      return [day.sunrisePlaceId, day.sunsetPlaceId];
+      return [day.sunrisePlace?.id ?? null, day.sunsetPlace?.id ?? null];
     };
     expect(headerOf(new Map())).toEqual(['p_i_first', 'p_i_last']);
     expect(headerOf(new Map([['a+i', 'a']]))).toEqual(['p_a_only', 'p_a_only']);

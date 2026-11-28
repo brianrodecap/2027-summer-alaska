@@ -6,7 +6,7 @@ import type { Note, NoteKind, Ref } from '../model/types';
 export interface NoteEditContextValue {
   // ref is whatever the new note should concern — an entity ref for a
   // row-attached note (see RowMenu), or a date/dateRange ref for a
-  // whole-day one (see DayAccordion's AddNoteButton).
+  // whole-day one (see DayBlock's AddNoteButton).
   openNoteCreate: (ref: Ref, kind: NoteKind) => void;
   openNoteEdit: (note: Note) => void;
   // Reviews a batch of already-drafted notes one at a time, each through the

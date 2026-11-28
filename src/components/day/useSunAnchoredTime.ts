@@ -12,7 +12,7 @@ import { getPlaceSunriseSunset } from '../../model/weather';
 // (real startAt, or a different fuzzy label entirely), so callers can use it
 // directly as timeAndMealTypeLabel's timeOverride without re-checking
 // isSunAnchoredActivity themselves. `active` gates the fetch the same way
-// DayWeatherRows/PlaceConditionsLine gate on viewport visibility — the
+// DayWeatherFacts/PlaceConditionsLine gate on viewport visibility — the
 // caller passes its own inView check through rather than this hook owning
 // one, since it's meant to sit inside an already-viewport-gated row.
 export function useSunAnchoredTime(

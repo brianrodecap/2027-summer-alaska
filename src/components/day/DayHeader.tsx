@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 
 import { dayClocksOf } from '../../model/dayClocks';
 import { portCallRows } from '../../model/entityDetails';
@@ -8,9 +9,9 @@ import { portCallsOn } from '../../model/tripModel';
 import type { Day } from '../../model/types';
 import { renderMaterialIcon } from '../shared/materialIcon';
 import { DayTitleField } from './DayTitleField';
-import { DayTravelRow } from './DayTravelRow';
-import { DayWeatherRows } from './DayWeatherRows';
-import { HeaderRow } from './HeaderRow';
+import { DayTravel } from './DayTravel';
+import { DayWeatherFacts } from './DayWeatherFacts';
+import { HeaderFact, HeaderFacts } from './HeaderFact';
 import { useDayHoliday } from './useDayHoliday';
 import { useInViewport } from './useInViewport';
 
@@ -31,7 +32,7 @@ function ClockRow({ day }: { day: Day }) {
       : null,
   ].filter(Boolean);
   return (
-    <HeaderRow label="Clocks">
+    <HeaderFact label="Clocks" icon="schedule">
       <Tooltip title={tips.join(' ')} enterTouchDelay={0}>
         <span>
           {names.join(' → ')}
@@ -42,7 +43,7 @@ function ClockRow({ day }: { day: Day }) {
           )}
         </span>
       </Tooltip>
-    </HeaderRow>
+    </HeaderFact>
   );
 }
 
@@ -50,48 +51,64 @@ function ClockRow({ day }: { day: Day }) {
 // on a failed lookup.
 function HolidayRow({ date, inView }: { date: string; inView: boolean }) {
   const holiday = useDayHoliday(date, inView);
-  return holiday && <HeaderRow label="Holiday">{holiday.name}</HeaderRow>;
+  return (
+    holiday && (
+      <HeaderFact label="Holiday" icon="celebration">
+        {holiday.name}
+      </HeaderFact>
+    )
+  );
 }
 
-// Everything in a day's sticky header but its menu: the date and title (the day
-// poster carries them when it's shown), then the labelled rows. The rows down to
-// the ship's hours stay in view with the day collapsed; travel, weather and sun
-// are hidden, not unmounted, so what they resolved survives a collapse.
+// Everything in a day's header below its poster. With no poster, the date, title
+// and controls come first. Then the facts, each behind its icon. A collapsed day
+// keeps only the travel total of them.
 export function DayHeader({
   day,
   expanded,
-  poster,
+  controls,
   onOpenMap,
 }: {
   day: Day;
   expanded: boolean;
-  poster: boolean;
+  // Null where the poster carries the date, title and controls.
+  controls: ReactNode;
   onOpenMap: (day: Day) => void;
 }) {
-  // One viewport latch for every row's live lookup.
+  // One viewport latch for every fact's live lookup.
   const { ref, inView } = useInViewport<HTMLDivElement>();
   return (
-    <Box ref={ref} sx={{ flex: 1, minWidth: 0 }}>
-      {!poster && (
-        <>
-          <Typography variant="caption" color="text.secondary">
-            {day.dateLabel}
-          </Typography>
-          <DayTitleField day={day} expanded={expanded} />
-        </>
+    <Box ref={ref} sx={{ px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>
+      {controls && (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="caption" color="text.secondary">
+              {day.dateLabel}
+            </Typography>
+            <DayTitleField day={day} />
+          </Box>
+          {controls}
+        </Box>
       )}
-      <ClockRow day={day} />
-      <HolidayRow date={day.date} inView={inView} />
-      {portCallRows(portCallsOn(day.stays, day.date), day.date, day.title).map(
-        ({ key, label, text }) => (
-          <HeaderRow key={key} label={label}>
-            {text}
-          </HeaderRow>
-        ),
-      )}
+      {expanded ? null : <DayTravel day={day} onOpenMap={onOpenMap} active={inView} />}
+      {/* hidden, not unmounted, so what these resolved survives a collapse */}
       <Box sx={{ display: expanded ? 'block' : 'none' }}>
-        <DayTravelRow day={day} onOpenMap={onOpenMap} inView={inView} />
-        <DayWeatherRows day={day} inView={inView} />
+        <HeaderFacts>
+          <ClockRow day={day} />
+          <HolidayRow date={day.date} inView={inView} />
+          {portCallRows(portCallsOn(day.stays, day.date), day.date, day.title).map(
+            ({ key, label, icon, text }) => (
+              <HeaderFact key={key} label={label} icon={icon}>
+                {text}
+              </HeaderFact>
+            ),
+          )}
+        </HeaderFacts>
+        <DayWeatherFacts
+          day={day}
+          inView={inView}
+          leading={<DayTravel day={day} onOpenMap={onOpenMap} active={inView} alwaysShown />}
+        />
       </Box>
     </Box>
   );

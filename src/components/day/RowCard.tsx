@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
-import type { ReactNode, Ref } from 'react';
+import { type ReactNode, type Ref, useContext } from 'react';
 
 import type { Booking, Note } from '../../model/types';
 import { useExpandedRow } from '../../state/useExpandedRow';
@@ -9,6 +9,7 @@ import { BookingChip } from '../shared/BookingChip';
 import { splitNotes } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
+import { SelectedSectionContext } from './selectedSection';
 
 const MENU_WIDTH = 26;
 const GAP = { xs: 0.75, sm: 1 } as const;
@@ -109,6 +110,7 @@ export function RowCard({
   cardRef?: Ref<HTMLDivElement>;
   children?: ReactNode;
 }) {
+  const inSelectedSection = useContext(SelectedSectionContext);
   const { expanded, toggle } = useExpandedRow(details ? cardId : undefined);
   const open = expanded ? details : undefined;
   const { above, mid, below } = splitNotes(open?.notes ?? notes ?? []);
@@ -123,7 +125,7 @@ export function RowCard({
         borderColor: 'divider',
         borderRadius: 2,
         containerType: 'inline-size',
-        bgcolor: selected ? 'primary.container' : 'background.paper',
+        bgcolor: selected || inSelectedSection ? 'primary.container' : 'background.paper',
         p: `${CARD_PADDING_PX}px`,
         cursor: details ? 'pointer' : 'default',
         ...ABOVE_OPEN_SX,

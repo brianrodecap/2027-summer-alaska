@@ -14,13 +14,14 @@ import {
   isKnownZone,
   onPlaceClock,
   orderInstant,
+  rowPlace,
   splitOutStayBoundaries,
   type TripClock,
   type ZonedTime,
   zoneOffsetMs,
   zoneShortName,
 } from './tripModel';
-import type { Day, DayRow, Place } from './types';
+import type { Day, DayRow } from './types';
 
 // Where the clock moves, before the row it moves at: from one zone to another,
 // or within one across a daylight-saving change. `minutes` is how far it moves
@@ -100,13 +101,6 @@ export function dayClocks(
   };
   walk(rows);
   return { names, continued, changes, unzoned: [...unzoned.values()] };
-}
-
-// The place a row is at, as the timeline resolved it (a still-open meal's is its
-// selected candidate's), or a stay in progress's lodging.
-function rowPlace(row: DayRow): Place | null {
-  if (row.type === 'box') return null;
-  return row.event?.place ?? (row.type === 'stay' ? (row.stay.lodging?.place ?? null) : null);
 }
 
 // The clock where the trip is, for a row whose booking states its own

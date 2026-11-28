@@ -61,6 +61,7 @@ import type {
   Pricing,
   Ref,
   RefEntityKind,
+  ResolvedPlace,
   ResolvedRouteInfo,
   ResolvedRouteVariant,
   Route,
@@ -600,17 +601,17 @@ export function mealOptionLabel(meal: Activity, option: MealOption): string {
 // Activity's own Place when it names one (e.g. "Sunrise at Sheep Mountain
 // overlook" wants that overlook's own horizon, not the day's generic
 // anchor), falling back to the Day's own resolved sunrise/sunset anchor
-// place (day.sunrisePlaceId/sunsetPlaceId — see this file's own
-// dayPlaceIds-derived sunrisePlaceId/sunsetPlaceId assignment) for a
+// place (day.sunrisePlace/sunsetPlace) for a
 // sun-anchored activity that names no place of its own (e.g. a bare
 // "Sunrise" banner activity). Pure Activity+Day derivation, so it lives here
 // rather than in useSunAnchoredTime, which only owns the fetch itself.
 export function resolveSunPlaceId(
   activity: Pick<EnrichedActivity, 'place' | 'timeLabel'>,
-  day: Pick<Day, 'sunrisePlaceId' | 'sunsetPlaceId'>,
+  day: Pick<Day, 'sunrisePlace' | 'sunsetPlace'>,
 ): string | null {
   if (activity.place?.id) return activity.place.id;
-  return activity.timeLabel === 'Sunrise' ? day.sunrisePlaceId : day.sunsetPlaceId;
+  const anchor = activity.timeLabel === 'Sunrise' ? day.sunrisePlace : day.sunsetPlace;
+  return anchor?.id ?? null;
 }
 
 // ---------- Activity's date is usually implied by startAt. The fuzzy-time
@@ -1082,7 +1083,7 @@ export function stayRelation(
 // Sunrise/Sunset get a fixed anchor here, same as every other label, and
 // that is deliberate rather than a gap waiting to be closed. weather.ts's
 // getDayWeather does resolve a real sunrise/sunset per Day (from its
-// sunrisePlaceId/sunsetPlaceId), and the row's own overline shows that real
+// sunrisePlace/sunsetPlace), and the row's own overline shows that real
 // time via useSunAnchoredTime — so a Sunset row can read "Sunset (11:47 PM)"
 // while still sorting at 19:00, ahead of an 8pm Evening activity. That
 // mismatch is accepted on purpose: threading the live value into the sort
@@ -1256,7 +1257,7 @@ export function zonedInstant(wall: string, zone: string | null): number {
 }
 
 // The wall clock `zone` shows at `instant`: zonedInstant's inverse.
-function wallClockIn(instant: number, zone: string): string {
+export function wallClockIn(instant: number, zone: string): string {
   return formatWallClock(instant + (zoneOffsetMs(zone, instant) ?? 0));
 }
 
@@ -1544,33 +1545,38 @@ export function activeTrackOf(tracks: ScenarioTrack[]): ScenarioTrack | null {
   return tracks.find((t) => t.active) ?? null;
 }
 
-// Every place with a resolvable id touched by a day's own (backbone) rows,
-// in the order the day list renders them — used to find "the first/last place
-// of the day" for the live weather strip's sunrise/sunset. A scenario box
-// recurses into its active track (else the ideal one — same convention as
-// activeTrackOf) rather than every branch, since only one branch is what
-// actually happens; a day whose only real places sit inside a box still gets
-// a sunrise/sunset location.
-export function orderedPlaceIds(rows: DayRow[]): string[] {
-  return rows.flatMap((row): string[] => {
-    switch (row.type) {
-      case 'stay': {
-        const id = row.stay.lodging?.place.id;
-        return id ? [id] : [];
-      }
-      case 'transit': {
-        // Not transitRowPlace: a routed drive's general from/to is still a
-        // fine sunrise/sunset location even though it's kept off the map.
-        const id = transitRowStop(row).id;
-        return id ? [id] : [];
-      }
-      case 'activity':
-        return row.activity.place?.id ? [row.activity.place.id] : [];
-      case 'box': {
-        const track = activeTrackOf(row.tracks);
-        return track ? orderedPlaceIds(track.rows) : [];
-      }
+export function isResolved(place: Place | null | undefined): place is ResolvedPlace {
+  return Boolean(place?.id);
+}
+
+// The place a row is at, as the timeline resolved it (a still-open meal's is its
+// selected candidate's), or a stay in progress's lodging.
+export function rowPlace(row: DayRow): Place | null {
+  if (row.type === 'box') return null;
+  return row.event?.place ?? (row.type === 'stay' ? (row.stay.lodging?.place ?? null) : null);
+}
+
+// A container's rows as its cards show, top to bottom: the morning card of each
+// stay in progress, then check-outs, the day as it happens, and check-ins. A
+// stay in progress shows at both ends.
+export function shownRows(rows: DayRow[]): DayRow[] {
+  const listed = flattenStayBoundaries(rows);
+  const mornings = listed.filter((row) => row.type === 'stay' && row.relation === 'Staying');
+  return [...mornings, ...listed];
+}
+
+// Every place with a resolvable id on a day's cards, in the order they show
+// (shownRows), so its first and last are the places the day starts and ends at.
+// A scenario box is read the same way, each branch on screen in turn. A routed
+// drive's general from/to counts too: it's a fine sunrise/sunset location though
+// it's kept off the map.
+export function orderedPlaces(rows: DayRow[]): ResolvedPlace[] {
+  return shownRows(rows).flatMap((row): ResolvedPlace[] => {
+    if (row.type === 'box') {
+      return row.tracks.flatMap((track) => (track.active ? orderedPlaces(track.rows) : []));
     }
+    const place = rowPlace(row);
+    return isResolved(place) ? [place] : [];
   });
 }
 
@@ -1713,19 +1719,14 @@ export interface RouteStop {
   // Google's text search, which can resolve it anywhere — see dayMap.ts's
   // `resolved`).
   placeId: string;
-  // The key a TravelModeOverride for this stop is looked up by (dayMap.ts's
-  // visitNodeKey). Null for a 'Staying' night: a segment touching it falls back
-  // to DRIVE.
-  nodeKey: string | null;
 }
 
 // A stop's routable identity: its label (a Directions URL's origin/
 // destination/waypoints are text, with the id supplementing each via the
 // matching *_place_id parameter) plus its id. Null for a place with no
 // resolved id.
-export function routeStop(place: Place, nodeKey: string | null = null): RouteStop | null {
-  if (!place.label || !place.id) return null;
-  return { label: place.label, placeId: place.id, nodeKey };
+export function routeStop(place: Place): RouteStop | null {
+  return place.id ? { label: place.label, placeId: place.id } : null;
 }
 
 // Whether a transit row/event of this phase belongs on the map — the one
@@ -1733,7 +1734,7 @@ export function routeStop(place: Place, nodeKey: string | null = null): RouteSto
 // does. A routed drive's own from/to are usually general places (a whole city
 // or park — "Anchorage", "Denali National Park"), not a point worth routing
 // or pinning, so every map-shaped reader — the day's visits (dayMap.ts: the
-// map embed, directions links, sidebar markers/route line, drive-time total)
+// map embed, directions links, sidebar markers/route line)
 // and DayTimeline's per-row travel lines — leaves its Depart/Arrive out
 // unless the Transit opts in via showEndpointsOnMap (e.g. a loop that starts
 // and ends at one specific depot). The selected variant's waypoints/vias and
@@ -1756,8 +1757,8 @@ export function transitPhaseOnMap(
 // selected route variant's stages — see layoutDay.)
 // transitRowStop is that place unconditionally; transitRowPlace is null for
 // a routed drive's Depart/Arrive unless the Transit opts in
-// (transitPhaseOnMap), so the travel lines skip past it the same way the
-// day's map and drive total do.
+// (transitPhaseOnMap), so the travel lines, and the day total made from them,
+// skip past it the same way the day's map does.
 function transitRowStop(row: TransitRow): Place {
   if (row.phase === 'stage') return row.stage.place;
   return row.phase === 'depart' ? row.transit.from : row.transit.to;
@@ -1767,27 +1768,13 @@ export function transitRowPlace(row: TransitRow): Place | null {
   return transitPhaseOnMap(row.transit, row.phase) ? transitRowStop(row) : null;
 }
 
-export interface DayTravelSegment {
-  originId: string;
-  destinationId: string;
-  // The reader's own TravelModeOverride key for this exact hop (see
-  // segmentKey below), resolved from the two bounding stops' own nodeKey —
-  // null when either stop has no single-row equivalent (see RouteStop's own
-  // nodeKey note), in which case a caller should fall back to DRIVE, same as
-  // DayMapSidebar's segmentTravelMode already does for the map's own
-  // segments.
-  segmentKey: string | null;
-}
-
 // A day's stops/rows are frequently interspersed with ones that resolve to
 // no real Google place id — e.g. a routed drive's own Depart/Arrive, which
-// transitRowPlace leaves out unless the Transit opts in. DayTimeline's
-// per-row travel lines walk past rows like that to find the next one
+// transitRowPlace leaves out unless the Transit opts in. The day list's
+// travel lines (rowHop) walk past rows like that to find the next one
 // that DOES name a real place, so a placeless row never dead-ends the
 // pairing of its real neighbors. `isStop` says which rows it stops at: the
-// resolvable ones, and any the walk mustn't pass. (dayMap.ts's
-// travelSegments gets the same effect by filtering its visits down to
-// resolved places up front, then pairing neighbors directly.)
+// resolvable ones, and any the walk mustn't pass.
 export function findNextResolvableStop<T>(
   items: T[],
   fromIndex: number,
@@ -1870,7 +1857,6 @@ export interface DayMapRouteNode {
   ref: DayMapPlaceRef;
   order: number; // when the visit happens (orderInstant, ms)
   at: string; // the visit's wall-clock time, on the place's own clock
-  nodeKey: string | null; // dayMap.ts's visitNodeKey
   offDay?: boolean; // no row on this day (see dayMap.ts's OffDay)
 }
 
@@ -1914,8 +1900,8 @@ export function stageNodeKey(transitId: string, stageIndex: number): string {
 
 // A TravelModeOverride's own segmentKey: two adjacent rows' own node keys
 // (see stayNodeKey/transitBoundaryKey/activityNodeKey above), joined so
-// DayTimeline's TravelInfoControl (writing an override) and DayMapSidebar's
-// segmentTravelMode (reading one back) always agree on the same string.
+// listHops.ts, which names every leg, and whoever reads a choice back always
+// agree on the same string.
 export function segmentKey(fromKey: string, toKey: string): string {
   return `segment:${fromKey}->${toKey}`;
 }

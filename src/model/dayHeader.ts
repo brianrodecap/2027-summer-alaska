@@ -6,7 +6,8 @@ import {
   activeTrackOf,
   dateOnly,
   deriveSummary,
-  orderedPlaceIds,
+  isResolved,
+  orderedPlaces,
   pickByPriority,
 } from './tripModel';
 import type { Day, DayRow, EnrichedStay, EnrichedTransit, ScenarioTrack } from './types';
@@ -32,7 +33,7 @@ export interface LiveHeaderInput {
 
 export type LiveHeader = Pick<
   Day,
-  'location' | 'sunrisePlaceId' | 'sunsetPlaceId' | 'weatherPlaceId' | 'summary'
+  'location' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace' | 'summary'
 >;
 
 // The stay whose checkout is today but check-in wasn't (only touching this day
@@ -92,15 +93,16 @@ export function liveHeader(input: LiveHeaderInput): LiveHeader {
 
   // Sunrise/sunset track wherever the day actually starts and ends — the
   // first/last place with a resolvable id in the day's own rows.
-  const dayPlaceIds = orderedPlaceIds(rows);
-  const sunsetPlaceId = dayPlaceIds[dayPlaceIds.length - 1] ?? null;
+  const dayPlaces = orderedPlaces(rows);
+  const sunsetPlace = dayPlaces[dayPlaces.length - 1] ?? null;
+  const lodging = primaryStay?.lodging?.place;
   return {
     location,
-    sunrisePlaceId: dayPlaceIds[0] ?? null,
-    sunsetPlaceId,
+    sunrisePlace: dayPlaces[0] ?? null,
+    sunsetPlace,
     // Where you sleep; a lodging with no real place (a ship's cabin) or no
     // stay at all leaves where the day ends.
-    weatherPlaceId: primaryStay?.lodging?.place.id ?? sunsetPlaceId,
+    weatherPlace: isResolved(lodging) ? lodging : sunsetPlace,
     summary: deriveSummary({ scenarioTracks, rows, stays: frame.stays, location }),
   };
 }

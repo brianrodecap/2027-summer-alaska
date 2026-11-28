@@ -23,6 +23,11 @@ export function posterCaption(date: string, tripStart: string | null): PosterCap
   };
 }
 
+// "Tue 29": the date as a day's pinned strip has room for it.
+export function shortDate(date: string): string {
+  return `${utcParts(date, { weekday: 'short' })} ${Number(date.slice(8, 10))}`;
+}
+
 const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 // How many plans a day offers: the tabs of its largest group, since the day's tabs

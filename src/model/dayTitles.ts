@@ -40,10 +40,10 @@ export function dateTitlesOf(data: Pick<TripData, 'dayTitles'>): Map<string, str
   return new Map(data.dayTitles.map((t) => [t._id, t.title]));
 }
 
-// Writes `text` as the target's title. Blank text removes it, so the day goes back
-// to the next title in line.
+// Writes `text` as the target's title, on one line. Blank text removes it, so the
+// day goes back to the next title in line.
 export function withTitle(data: TripData, target: TitleTarget, text: string): TripData {
-  const title = text.trim();
+  const title = text.replace(/\s*[\r\n]+\s*/g, ' ').trim();
   if (target.kind === 'date') {
     const others = data.dayTitles.filter((t) => t._id !== target.date);
     return { ...data, dayTitles: title ? [...others, { _id: target.date, title }] : others };

@@ -464,7 +464,7 @@ export type TravelMode = 'DRIVE' | 'WALK' | 'BICYCLE' | 'TRANSIT';
 
 // A viewer's non-default travel-mode pick for one day-timeline segment (a
 // consecutive pair of rows that each name a real Place) — segmentKey is that
-// pair's own composite key (see DayTimeline.tsx's travelBefore pass), not a
+// pair's own composite key (see listHops.ts), not a
 // reference to any other entity, so this never appears in a Note.concerns
 // Ref the way every other real content entity can. DRIVE is the default
 // every segment already falls back to without one of these, so this list
@@ -694,22 +694,25 @@ export interface DayFrame {
 // A day as the reader is looking at it: a frame plus what the reader's current
 // selections (scenario picks, route tones, meal choices) make of it — its rows,
 // scenario tabs, header and the places its map touches.
+// A place with a real Google Place id, so live readings can be looked up for it.
+export type ResolvedPlace = Place & { id: string };
+
 export interface Day extends DayFrame {
   location: string;
-  // Real Google Place ids for the live weather strip, each answering a
+  // The places behind the header's live readings, each with a real Google id and each answering a
   // different question: sunrise/sunset track wherever the day actually
   // starts/ends (the first and last place with a resolvable id in
   // the day's rows), while every other reading comes from where you sleep, else
   // where the day ends. null wherever nothing resolves to a real geocodable
   // point.
-  sunrisePlaceId: string | null;
-  sunsetPlaceId: string | null;
-  weatherPlaceId: string | null;
+  sunrisePlace: ResolvedPlace | null;
+  sunsetPlace: ResolvedPlace | null;
+  weatherPlace: ResolvedPlace | null;
   rows: DayRow[];
   // The day's top-level scenario tabs, flat (what the header and the follow
   // lookups read); the same tracks the day's top-level box row carries.
   scenarioTracks: ScenarioTrack[];
-  // The places the day touches, which the map/route/travel queries (dayMap.ts)
+  // The places the day touches, which the map and route queries (dayMap.ts)
   // read instead of walking the rows.
   visits: DayVisits;
   // Each still-open meal's selected candidate (the timeline's own

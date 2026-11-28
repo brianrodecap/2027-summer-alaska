@@ -21,12 +21,16 @@ interface DayWeatherState {
 // and each one needs its own forecast-vs-average result. A day with no weather
 // place has no places at all. `active` is the caller's viewport gate.
 export function useDayWeather(day: DayWeatherSource, active: boolean): DayWeatherState {
-  const canFetch = Boolean(day.weatherPlaceId) && hasGoogleApiKey();
+  const canFetch = day.weatherPlace !== null && hasGoogleApiKey();
   const key =
     canFetch && active
-      ? [day.date, day.sunrisePlaceId, day.sunsetPlaceId, day.weatherPlaceId, isAtSea(day)].join(
-          '|',
-        )
+      ? [
+          day.date,
+          day.sunrisePlace?.id,
+          day.sunsetPlace?.id,
+          day.weatherPlace?.id,
+          isAtSea(day),
+        ].join('|')
       : null;
   const { value: weather, loading } = useKeyedAsync(key, key !== null, () =>
     getDayWeather(day, todayDateStr()),

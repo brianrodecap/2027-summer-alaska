@@ -8,9 +8,9 @@ export interface SegmentLookupResult<T> {
 // Generic "resolve every segment in a list against an async per-segment
 // lookup, tolerating individual failures" hook — shared by DayMapSidebar's
 // route-path/travel-info lookups (each segment keyed by its own DOM-row
-// identity plus travel mode) and DayTravelRow's whole-day travel total
-// (each segment keyed by its origin/destination place-id pair alone, always
-// DRIVE). `cacheKey` determines when the whole batch should refetch;
+// identity plus travel mode) and DayTravel's whole-day travel total
+// (each leg keyed by its place in the day, and refetched when its places or the
+// mode picked for it change). `cacheKey` determines when the whole batch should refetch;
 // `resultKey` names each segment's own entry in the returned map — kept
 // separate from `cacheKey` since a caller may want the refetch trigger to
 // include something (like travel mode) that a result lookup by segment
@@ -18,7 +18,7 @@ export interface SegmentLookupResult<T> {
 // resolves to null is simply absent from the returned map, rather than
 // failing the whole batch — one already-successful segment's result
 // shouldn't be blanked out by another segment's transient error. `loading`
-// is exposed alongside the map for a caller (DayTravelRow) that needs to
+// is exposed alongside the map for a caller (DayTravel) that needs to
 // distinguish "still fetching" from "fetched, nothing resolved" — a
 // distinction DayMapSidebar's own two consumers don't need, since they just
 // fall back to an unresolved segment's straight-line/no-travel-line treatment

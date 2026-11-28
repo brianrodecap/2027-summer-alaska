@@ -9,6 +9,7 @@ import type { Day } from '../../model/types';
 import { useTripData } from '../../state/useTripData';
 import { materialIcon } from '../shared/materialIcon';
 import { POSTER_CREAM } from './art/posterColors';
+import { TOUCH_TARGET_SX } from './dayLayout';
 
 const EditIcon = materialIcon('edit');
 
@@ -16,19 +17,9 @@ const EditIcon = materialIcon('edit');
 // the one shown: the selected plan's title if it has one, else the date's. Blank
 // text removes it, so the day goes back to its derived title.
 //
-// Sits inside the day accordion's clickable summary, so clicks and keys in the
-// field stop here instead of expanding or collapsing the day.
 // `onPoster` is for a title laid over the day poster's art, which reads in fixed light
 // colors whatever the theme.
-export function DayTitleField({
-  day,
-  expanded,
-  onPoster = false,
-}: {
-  day: Day;
-  expanded: boolean;
-  onPoster?: boolean;
-}) {
+export function DayTitleField({ day, onPoster = false }: { day: Day; onPoster?: boolean }) {
   const ink = onPoster ? POSTER_CREAM : 'gold.main';
   const { setData } = useTripData();
   const [text, setText] = useState<string | null>(null);
@@ -43,20 +34,24 @@ export function DayTitleField({
   if (text === null) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
-        <Typography variant="h6" noWrap={!expanded} sx={{ color: ink, minWidth: 0 }}>
+        <Typography
+          variant="h6"
+          component="h2"
+          sx={{ color: ink, minWidth: 0, overflowWrap: 'anywhere' }}
+        >
           {day.title}
         </Typography>
         <IconButton
-          // Not a <button>: the accordion summary around it is one.
-          component="span"
-          size="small"
           aria-label={`Edit the title of ${day.dateLabel}`}
-          onClick={(e) => {
-            e.stopPropagation();
+          onClick={() => {
             cancelled.current = false;
             setText(day.title);
           }}
-          sx={{ color: onPoster ? POSTER_CREAM : 'text.secondary', flexShrink: 0 }}
+          sx={{
+            ...TOUCH_TARGET_SX,
+            color: onPoster ? POSTER_CREAM : 'text.secondary',
+            flexShrink: 0,
+          }}
         >
           <EditIcon fontSize="small" />
         </IconButton>
@@ -67,16 +62,19 @@ export function DayTitleField({
     <TextField
       autoFocus
       fullWidth
+      // wraps as the title does; Enter still saves rather than adding a line
+      multiline
       size="small"
       variant="standard"
       value={text}
       placeholder="Day title"
       onChange={(e) => setText(e.target.value)}
       onBlur={finish}
-      onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === 'Enter') finish();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finish();
+        }
         if (e.key === 'Escape') {
           cancelled.current = true;
           setText(null);

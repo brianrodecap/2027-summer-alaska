@@ -66,6 +66,13 @@ describe('a day’s sun from where it starts and ends', () => {
     expect(daySun(allDay, late).daylight).toBe('Sun up until 1:26am (next day)');
   });
 
+  it('records which time those words give, and none for a daylight length', () => {
+    expect(daySun(start, allDay).wordsGive).toBe('sunrise');
+    expect(daySun(allDay, ordinary).wordsGive).toBe('sunset');
+    expect(daySun(allDay, allDay).wordsGive).toBeUndefined();
+    expect(daySun(start, ordinary).wordsGive).toBeUndefined();
+  });
+
   it('shows only the daylight length when the day ends in darkness', () => {
     const dark = sunTimes('2027-12-21T00:00', '2027-12-21T00:00', 0);
     expect(words(daySun(start, dark))).toEqual([null, null, '0 hr daylight']);

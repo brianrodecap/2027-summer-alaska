@@ -3,12 +3,19 @@ import type { Theme } from '@mui/material/styles';
 import { STOP_NODE_SIZE } from '../shared/StopRail';
 
 // Layout facts the day list's pieces must agree on, kept in one place so
-// they can't drift apart: DaysView's sticky app bar, DayAccordion's sticky
-// day headers (which sit directly under it) and the scroll-into-view landing
+// they can't drift apart: DaysView's sticky app bar, each day's pinned strip
+// (which sits directly under it) and the scroll-into-view landing
 // for "jump to a day", and the DOM id every consumer uses to find a day's
 // block.
 
 export const DAYS_APP_BAR_HEIGHT = '4rem';
+
+// One of these rem lengths in pixels, at the reader's own text size.
+export const remToPx = (length: string): number =>
+  parseFloat(length) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+// The least width and height of a day header's icon buttons.
+export const TOUCH_TARGET_SX = { width: 44, height: 44 } as const;
 
 // Breathing room between the app bar and a day block scrolled into view.
 export const DAY_SCROLL_GAP = '0.5rem';

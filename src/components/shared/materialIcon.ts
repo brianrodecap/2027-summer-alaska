@@ -1,4 +1,5 @@
 import AddIcon from '@mui/icons-material/Add';
+import AirIcon from '@mui/icons-material/Air';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
 import AnchorIcon from '@mui/icons-material/Anchor';
 import AttractionsIcon from '@mui/icons-material/Attractions';
@@ -9,13 +10,13 @@ import CabinIcon from '@mui/icons-material/Cabin';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CallMergeIcon from '@mui/icons-material/CallMerge';
 import CelebrationIcon from '@mui/icons-material/Celebration';
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import CloudIcon from '@mui/icons-material/Cloud';
+import CloudQueueIcon from '@mui/icons-material/CloudQueue';
 import CommuteIcon from '@mui/icons-material/Commute';
 import DeleteIcon from '@mui/icons-material/Delete';
+import DirectionsIcon from '@mui/icons-material/Directions';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
@@ -28,6 +29,7 @@ import FilterListIcon from '@mui/icons-material/FilterList';
 import FitScreenIcon from '@mui/icons-material/FitScreen';
 import FlightIcon from '@mui/icons-material/Flight';
 import FlightTakeoffIcon from '@mui/icons-material/FlightTakeoff';
+import GrainIcon from '@mui/icons-material/Grain';
 import GroupIcon from '@mui/icons-material/Group';
 import HelpOutlineIcon from '@mui/icons-material/Help';
 import HikingIcon from '@mui/icons-material/Hiking';
@@ -37,6 +39,7 @@ import IndeterminateCheckBoxIcon from '@mui/icons-material/IndeterminateCheckBox
 import InfoIcon from '@mui/icons-material/Info';
 import KitchenIcon from '@mui/icons-material/Kitchen';
 import LandscapeIcon from '@mui/icons-material/Landscape';
+import LightModeIcon from '@mui/icons-material/LightMode';
 import LinkIcon from '@mui/icons-material/Link';
 import LocalBarIcon from '@mui/icons-material/LocalBar';
 import LocalCafeIcon from '@mui/icons-material/LocalCafe';
@@ -69,11 +72,14 @@ import StorefrontIcon from '@mui/icons-material/Storefront';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TakeoutDiningIcon from '@mui/icons-material/TakeoutDining';
 import TerrainIcon from '@mui/icons-material/Terrain';
+import ThermostatIcon from '@mui/icons-material/Thermostat';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import WarningIcon from '@mui/icons-material/Warning';
 import WaterIcon from '@mui/icons-material/Water';
+import WaterDropIcon from '@mui/icons-material/WaterDrop';
+import WavesIcon from '@mui/icons-material/Waves';
 import type { SvgIconProps } from '@mui/material/SvgIcon';
 import { type ComponentType, createElement, type ReactElement } from 'react';
 
@@ -88,6 +94,14 @@ type IconComponent = ComponentType<SvgIconProps>;
 
 const ICONS: Record<string, IconComponent> = {
   note_add: NoteAddIcon,
+  air: AirIcon,
+  cloud_queue: CloudQueueIcon,
+  directions: DirectionsIcon,
+  grain: GrainIcon,
+  light_mode: LightModeIcon,
+  thermostat: ThermostatIcon,
+  water_drop: WaterDropIcon,
+  waves: WavesIcon,
   hotel: HotelIcon,
   expand_more: ExpandMoreIcon,
   delete: DeleteIcon,
@@ -138,8 +152,6 @@ const ICONS: Record<string, IconComponent> = {
   call_merge: CallMergeIcon,
   calendar_month: CalendarMonthIcon,
   help_outline: HelpOutlineIcon,
-  check_box: CheckBoxIcon,
-  check_box_outline_blank: CheckBoxOutlineBlankIcon,
   check_circle: CheckCircleIcon,
   indeterminate_check_box: IndeterminateCheckBoxIcon,
   star: StarIcon,

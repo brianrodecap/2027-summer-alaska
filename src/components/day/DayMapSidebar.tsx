@@ -29,6 +29,7 @@ import {
 } from '../../model/directions';
 import { resolveTravelMode } from '../../model/editForms';
 import { firstImage, formatTravel, STAGE_KIND_LABEL } from '../../model/formatting';
+import { dayLegs, legKeyFinder, type TravelLeg } from '../../model/listHops';
 import type { Coordinates } from '../../model/placeCoordinates';
 import {
   activeTrackOf,
@@ -95,35 +96,18 @@ function useRevealCard(date: string) {
     const id = cardId(date, mapRefRowId(ref));
     const find = () => document.querySelector(`[data-card="${id}"]`);
     const folded = document.querySelector<HTMLElement>(
-      `#${dayElementId(date)} .MuiAccordionSummary-root[aria-expanded="false"]`,
+      `#${dayElementId(date)} [data-day-toggle][aria-expanded="false"]`,
     );
     if (!folded && !find()) return false;
     rows.open(id);
     folded?.click();
     // once the card is there and its day has finished unfolding
     whenReady(
-      () => Boolean(find()?.closest('.MuiAccordion-root')?.querySelector('.MuiCollapse-entered')),
+      () => Boolean(find()?.closest('[data-day-body].MuiCollapse-entered')),
       () => find()?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
     );
     return true;
   };
-}
-
-// The travel mode this adjacent pair should route with — the reader's own
-// override for this exact segment (set via DayTimeline's TravelInfoControl),
-// or DRIVE by default. Every adjacent pair not carried by a flight or ferry
-// (isAboardHop) gets a real route attempt at whatever mode this resolves to,
-// matching TravelInfoControl's own universal treatment: it shows a
-// travel line (and a mode picker) between *any* two consecutive
-// place-bearing rows, including two plain Activities with no Transit between
-// them at all ("pick up rental car" → "Walmart Supercenter").
-function segmentTravelMode(
-  a: DayMapRouteNode,
-  b: DayMapRouteNode,
-  overrides: TravelModeOverride[],
-): TravelMode {
-  if (!a.nodeKey || !b.nodeKey) return 'DRIVE';
-  return resolveTravelMode(overrides, segmentKey(a.nodeKey, b.nodeKey));
 }
 
 interface RouteSegment {
@@ -146,12 +130,15 @@ interface RouteSegment {
 // rather than one path drawn straight through every stop. Same-place
 // neighbors (matching TravelInfoControl's own "no travel line between two rows at
 // the same place" rule) and hops a flight or ferry carries (isAboardHop) are
-// skipped entirely: no edge at all.
+// skipped entirely: no edge at all. Each routes by the mode the reader picked for
+// that leg in the day list, a drive otherwise.
 function buildRouteSegments(
   nodes: DayMapRouteNode[],
   coords: Map<string, Coordinates>,
   overrides: TravelModeOverride[],
+  legs: TravelLeg[],
 ): RouteSegment[] {
+  const listKey = legKeyFinder(legs);
   const segments: RouteSegment[] = [];
   for (let i = 0; i < nodes.length - 1; i++) {
     const fromPlaceId = nodes[i].place.id as string;
@@ -160,6 +147,14 @@ function buildRouteSegments(
     const fromPoint = coords.get(fromPlaceId);
     const toPoint = coords.get(toPlaceId);
     if (!fromPoint || !toPoint) continue;
+    // A leg of a drive that crosses midnight can be on the other day's list only:
+    // its rows name it there.
+    const { [i]: from, [i + 1]: to } = nodes;
+    const modeKey =
+      listKey(fromPlaceId, toPlaceId) ??
+      (from.offDay || to.offDay
+        ? segmentKey(mapRefRowId(from.ref), mapRefRowId(to.ref))
+        : undefined);
     segments.push({
       // Keyed by the two rows it joins, not by position, so a Polyline stays mounted
       // as other legs come and go: the polyline library applies a new `path` only to
@@ -171,7 +166,7 @@ function buildRouteSegments(
       toPlaceId,
       fromPoint,
       toPoint,
-      mode: segmentTravelMode(nodes[i], nodes[i + 1], overrides),
+      mode: modeKey ? resolveTravelMode(overrides, modeKey) : 'DRIVE',
     });
   }
   return segments;
@@ -378,8 +373,8 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
   const { data } = useTripData();
   const overrides = data?.travelModeOverrides;
   const segments = useMemo(
-    () => buildRouteSegments(routeNodes, coords, overrides ?? []),
-    [routeNodes, coords, overrides],
+    () => buildRouteSegments(routeNodes, coords, overrides ?? [], dayLegs(day.rows, day.date)),
+    [routeNodes, coords, overrides, day.rows, day.date],
   );
   const routePaths = useRoutePaths(segments);
   const segmentTravelInfo = useSegmentTravelInfo(segments);

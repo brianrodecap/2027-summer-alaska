@@ -1,4 +1,4 @@
-// Map, route and travel queries for one day, read off the day's own laid-out
+// Map, route and per-row travel rules for one day, read off the day's own laid-out
 // rows (layoutDay). A day's "visits" are the places it touches in order — its
 // stays, its transit events, its activities — already resolved for the
 // reader's current selections (the selected route variant's stages, the chosen
@@ -27,14 +27,12 @@ import {
   buildDirectionsUrl,
   type DayMapPlaceRef,
   type DayMapRouteNode,
-  type DayTravelSegment,
   dedupeDayMapPlaceStops,
   diffMinutesIso,
   findNextResolvableStop,
   MAX_ROUTE_WAYPOINTS,
   type RouteStop,
   routeStop,
-  segmentKey,
   splitOutStayBoundaries,
   stageNodeKey,
   stayNodeKey,
@@ -233,8 +231,8 @@ function eventVisit(event: TimelineEvent, transit: EnrichedTransit): DayVisit | 
   };
 }
 
-// The places a day touches, read off its own laid-out rows so the map, route
-// URL and travel totals can never disagree with the list about what is on the
+// The places a day touches, read off its own laid-out rows so the map and its
+// route URLs can never disagree with the list about what is on the
 // day or in what order. Stay check-outs and check-ins are pinned to the day's
 // edges by the same split the list uses (splitOutStayBoundaries).
 //
@@ -474,25 +472,10 @@ export function mapEmbedUrls(visits: DayVisits): string[] {
   });
 }
 
-// The key the map and the day's totals look up a visit's travel-mode override by.
-// None for a stay in progress, so they route its hops as drives.
-function visitNodeKey(visit: DayVisit, date: string): string | null {
-  switch (visit.kind) {
-    case 'stay':
-      return visit.relation === 'Staying' ? null : stayNodeKey(visit.stay._id, date);
-    case 'activity':
-      return activityNodeKey(visit.activity._id);
-    case 'stage':
-      return stageNodeKey(visit.transit._id, visit.stageIndex);
-    case 'transit':
-      return transitBoundaryKey(visit.transit._id, visit.phase);
-  }
-}
-
 function routeStops(visits: DayVisits): RouteStop[][] {
   return bookendedRuns(
     visits,
-    (list) => resolved(list).flatMap((v) => routeStop(v.place, visitNodeKey(v, visits.date)) ?? []),
+    (list) => resolved(list).flatMap((v) => routeStop(v.place) ?? []),
     (a, b) => a.label === b.label,
   );
 }
@@ -517,20 +500,6 @@ export function routeUrls(visits: DayVisits): string[] {
   });
 }
 
-// Every drivable hop between two consecutive stops with different place ids
-// (every RouteStop already has a resolved id — see `resolved`). The day-list rows' own
-// travel lines pair stops a different way, via tripModel's `findNextResolvableStop`.
-export function travelSegments(visits: DayVisits): DayTravelSegment[] {
-  return routeStops(visits).flatMap((stops) =>
-    stops.slice(0, -1).flatMap((stop, i): DayTravelSegment[] => {
-      const next = stops[i + 1];
-      if (stop.placeId === next.placeId) return [];
-      const hopKey = stop.nodeKey && next.nodeKey ? segmentKey(stop.nodeKey, next.nodeKey) : null;
-      return [{ originId: stop.placeId, destinationId: next.placeId, segmentKey: hopKey }];
-    }),
-  );
-}
-
 // One node per chronological occurrence of a place that has a real id (never
 // deduped — the route line needs a place visited twice drawn twice), each
 // with the reference the map sidebar uses to open the matching row's detail.
@@ -541,7 +510,6 @@ export function mapRouteNodes(visits: DayVisits): DayMapRouteNode[] {
     if (!v.place.id) continue;
     const shared = {
       place: v.place,
-      nodeKey: visitNodeKey(v, visits.date),
       ...(v.offDay ? { offDay: true } : {}),
     };
     switch (v.kind) {

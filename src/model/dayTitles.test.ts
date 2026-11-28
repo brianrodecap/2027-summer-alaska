@@ -4,7 +4,7 @@ import { TEST_TODAY } from '../test/today';
 import { dateTitlesOf, titleTarget, withTitle, writtenTitle } from './dayTitles';
 import { buildLiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
-import type { Activity, Day, Scenario, TripData } from './types';
+import type { Activity, Day, Scenario, Stay, TripData } from './types';
 
 function trip(): TripData {
   return {
@@ -71,12 +71,16 @@ function twoPlans(idealTitle?: string, altTitle?: string): TripData {
   return data;
 }
 
-function dayOf(data: TripData, picks: [string, string][] = []): Day {
+function dayOf(
+  data: TripData,
+  picks: [string, string][] = [],
+  mealPicks: [string, number][] = [],
+): Day {
   const view = buildTripView(data, TEST_TODAY);
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(picks),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionIndex: new Map(mealPicks),
   });
   return days.find((d) => d.date === DAY)!;
 }
@@ -115,7 +119,7 @@ describe('a day’s written title', () => {
     const data = trip();
     data.activities.push(activity('walk', `${DAY}T09:00`, null));
     const day = dayOf(data);
-    const written = withTitle(data, titleTarget(day), '  Dalton Highway ');
+    const written = withTitle(data, titleTarget(day), '  Dalton \n Highway ');
     expect(written.dayTitles).toEqual([{ _id: DAY, title: 'Dalton Highway' }]);
     expect(dayOf(written).title).toBe('Dalton Highway');
     const cleared = withTitle(written, titleTarget(dayOf(written)), '   ');
@@ -209,7 +213,7 @@ describe('a day’s header weather place', () => {
       ...activity('hike', '2027-06-30T09:00', null),
       place: { id: 'p_trailhead', label: 'Trailhead' },
     });
-    expect(dayOf(data).weatherPlaceId).toBe('p_lodge');
+    expect(dayOf(data).weatherPlace?.id).toBe('p_lodge');
   });
 
   it('is where the day ends when the lodging has no real place, as a cabin does', () => {
@@ -230,6 +234,90 @@ describe('a day’s header weather place', () => {
     ]) {
       data.activities.push({ ...activity(id, at, null), place: { id: place, label: place } });
     }
-    expect(dayOf(data).weatherPlaceId).toBe('p_last');
+    expect(dayOf(data).weatherPlace?.id).toBe('p_last');
+  });
+});
+
+describe('the places a day starts and ends at', () => {
+  // Breakfast and a late dinner, each with two restaurants to choose from, either
+  // side of an activity.
+  function mealsEitherSide() {
+    const data = trip();
+    const meal = (id: string, startAt: string, mealType: Activity['mealType']): Activity => ({
+      ...activity(id, startAt, null),
+      mealType,
+      options: ['a', 'b'].map((letter) => ({
+        _id: `${id}_${letter}`,
+        diningFormat: 'sit-down' as const,
+        place: { id: `p_${id}_${letter}`, label: `${id} ${letter}` },
+        includedIn: null,
+        bookingId: null,
+      })),
+    });
+    data.activities.push(
+      meal('breakfast', '2027-06-30T07:00', 'breakfast'),
+      {
+        ...activity('errand', '2027-06-30T14:00', null),
+        place: { id: 'p_errand', label: 'Errand' },
+      },
+      meal('dinner', '2027-06-30T23:00', 'dinner'),
+    );
+    return data;
+  }
+  const ends = (day: Day) => [day.sunrisePlace?.id, day.sunsetPlace?.id, day.weatherPlace?.id];
+
+  it('puts a meal at the restaurant chosen for it', () => {
+    expect(ends(dayOf(mealsEitherSide()))).toEqual(['p_breakfast_a', 'p_dinner_a', 'p_dinner_a']);
+  });
+
+  it('follows another choice', () => {
+    const day = dayOf(mealsEitherSide(), [], [['dinner', 1]]);
+    expect(day.sunsetPlace?.id).toBe('p_dinner_b');
+  });
+
+  it('passes over a chosen restaurant that has no real place', () => {
+    const data = mealsEitherSide();
+    data.activities[2].options![0].place = null;
+    expect(dayOf(data).sunsetPlace?.id).toBe('p_errand');
+  });
+});
+
+// The day list's order, not the clock's: check-outs first and check-ins last
+// whatever their times, and a stay in progress both opens and closes the day.
+describe('the places a day with stays starts and ends at', () => {
+  const stay = (id: string, checkInAt: string, checkOutAt: string): Stay => ({
+    _id: id,
+    legId: 'leg_t',
+    scenarioId: null,
+    checkInAt,
+    checkOutAt,
+    lodging: { place: { id: `p_${id}`, label: id } },
+    bookingId: null,
+    images: [],
+  });
+  function between(...stays: Stay[]) {
+    const data = trip();
+    data.stays.push(...stays);
+    for (const [id, at] of [
+      ['early', '2027-06-30T07:00'],
+      ['late', '2027-06-30T20:00'],
+    ]) {
+      data.activities.push({ ...activity(id, at, null), place: { id: `p_${id}`, label: id } });
+    }
+    return dayOf(data);
+  }
+  const ends = (day: Day) => [day.sunrisePlace?.id, day.sunsetPlace?.id];
+
+  it('are the lodging checked out of and the lodging checked into', () => {
+    const day = between(
+      stay('old', '2027-06-29T15:00', '2027-06-30T11:00'),
+      stay('new', '2027-06-30T15:00', '2027-07-01T11:00'),
+    );
+    expect(ends(day)).toEqual(['p_old', 'p_new']);
+  });
+
+  it('are the lodging of a stay in progress, at both ends', () => {
+    const day = between(stay('base', '2027-06-29T15:00', '2027-07-02T11:00'));
+    expect(ends(day)).toEqual(['p_base', 'p_base']);
   });
 });

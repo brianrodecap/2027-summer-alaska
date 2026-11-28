@@ -3420,9 +3420,9 @@
     "legId": "leg_cruise",
     "scenarioId": null,
     "startAt": "2027-07-20T07:30",
-    "durationMinutes": 180,
+    "durationMinutes": 150,
     "timeLabel": null,
-    "text": "Whale watching tour from Icy Strait Point",
+    "text": "Whales & Wildlife Cruise",
     "place": {
       "id": "ChIJWfzzDQBxAVQR4FXR2r1AMDE",
       "label": "Icy Strait Point",
@@ -3480,27 +3480,27 @@
     "images": []
   },
   {
-    "_id": "act_jul20_3",
+    "_id": "act_jul20_gondola",
     "legId": "leg_cruise",
     "scenarioId": null,
     "startAt": "2027-07-20T13:00",
     "durationMinutes": 60,
     "timeLabel": null,
-    "text": "ZipRider zipline",
+    "text": "Skypeak Gondola",
     "place": {
-      "id": "ChIJl4v5-dNvAVQRy4RVQ5_1IGI",
-      "label": "Icy Strait Zipline",
+      "id": "ChIJ7xhdWdtxAVQRb3MenLIv-a4",
+      "label": "Skyglider Gondola",
       "images": [
         {
           "placePhoto": {
-            "placeId": "ChIJl4v5-dNvAVQRy4RVQ5_1IGI"
+            "placeId": "ChIJ7xhdWdtxAVQRb3MenLIv-a4"
           },
           "credit": null,
           "caption": null
         }
       ]
     },
-    "bookingId": "booking_act_jul20_3",
+    "bookingId": "booking_act_jul20_gondola",
     "mealType": null,
     "diningFormat": null,
     "includedIn": null,
@@ -3632,7 +3632,7 @@
     "startAt": "2027-07-21T06:15",
     "durationMinutes": null,
     "timeLabel": null,
-    "text": "Early breakfast onboard, before the Mendenhall transfer",
+    "text": "Early breakfast onboard, before the sled dog tour",
     "place": {
       "id": null,
       "label": "World Fresh Marketplace",
@@ -3650,67 +3650,27 @@
     "images": []
   },
   {
-    "_id": "act_jul21_1",
+    "_id": "act_jul21_sleddog",
     "legId": "leg_cruise",
     "scenarioId": null,
-    "startAt": "2027-07-21T07:00",
-    "durationMinutes": 90,
+    "startAt": "2027-07-21T07:30",
+    "durationMinutes": 135,
     "timeLabel": null,
-    "text": null,
+    "text": "Sled Dog Discovery & Musher's Camp",
     "place": {
-      "id": "ChIJQR9sz4fhAFQRzEZzbh9t7xI",
-      "label": "Mendenhall Glacier Visitor Center",
+      "id": "ChIJJdEy4w8fAVQR6Ug1pCgqthE",
+      "label": "Sled Dog Discovery & Musher's Camp",
       "images": [
         {
           "placePhoto": {
-            "placeId": "ChIJQR9sz4fhAFQRzEZzbh9t7xI"
+            "placeId": "ChIJJdEy4w8fAVQR6Ug1pCgqthE"
           },
           "credit": null,
           "caption": null
         }
       ]
     },
-    "bookingId": "booking_act_jul21_1",
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": [
-      "trav_brian",
-      "trav_stacy",
-      "trav_lorelei",
-      "trav_redding"
-    ],
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Mendenhall_Glacier_in_Tongass_National_Forest.jpg",
-        "credit": "Photo by Richard Martin / CC BY 2.0",
-        "caption": "Mendenhall Glacier near Juneau, Tongass National Forest"
-      }
-    ]
-  },
-  {
-    "_id": "act_jul21_2",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-21T09:00",
-    "durationMinutes": 180,
-    "timeLabel": null,
-    "text": "Whale watching tour with Harv & Marv's Outback Alaska",
-    "place": {
-      "id": "ChIJVymutYkfAVQRAaE6CPxZfvI",
-      "label": "Harv and Marv's Outback Alaska Whale Watching",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJVymutYkfAVQRAaE6CPxZfvI"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": "booking_act_jul21_2",
+    "bookingId": "booking_act_jul21_sleddog",
     "mealType": null,
     "diningFormat": null,
     "includedIn": null,
@@ -3875,125 +3835,33 @@
     "images": []
   },
   {
-    "_id": "act_jul22_1",
+    "_id": "act_jul22_fishing",
     "legId": "leg_cruise",
     "scenarioId": null,
-    "startAt": "2027-07-22T10:30",
-    "durationMinutes": 90,
+    "startAt": "2027-07-22T10:45",
+    "durationMinutes": 255,
     "timeLabel": null,
-    "text": null,
+    "text": "Ketchikan Salmon Fishing",
     "place": {
-      "id": "ChIJZZP6cCslDFQRkuufviWZqAc",
-      "label": "Saxman Totem Park",
+      "id": "ChIJWallngQlDFQR41-dVTqRwbQ",
+      "label": "Ketchikan Cruise Ship Docks",
       "images": [
         {
           "placePhoto": {
-            "placeId": "ChIJZZP6cCslDFQRkuufviWZqAc"
+            "placeId": "ChIJWallngQlDFQR41-dVTqRwbQ"
           },
           "credit": null,
           "caption": null
         }
       ]
     },
-    "bookingId": null,
+    "bookingId": "booking_act_jul22_fishing",
     "mealType": null,
     "diningFormat": null,
     "includedIn": null,
     "options": null,
     "travelers": null,
     "images": []
-  },
-  {
-    "_id": "act_jul22_lunch",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-22T12:15",
-    "durationMinutes": null,
-    "timeLabel": null,
-    "text": "Lunch in Ketchikan — choosing where",
-    "place": null,
-    "bookingId": null,
-    "mealType": "lunch",
-    "diningFormat": null,
-    "includedIn": null,
-    "options": [
-      {
-        "_id": "act_jul22_lunch_opt0",
-        "diningFormat": "sit-down",
-        "place": {
-          "id": "ChIJMRMY-wQlDFQRAiENUPcxRho",
-          "label": "The Alaska Fish House",
-          "images": [
-            {
-              "placePhoto": {
-                "placeId": "ChIJMRMY-wQlDFQRAiENUPcxRho"
-              },
-              "credit": null,
-              "caption": null
-            }
-          ]
-        },
-        "includedIn": null,
-        "bookingId": null
-      },
-      {
-        "_id": "act_jul22_lunch_opt1",
-        "diningFormat": "sit-down",
-        "place": {
-          "id": "ChIJE8iWLAQlDFQRDFmpCh0rZTQ",
-          "label": "Annabelle's Famous Keg and Chowder House",
-          "images": [
-            {
-              "placePhoto": {
-                "placeId": "ChIJE8iWLAQlDFQRDFmpCh0rZTQ"
-              },
-              "credit": null,
-              "caption": null
-            }
-          ]
-        },
-        "includedIn": null,
-        "bookingId": null
-      }
-    ],
-    "travelers": null,
-    "images": [],
-    "date": null
-  },
-  {
-    "_id": "act_jul22_2",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-22T13:00",
-    "durationMinutes": 120,
-    "timeLabel": null,
-    "text": "Misty Fjords flightseeing with Family Air Tours",
-    "place": {
-      "id": "ChIJx5WfGqglDFQRKYbEUxtB_40",
-      "label": "Family Air Tours & Hook Up Fly Shop",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJx5WfGqglDFQRKYbEUxtB_40"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": "booking_act_jul22_2",
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Misty_Fjords_National_Monument_ENBLA12.jpg",
-        "credit": "Photo by Enrico Blasutto / CC BY-SA 4.0",
-        "caption": "Steep cliffs and water in Misty Fjords National Monument"
-      }
-    ]
   },
   {
     "_id": "act_jul22_dinner",
@@ -4332,8 +4200,11 @@
     },
     "bookingId": null,
     "mealType": "breakfast",
-    "diningFormat": "sit-down",
-    "includedIn": null,
+    "diningFormat": "included",
+    "includedIn": {
+      "entity": "stay",
+      "id": "stay_coldfoot"
+    },
     "options": null,
     "travelers": null,
     "images": [],
@@ -6080,8 +5951,11 @@
     },
     "bookingId": null,
     "mealType": "breakfast",
-    "diningFormat": "sit-down",
-    "includedIn": null,
+    "diningFormat": "included",
+    "includedIn": {
+      "entity": "stay",
+      "id": "stay_coldfoot"
+    },
     "options": null,
     "travelers": null,
     "images": [],

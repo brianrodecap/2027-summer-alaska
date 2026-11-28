@@ -820,42 +820,6 @@
     "images": []
   },
   {
-    "_id": "note_jul20_ziprider_details",
-    "kind": "footnote",
-    "text": "Branded the ZipRider — about 5,330 ft long, dropping roughly 1,300 vertical feet at speeds approaching 60 mph; it was the world's longest zipline when it opened in 2007.",
-    "concerns": [
-      {
-        "entity": "activity",
-        "id": "act_jul20_3"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_jul21_mendenhall_transfer",
-    "kind": "footnote",
-    "text": "About 13 miles from the cruise dock — city bus (Capital Transit) or a shuttle/tour operator both run out there; not walkable.",
-    "concerns": [
-      {
-        "entity": "activity",
-        "id": "act_jul21_1"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_jul21_whale_watching_booking",
-    "kind": "footnote",
-    "text": "Harv & Marv's is Juneau's top-rated operator and tends to sell out on peak sailing days — worth booking well ahead.",
-    "concerns": [
-      {
-        "entity": "activity",
-        "id": "act_jul21_2"
-      }
-    ],
-    "images": []
-  },
-  {
     "_id": "note_jul21_tramway_details",
     "kind": "footnote",
     "text": "Ticket includes round-trip tram rides, a nature center, and hiking trails at the top; a Tlingit dance performance and raptor center are also on site.",
@@ -863,30 +827,6 @@
       {
         "entity": "activity",
         "id": "act_jul21_3"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_jul22_saxman_transfer",
-    "kind": "footnote",
-    "text": "About 2.5 miles from the cruise dock — reachable by Ketchikan city bus, cab, or a shore excursion transfer; self-guided admission includes the totem park grounds and carving shed.",
-    "concerns": [
-      {
-        "entity": "activity",
-        "id": "act_jul22_1"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_jul22_misty_fjords_operators",
-    "kind": "footnote",
-    "text": "Southeast Aviation is another well-regarded Misty Fjords floatplane operator out of Ketchikan, worth comparing against Family Air Tours when booking.",
-    "concerns": [
-      {
-        "entity": "activity",
-        "id": "act_jul22_2"
       }
     ],
     "images": []
@@ -1403,30 +1343,6 @@
       {
         "entity": "mealOption",
         "id": "act_jul21_lunch_opt1"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_act_jul22_lunch_opt0",
-    "kind": "footnote",
-    "text": "Busy at peak lunch hours but the line moves fast.",
-    "concerns": [
-      {
-        "entity": "mealOption",
-        "id": "act_jul22_lunch_opt0"
-      }
-    ],
-    "images": []
-  },
-  {
-    "_id": "note_act_jul22_lunch_opt1",
-    "kind": "footnote",
-    "text": "A quieter alternative.",
-    "concerns": [
-      {
-        "entity": "mealOption",
-        "id": "act_jul22_lunch_opt1"
       }
     ],
     "images": []

@@ -401,8 +401,8 @@ function rowShownMembers(row: DayRow): ReorderMembers {
 }
 
 // A container's drag metadata, from the rows it shows: the one place the timeline and
-// "select this day" (daySelection.ts) build it, so a day's selection is always
-// what clicking each row's handle would select.
+// "Move this day" (daySelection.ts) build it, so moving a day always takes what
+// clicking each row's handle would select.
 export function containerDragMeta(
   day: Pick<Day, 'date' | 'leg' | 'clock'>,
   rows: DayRow[],

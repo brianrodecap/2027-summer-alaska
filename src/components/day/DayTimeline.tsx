@@ -12,7 +12,7 @@ import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import { type Theme, useTheme } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import {
@@ -27,13 +27,7 @@ import {
 
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
 import { clockSuffix, dayClocks, dayClocksOf } from '../../model/dayClocks';
-import {
-  isScheduled,
-  mapPinNumbers,
-  rowHop,
-  stayMorningRowId,
-  stayRowId,
-} from '../../model/dayMap';
+import { mapPinNumbers, stayMorningRowId, stayRowId } from '../../model/dayMap';
 import { type DriveInfo, lookupTravelInfo } from '../../model/directions';
 import { applyTravelModeSelection, resolveTravelMode } from '../../model/editForms';
 import { filterRows } from '../../model/filters';
@@ -45,6 +39,7 @@ import {
   STAGE_KIND_LABEL,
   TRAVEL_MODES,
 } from '../../model/formatting';
+import { isBoundaryRow, listHops, listStops, morningCardKey } from '../../model/listHops';
 import { activeMealOptions, isMealActivity, selectedMealOption } from '../../model/mealOptions';
 import {
   beforeScenarioSplitDragId,
@@ -63,10 +58,7 @@ import {
   formatTime,
   routeStop,
   rowShows,
-  segmentKey,
-  stayNodeKey,
   stayRelation,
-  transitRowPlace,
   type ZonedTime,
 } from '../../model/tripModel';
 import type {
@@ -103,12 +95,7 @@ import { ActivityRow } from './ActivityRow';
 import { AvatarOrDot } from './AvatarOrDot';
 import { ClockChangeMarker } from './ClockChangeMarker';
 import { ClockSuffixContext, useClockSuffix } from './dayClock';
-import {
-  DRAG_HANDLE_PADDING_PX,
-  DRAG_HANDLE_WIDTH,
-  nestedPull,
-  TIMELINE_CONTENT_PAD,
-} from './dayLayout';
+import { DRAG_HANDLE_PADDING_PX, DRAG_HANDLE_WIDTH, TIMELINE_CONTENT_PAD } from './dayLayout';
 import { DayPinsContext, useDayPin } from './dayPins';
 import { MealRow } from './MealRow';
 import { PlaceConditionsLine } from './PlaceConditionsLine';
@@ -117,6 +104,7 @@ import { RowCard } from './RowCard';
 import { RowMenu } from './RowMenu';
 import { tracksByGroup } from './scenarioSelection';
 import { ScenarioTabsSection } from './ScenarioTabsSection';
+import { SelectedSectionContext } from './selectedSection';
 import { useInViewport } from './useInViewport';
 
 // Applied uniformly to every row (Stay/Transit/Activity alike) so the cards
@@ -133,16 +121,6 @@ const ACTIVITY_HOVER_SX = {
     opacity: 1,
   },
 };
-
-// A plan section that's part of the drag-handle multi-select (a card tints itself).
-// Reaching left as far as the plan's nested list is pulled, so the tint covers that
-// list's drag handles; the padding keeps the content where it is.
-const SELECTED_SECTION_SX = (theme: Theme) => ({
-  bgcolor: 'primary.container',
-  borderRadius: 1.5,
-  ml: `calc(-1 * ${nestedPull(theme)})`,
-  pl: nestedPull(theme),
-});
 
 // A row is as tall as its content, not MUI's minimum item height.
 const ITEM_SX = { minHeight: 0 } as const;
@@ -268,9 +246,6 @@ function TimelineRow({
     </>
   );
 }
-
-const isBoundaryRow = (row: DayRow): row is TransitBoundaryRow =>
-  row.type === 'transit' && row.phase !== 'stage';
 
 const StayNode = memo(function StayNode({
   item,
@@ -504,11 +479,13 @@ const ScenarioTabsNode = memo(function ScenarioTabsNode({
   // track list that's simply gone, e.g. right after the scenario it held was
   // deleted) has nothing to show. Bail before rendering any of the
   // row — otherwise an empty row renders.
+  // A plan inside a selected section moves with it, so it reads as selected too.
+  const inSelectedSection = useContext(SelectedSectionContext);
   const groups = tracksByGroup(tracks).filter((group) => activeTrackOf(group));
   if (!groups.length) return null;
   return (
     <TimelineRow dragHandle={dragHandle} icon="alt_route" bare>
-      <Box sx={selected ? SELECTED_SECTION_SX : undefined}>
+      <SelectedSectionContext.Provider value={inSelectedSection || Boolean(selected)}>
         {groups.map((group, i) => (
           <ScenarioTabsSection
             key={group[0].groupKey}
@@ -517,7 +494,7 @@ const ScenarioTabsNode = memo(function ScenarioTabsNode({
             leadingTravel={i === 0 ? travel : undefined}
           />
         ))}
-      </Box>
+      </SelectedSectionContext.Provider>
     </TimelineRow>
   );
 });
@@ -831,49 +808,6 @@ const ScenarioSplitDropSpacer = memo(function ScenarioSplitDropSpacer({
   );
 });
 
-// A scenario-tabs split's own first/last real, resolvable Place — walked
-// through whichever track is active (activeTrackOf, the same one
-// ScenarioTabsSection itself renders) is currently active, recursing into a
-// nested scenario-tabs item's own active track when the branch's own
-// leading/trailing item is itself another split. Lets the travel
-// pass (below) still show a distance/duration for the row immediately
-// before/after a scenario split, using whichever single endpoint is
-// actually on screen right now, rather than treating every scenario
-// boundary as unresolvable the way a bare `Place | null` on the split
-// itself would have to. Never past a flight's or ferry's own Depart or
-// Arrive, resolved or not — no drive crosses one (dayMap.ts's rowHop stops
-// there too).
-function edgeRealPlace(rows: DayRow[], fromStart: boolean): Place | null {
-  return edgeStop(rows, fromStart) || null;
-}
-
-// edgeRealPlace's walk: the place, null when the rows have none, false when a
-// scheduled transit's boundary ends the walk first.
-function edgeStop(rows: DayRow[], fromStart: boolean): Place | null | false {
-  const flattened = flattenStayBoundaries(rows);
-  const ordered = fromStart ? flattened : [...flattened].reverse();
-  for (const item of ordered) {
-    if (item.type === 'stay') {
-      const place = placeFromLodging(item.stay.lodging);
-      if (place?.id) return place;
-    } else if (item.type === 'transit') {
-      const place = transitRowPlace(item);
-      if (place?.id) return place;
-      if (isBoundaryRow(item) && isScheduled(item.transit)) return false;
-    } else if (item.type === 'activity') {
-      // Already resolved for the reader's selections (a still-open meal's
-      // currently-selected candidate) when the timeline was built.
-      const place = item.event.place;
-      if (place?.id) return place;
-    } else {
-      const active = activeTrackOf(item.tracks);
-      const stop = active ? edgeStop(active.rows, fromStart) : null;
-      if (stop !== null) return stop;
-    }
-  }
-  return null;
-}
-
 // A 'section' item bundles several same-moment activities into one array —
 // flatten it to one row per activity, matching every other node type.
 // `dragId` mirrors buildDragMeta's own id scheme exactly (see reorder.ts)
@@ -884,19 +818,6 @@ interface DayTimelineNode {
   dragId: string | null;
   draggable: boolean;
   droppable: boolean;
-  // The real-world Place(s) this row represents, for the travel
-  // pass below — null for anything that isn't a single point in space (a
-  // drag spacer, or a non-active route variant's own stage row). Equal for
-  // every ordinary row (a Stay/Transit-boundary/stage/Activity names one
-  // Place, entered and exited at the same spot); a scenario-tabs split is
-  // the one node where they differ, since it can enter at one real Place
-  // and exit at a completely different one depending on which branch is
-  // active — see edgeRealPlace above.
-  entryPlace: Place | null;
-  exitPlace: Place | null;
-  // A transit's Depart or Arrive row — what the travel pass asks
-  // scheduledHop about, since a flight's own hop is never a drive.
-  boundary?: TransitBoundaryRow;
   // The drop spacer before a plan section draws no row on the line.
   spacer?: boolean;
   render: (props: {
@@ -981,10 +902,8 @@ export const DayTimeline = memo(function DayTimeline({
 
   // Rebuilt only when this list's own rows change — an unrelated tab/meal/
   // route selection elsewhere in the trip hands this day back as the very
-  // same object (see buildLiveDays' per-date cache) — since each rebuild
-  // re-walks every row's edge Place (edgeRealPlace) across an unvirtualized
-  // ~28-day list. Every row's Place was already resolved for the reader's
-  // selections when the timeline was built (event.place).
+  // same object (see buildLiveDays' per-date cache) — across an unvirtualized
+  // ~28-day list.
   const allNodes = useMemo((): DayTimelineNode[] => {
     const nodes: DayTimelineNode[] = flattened.flatMap((item): DayTimelineNode[] => {
       if (item.type === 'stay') {
@@ -1000,8 +919,6 @@ export const DayTimeline = memo(function DayTimeline({
             dragId,
             draggable,
             droppable: true,
-            entryPlace: placeFromLodging(item.stay.lodging),
-            exitPlace: placeFromLodging(item.stay.lodging),
             render: ({ dragHandle, selected, travel }) => (
               <StayNode
                 item={item}
@@ -1016,16 +933,12 @@ export const DayTimeline = memo(function DayTimeline({
       }
       if (isBoundaryRow(item)) {
         const dragId = dragIdOf(item, day.date);
-        const boundaryPlace = transitRowPlace(item);
         return [
           {
             key: dragId,
             dragId,
             draggable: item.phase === 'depart',
             droppable: true,
-            entryPlace: boundaryPlace,
-            exitPlace: boundaryPlace,
-            boundary: item,
             render: ({ dragHandle, selected, travel }) => (
               <TransitBoundaryNode
                 item={item}
@@ -1040,17 +953,12 @@ export const DayTimeline = memo(function DayTimeline({
       }
       if (item.type === 'transit') {
         const dragId = dragIdOf(item, day.date);
-        // The stage's own already-resolved Place (with its image, alongside
-        // its id/label) — a live day only carries the selected variant's stages.
-        const stagePlace = transitRowPlace(item);
         return [
           {
             key: dragId,
             dragId,
             draggable: false,
             droppable: true,
-            entryPlace: stagePlace,
-            exitPlace: stagePlace,
             render: ({ travel }) => (
               <TransitStageNode item={item} date={day.date} travel={travel} />
             ),
@@ -1066,8 +974,6 @@ export const DayTimeline = memo(function DayTimeline({
             dragId,
             draggable: true,
             droppable: true,
-            entryPlace: item.event.place,
-            exitPlace: item.event.place,
             render: ({ dragHandle, selected, travel }) => (
               <ActivityNode
                 activity={activity}
@@ -1083,23 +989,11 @@ export const DayTimeline = memo(function DayTimeline({
       // scenario box — the id comes from dragIdOf, the same function
       // buildDragMeta uses, so a rendered row and its DragMeta always agree.
       const scenarioDragId = dragIdOf(item, day.date);
-      // A branch point, not a single place — the entry/exit Place depends on
-      // which track is active, so it's resolved from whichever one actually is
-      // (activeTrackOf, same as ScenarioTabsSection's own tab) rather than
-      // left null. A track with no visible branch (nothing active, e.g. every
-      // tab gated out) still gets no travel on either side.
-      const activeScenarioTrack = activeTrackOf(item.tracks);
-      const resolveScenarioEdgePlace = (fromStart: boolean) =>
-        activeScenarioTrack ? edgeRealPlace(activeScenarioTrack.rows, fromStart) : null;
-      const scenarioEntryPlace = resolveScenarioEdgePlace(true);
-      const scenarioExitPlace = resolveScenarioEdgePlace(false);
       const scenarioNode: DayTimelineNode = {
         key: scenarioDragId,
         dragId: scenarioDragId,
         draggable: true,
         droppable: false,
-        entryPlace: scenarioEntryPlace,
-        exitPlace: scenarioExitPlace,
         render: ({ dragHandle, selected, travel }) => (
           <ScenarioTabsNode
             day={day}
@@ -1127,8 +1021,6 @@ export const DayTimeline = memo(function DayTimeline({
             dragId: spacerId,
             draggable: false,
             droppable: true,
-            entryPlace: null,
-            exitPlace: null,
             render: ({ isOver }) => <ScenarioSplitDropSpacer isOver={isOver} />,
           },
           scenarioNode,
@@ -1150,61 +1042,44 @@ export const DayTimeline = memo(function DayTimeline({
     const morningStayNodes: DayTimelineNode[] = flattened
       .filter((item): item is StayRow => item.type === 'stay' && item.relation === 'Staying')
       .map((item) => ({
-        key: `${stayNodeKey(item.stay._id, day.date)}-morning`,
+        key: morningCardKey(item.stay._id, day.date),
         dragId: null,
         draggable: false,
         droppable: false,
-        entryPlace: placeFromLodging(item.stay.lodging),
-        exitPlace: placeFromLodging(item.stay.lodging),
         render: ({ travel }) => <StayNode item={item} date={day.date} morning travel={travel} />,
       }));
     return [...morningStayNodes, ...nodes];
   }, [flattened, day, dragMetaById]);
 
-  // The travel into each row, by that row's key: drawn directly above its card, so
-  // rows with no place of their own (a meal not yet placed) come before the drive,
-  // not between it and where it ends. Only between two rows that each name a
-  // different, actually resolvable (real Google Place id) Place — same-place
-  // neighbors (e.g. two activities at the same lodging) get none. A scenario-tabs
-  // split's entryPlace/exitPlace (edgeRealPlace above) resolves to whichever branch
-  // is active. Travel ending at the split is handed into that branch's own list as
-  // leadingTravel.
-  //
-  // A row whose own Place has no real id (a whole city like "Fairbanks" as a
-  // Transit's arrival endpoint, or a park like "Denali National Park") can't be
-  // either end of a segment, but it doesn't dead-end its resolvable neighbors:
-  // dayMap.ts's rowHop skips forward past it, stopping at a flight's or ferry's own
-  // Depart or Arrive, resolved or not, since no drive crosses one. That lands on the
-  // same pairs of places as dayMap.ts's travelSegments (the day header's total) and
-  // the map.
-  //
-  // A scheduled transit's own hops aren't driven (dayMap.ts's scheduledHop): a
-  // connection gets the layover above the next Depart instead.
+  // The travel or layover into each card, by that card's key (listHops): drawn
+  // directly above it, so rows with no place of their own (a meal not yet placed)
+  // come before the drive, not between it and where it ends. Travel ending at a
+  // scenario box is handed into that branch's own list as leadingTravel, and sits
+  // above its first card with a place. With no filter on, the day header totals these
+  // same hops (dayLegs).
   // Memoized so each element keeps its identity across unrelated re-renders.
   const travelBefore = useMemo((): ReadonlyMap<string, ReactNode> => {
+    const stops = listStops(filtered, day.date);
     const before = new Map<string, ReactNode>();
-    const first = allNodes.find((node) => node.entryPlace?.id);
+    const first = stops.find((stop) => stop.entryPlace?.id);
     if (first && leadingTravel) before.set(first.key, leadingTravel);
-    allNodes.forEach((node, i) => {
-      const hop = rowHop(allNodes, i);
-      if (!hop || hop.kind === 'aboard') return;
-      if (hop.kind === 'connection') {
-        before.set(hop.next.key, <Layover minutes={hop.minutes} />);
-        return;
-      }
-      const segKey = segmentKey(node.key, hop.next.key);
+    for (const hop of listHops(stops)) {
       before.set(
-        hop.next.key,
-        <TravelInfoControl
-          key={segKey}
-          segmentKey={segKey}
-          origin={hop.from}
-          destination={hop.to}
-        />,
+        hop.toKey,
+        hop.kind === 'connection' ? (
+          <Layover minutes={hop.minutes} />
+        ) : (
+          <TravelInfoControl
+            key={hop.segmentKey}
+            segmentKey={hop.segmentKey}
+            origin={hop.from}
+            destination={hop.to}
+          />
+        ),
       );
-    });
+    }
     return before;
-  }, [allNodes, leadingTravel]);
+  }, [filtered, day.date, leadingTravel]);
 
   const firstRow = allNodes.findIndex((node) => !node.spacer);
 

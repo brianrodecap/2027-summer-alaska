@@ -1,12 +1,8 @@
 import AddIcon from '@mui/icons-material/Add';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
-import Accordion from '@mui/material/Accordion';
-import AccordionActions from '@mui/material/AccordionActions';
-import AccordionDetails from '@mui/material/AccordionDetails';
-import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Collapse from '@mui/material/Collapse';
 import { memo, useState } from 'react';
 
 import type { Day } from '../../model/types';
@@ -14,13 +10,14 @@ import { useNoteEdit } from '../../state/useNoteEdit';
 import { DEFAULT_NOTE_KIND } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { DayAlertsBanner } from './DayAlertsBanner';
+import { DayControls } from './DayControls';
 import { DayHeader } from './DayHeader';
 import { DAY_SCROLL_GAP, dayElementId, DAYS_APP_BAR_HEIGHT } from './dayLayout';
-import { DayMenu } from './DayMenu';
 import { DayPoster } from './DayPoster';
+import { DayStrip } from './DayStrip';
 import { DayTimeline } from './DayTimeline';
 
-// One of the accordion's own two AccordionActions — lets a day that's
+// One of the two buttons under a day's timeline — lets a day that's
 // missing something (a meal, a leg of a drive, a place to sleep, a
 // weather-branch) grow a new entry right where it belongs, instead of only
 // ever editing what's already there. Launches the guided AddEventWizard
@@ -39,7 +36,7 @@ function AddToDayButton({ day, onAdd }: { day: Day; onAdd: (day: Day) => void })
   );
 }
 
-// The accordion's other AccordionAction — a day-level note concerns the
+// The other button under a day's timeline — a day-level note concerns the
 // whole date (concerns: [{ date }]) rather than any one Stay/Transit/
 // Activity row — see tripModel's notesForDay and NotesCluster's rendering
 // of day.notes above the timeline.
@@ -57,20 +54,17 @@ function AddNoteButton({ date, dateLabel }: { date: string; dateLabel: string })
   );
 }
 
-// One MUI Accordion per Day — AccordionSummary (the day header's rows) stays
-// sticky at the top of the viewport while that day's own AccordionDetails
-// (notes, the full timeline) scrolls past, then hands off to the next day's
-// summary the moment this one's block scrolls out of view. DayAlertsBanner
-// stays outside the Accordion entirely — a park-closure warning has to stay
-// visible even while the day is collapsed. Collapsing hides the travel,
-// weather and sun rows.
+// One block per Day: its header (poster, weather alerts and facts), then notes,
+// the timeline and the add buttons. Once the header has scrolled away, the day's
+// pinned strip takes its place until the next day. In the list of all days, only
+// the arrow collapses one; its alerts stay, as a park-closure warning has to.
 //
 // Memoized: DaysView holds several bits of dialog-open state (the map
 // dialog, scroll elevation) that change on nearly every tap. Without memo, each of those
 // unrelated state changes would re-render every one of the ~28 unvirtualized
 // day blocks and everything under them, not just the one row that was
 // actually clicked.
-export const DayAccordion = memo(function DayAccordion({
+export const DayBlock = memo(function DayBlock({
   day,
   onOpenMap,
   onAddEvent,
@@ -82,49 +76,68 @@ export const DayAccordion = memo(function DayAccordion({
   // Shows the day's poster above it: the trip's first date, for the poster's day number.
   poster?: { tripStart: string | null };
 }) {
-  const [expanded, setExpanded] = useState(true);
+  const [open, setExpanded] = useState(true);
+  // The wide layout shows one day at a time, under its poster: nothing to collapse.
+  const collapsible = !poster;
+  const expanded = !collapsible || open;
+  // State, not refs: the pinned strip watches both once they're on the page.
+  const [block, setBlock] = useState<HTMLElement | null>(null);
+  const [header, setHeader] = useState<HTMLDivElement | null>(null);
+
+  const controls = (
+    <DayControls
+      day={day}
+      expanded={expanded}
+      onToggle={collapsible ? () => setExpanded((was) => !was) : undefined}
+    />
+  );
+  // Collapsed from the strip, the day shrinks away above the reader: bring it back,
+  // with focus on its own arrow, since the strip's goes with the strip.
+  const collapseFromStrip = () => {
+    setExpanded(false);
+    block?.scrollIntoView();
+    header?.querySelector<HTMLElement>('[data-day-toggle]')?.focus({ preventScroll: true });
+  };
 
   return (
     <Box
       component="section"
+      ref={setBlock}
       id={dayElementId(day.date)}
-      sx={{ scrollMarginTop: `calc(${DAYS_APP_BAR_HEIGHT} + ${DAY_SCROLL_GAP})` }}
+      sx={{
+        position: 'relative',
+        scrollMarginTop: `calc(${DAYS_APP_BAR_HEIGHT} + ${DAY_SCROLL_GAP})`,
+      }}
     >
-      {poster && <DayPoster day={day} tripStart={poster.tripStart} />}
-      <DayAlertsBanner day={day} />
-      <Accordion
-        expanded={expanded}
-        onChange={(_, isExpanded) => setExpanded(isExpanded)}
-        disableGutters
-        elevation={0}
-        slotProps={{ transition: { unmountOnExit: true } }}
-        sx={{ bgcolor: 'transparent', '&:before': { display: 'none' } }}
-      >
-        <AccordionSummary
-          expandIcon={<ExpandMoreIcon />}
-          aria-label={expanded ? `Collapse ${day.dateLabel}` : `Expand ${day.dateLabel}`}
-          sx={{
-            position: 'sticky',
-            top: DAYS_APP_BAR_HEIGHT,
-            zIndex: 2,
-            bgcolor: 'background.default',
-            borderBottom: 1,
-            borderColor: 'divider',
-            px: 2,
-          }}
-        >
-          <DayHeader day={day} expanded={expanded} poster={Boolean(poster)} onOpenMap={onOpenMap} />
-          <DayMenu day={day} />
-        </AccordionSummary>
-        <AccordionDetails sx={{ px: 2 }}>
+      {expanded && (
+        <DayStrip
+          day={day}
+          block={block}
+          header={header}
+          onCollapse={collapsible ? collapseFromStrip : undefined}
+          onOpenMap={onOpenMap}
+        />
+      )}
+      <div ref={setHeader}>
+        {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
+        <DayAlertsBanner day={day} />
+        <DayHeader
+          day={day}
+          expanded={expanded}
+          controls={poster ? null : controls}
+          onOpenMap={onOpenMap}
+        />
+      </div>
+      <Collapse in={expanded} unmountOnExit data-day-body>
+        <Box sx={{ px: 2, pt: 1, pb: 2 }}>
           <NotesCluster notes={day.notes} />
           <DayTimeline day={day} rows={day.rows} containerId={day.date} />
-        </AccordionDetails>
-        <AccordionActions>
+        </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, p: 1 }}>
           <AddNoteButton date={day.date} dateLabel={day.dateLabel} />
           <AddToDayButton day={day} onAdd={onAddEvent} />
-        </AccordionActions>
-      </Accordion>
+        </Box>
+      </Collapse>
     </Box>
   );
 });

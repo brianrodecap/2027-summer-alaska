@@ -37,7 +37,7 @@ export interface LiveSelections {
 
 // What was computed for one date last time, so an unrelated selection change
 // elsewhere in the (unvirtualized, ~28-day) list hands back the very same Day
-// object — DayAccordion is memoized on it.
+// object — DayBlock is memoized on it.
 export interface LiveDayCache {
   staticDay: DayFrame;
   signature: string;

@@ -12,6 +12,8 @@ export interface SunTimes {
   // The daylight length, or on a day with sun all day at only one end, the
   // words that stand in for the times.
   daylight: string | null;
+  // Set when `daylight` holds such words: which of the two times they give.
+  wordsGive?: 'sunrise' | 'sunset';
 }
 
 const DAY_MINUTES = 24 * 60;
@@ -38,7 +40,8 @@ export function sunTimes(
 
 // A day with only `words` to say about its sun: no times, and no daylight length,
 // which would be just one end's.
-const only = (words: string): SunTimes => ({
+const only = (words: string, wordsGive: 'sunrise' | 'sunset'): SunTimes => ({
+  wordsGive,
   sunrise: null,
   sunset: null,
   sunsetNextDay: false,
@@ -51,9 +54,9 @@ const only = (words: string): SunTimes => ({
 // until. Where it ends in unbroken sun or darkness otherwise, the daylight length
 // says it all.
 export function daySun(start: SunTimes | null, end: SunTimes | null): SunTimes {
-  if (end?.allDaySun && start?.sunrise) return only(`Sun up from ${start.sunrise}`);
+  if (end?.allDaySun && start?.sunrise) return only(`Sun up from ${start.sunrise}`, 'sunrise');
   if (start?.allDaySun && end?.sunset) {
-    return only(`Sun up until ${end.sunset}${end.sunsetNextDay ? ' (next day)' : ''}`);
+    return only(`Sun up until ${end.sunset}${end.sunsetNextDay ? ' (next day)' : ''}`, 'sunset');
   }
   // Rebuilt field by field: a caller's place weather carries more than its sun.
   const sunset = end?.sunset ?? null;

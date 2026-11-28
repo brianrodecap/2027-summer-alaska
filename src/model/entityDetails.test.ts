@@ -251,12 +251,15 @@ describe("a day header's ship call rows", () => {
 
   it('words a same-day stop as ashore until all aboard, and a cruise past as a span', () => {
     expect(text(sameDay, '2027-07-21', 'Juneau')).toBe('6:30am ashore, all aboard 4:15pm');
-    expect(text({ ...sameDay, kind: 'scenic' }, '2027-07-21', 'Juneau')).toBe('6:30am to 4:15pm');
+    expect(text({ ...sameDay, kind: 'scenic' }, '2027-07-21', 'Juneau')).toBe(
+      'Cruising 6:30am to 4:15pm',
+    );
   });
 
   it('says a day with neither end is all day, so the row is never empty', () => {
     const long = { ...overnight, departsAt: '2027-07-23T06:00' };
     expect(text(long, '2027-07-22', 'Juneau')).toBe('All day');
+    expect(text({ ...long, kind: 'scenic' }, '2027-07-22', 'Juneau')).toBe('Cruising all day');
   });
 
   it('drops the place only when the title is its name or the start of it', () => {

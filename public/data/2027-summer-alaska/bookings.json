@@ -522,36 +522,44 @@
   },
   {
     "_id": "booking_act_jul20_1",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
-  },
-  {
-    "_id": "booking_act_jul20_3",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
-  },
-  {
-    "_id": "booking_act_jul21_1",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
-  },
-  {
-    "_id": "booking_act_jul21_2",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
+    "status": "booked",
+    "pricing": {
+      "perTraveler": [
+        {
+          "travelerId": "trav_brian",
+          "fare": {
+            "amount": 219.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_stacy",
+          "fare": {
+            "amount": 219.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_lorelei",
+          "fare": {
+            "amount": 219.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_redding",
+          "fare": {
+            "amount": 219.95,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confirmationNumber": "MWVV6Q"
   },
   {
     "_id": "booking_act_jul21_3",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
-  },
-  {
-    "_id": "booking_act_jul22_2",
     "status": "planning",
     "pricing": null,
     "confirmationNumber": null
@@ -703,5 +711,119 @@
     "status": "planning",
     "pricing": null,
     "confirmationNumber": null
+  },
+  {
+    "_id": "booking_act_jul20_gondola",
+    "status": "booked",
+    "pricing": {
+      "perTraveler": [
+        {
+          "travelerId": "trav_brian",
+          "fare": {
+            "amount": 56.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_stacy",
+          "fare": {
+            "amount": 56.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_lorelei",
+          "fare": {
+            "amount": 56.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_redding",
+          "fare": {
+            "amount": 56.95,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confirmationNumber": "MWVV6Q"
+  },
+  {
+    "_id": "booking_act_jul21_sleddog",
+    "status": "booked",
+    "pricing": {
+      "perTraveler": [
+        {
+          "travelerId": "trav_brian",
+          "fare": {
+            "amount": 245.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_stacy",
+          "fare": {
+            "amount": 245.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_lorelei",
+          "fare": {
+            "amount": 245.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_redding",
+          "fare": {
+            "amount": 245.95,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confirmationNumber": "MWVV6Q"
+  },
+  {
+    "_id": "booking_act_jul22_fishing",
+    "status": "booked",
+    "pricing": {
+      "perTraveler": [
+        {
+          "travelerId": "trav_brian",
+          "fare": {
+            "amount": 329.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_stacy",
+          "fare": {
+            "amount": 329.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_lorelei",
+          "fare": {
+            "amount": 329.95,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_redding",
+          "fare": {
+            "amount": 329.95,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confirmationNumber": "MWVV6Q"
   }
 ]

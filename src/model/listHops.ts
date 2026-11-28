@@ -1,0 +1,158 @@
+// What the day list draws between its cards: the travel from each place to the
+// next, or the layover between two flights. Pure, like the rest of src/model.
+import { isScheduled, rowHop, type ScheduledHop } from './dayMap';
+import { placeFromLodging } from './formatting';
+import { dragIdOf } from './reorder';
+import { activeTrackOf, segmentKey, shownRows, stayNodeKey, transitRowPlace } from './tripModel';
+import type { BoxRow, DayRow, Place, TransitBoundaryRow, TransitRow } from './types';
+
+export const isBoundaryRow = (row: DayRow | TransitRow): row is TransitBoundaryRow =>
+  row.type === 'transit' && row.phase !== 'stage';
+
+// The key a list draws the morning card of a stay in progress under, which the
+// travel choice for the leg out of it is saved by too.
+export const morningCardKey = (stayId: string, date: string) =>
+  `${stayNodeKey(stayId, date)}-morning`;
+
+// The place of a card that isn't a scenario box.
+function cardPlace(row: Exclude<DayRow, BoxRow>): Place | null {
+  if (row.type === 'stay') return placeFromLodging(row.stay.lodging);
+  // A still-open meal's is its selected candidate's, resolved with the timeline.
+  return row.type === 'activity' ? row.event.place : transitRowPlace(row);
+}
+
+// A scenario box's own first or last place, in the branch on screen, walking into
+// a nested box where that comes first or last. So the row before or after a box
+// still gets travel to or from whichever end is showing. Never past a flight's or
+// ferry's own Depart or Arrive, resolved or not: no drive crosses one (rowHop
+// stops there too).
+function edgePlace(rows: DayRow[], fromStart: boolean): Place | null {
+  return edgeStop(rows, fromStart) || null;
+}
+
+// edgePlace's walk: the place, null when the rows have none, false when a
+// scheduled transit's boundary ends the walk first.
+function edgeStop(rows: DayRow[], fromStart: boolean): Place | null | false {
+  const shown = shownRows(rows);
+  const ordered = fromStart ? shown : [...shown].reverse();
+  for (const item of ordered) {
+    if (item.type === 'box') {
+      const active = activeTrackOf(item.tracks);
+      const stop = active ? edgeStop(active.rows, fromStart) : null;
+      if (stop !== null) return stop;
+      continue;
+    }
+    const place = cardPlace(item);
+    if (place?.id) return place;
+    if (isBoundaryRow(item) && isScheduled(item.transit)) return false;
+  }
+  return null;
+}
+
+// One card of a list, as far as travel goes: the key the list draws it under,
+// and the place it's entered and left at.
+export interface ListStop {
+  key: string;
+  row: DayRow;
+  entryPlace: Place | null;
+  exitPlace: Place | null;
+  boundary?: TransitBoundaryRow;
+}
+
+// A list's cards in the order it shows them (shownRows). A stay in progress shows
+// twice, and its morning card has a key of its own.
+export function listStops(rows: DayRow[], date: string): ListStop[] {
+  const shown = shownRows(rows);
+  const mornings = shown.length - rows.length;
+  return shown.map((row, i): ListStop => {
+    const key =
+      i < mornings && row.type === 'stay'
+        ? morningCardKey(row.stay._id, date)
+        : dragIdOf(row, date);
+    if (row.type === 'box') {
+      // Whichever branch is on screen; none showing gets no travel either side.
+      const active = activeTrackOf(row.tracks);
+      return {
+        key,
+        row,
+        entryPlace: active ? edgePlace(active.rows, true) : null,
+        exitPlace: active ? edgePlace(active.rows, false) : null,
+      };
+    }
+    const place = cardPlace(row);
+    return {
+      key,
+      row,
+      entryPlace: place,
+      exitPlace: place,
+      ...(isBoundaryRow(row) && { boundary: row }),
+    };
+  });
+}
+
+// What's drawn above the card `toKey`. A travel's `segmentKey` is what the
+// reader's choice of mode for it is saved under.
+export type ListHop =
+  | (Extract<ScheduledHop, { kind: 'connection' }> & { toKey: string })
+  | { kind: 'travel'; toKey: string; from: Place; to: Place; segmentKey: string };
+
+export function listHops(stops: ListStop[]): ListHop[] {
+  return stops.flatMap((stop, i): ListHop[] => {
+    const hop = rowHop(stops, i);
+    if (!hop || hop.kind === 'aboard') return [];
+    const toKey = hop.next.key;
+    if (hop.kind === 'connection') return [{ kind: 'connection', minutes: hop.minutes, toKey }];
+    const { from, to } = hop;
+    return [{ kind: 'travel', toKey, from, to, segmentKey: segmentKey(stop.key, toKey) }];
+  });
+}
+
+export interface TravelLeg {
+  originId: string;
+  destinationId: string;
+  segmentKey: string;
+}
+
+// Every travel the day list draws on a day, top to bottom, each plan on screen
+// included: what the day header totals.
+export function dayLegs(rows: DayRow[], date: string): TravelLeg[] {
+  const stops = listStops(rows, date);
+  const into = new Map(listHops(stops).map((hop) => [hop.toKey, hop]));
+  return stops.flatMap(({ key, row }) => {
+    const hop = into.get(key);
+    const own =
+      hop?.kind === 'travel'
+        ? [
+            {
+              originId: hop.from.id as string,
+              destinationId: hop.to.id as string,
+              segmentKey: hop.segmentKey,
+            },
+          ]
+        : [];
+    const inside =
+      row.type === 'box'
+        ? row.tracks.flatMap((track) => (track.active ? dayLegs(track.rows, date) : []))
+        : [];
+    return [...own, ...inside];
+  });
+}
+
+// The map draws its own line from place to place. Each takes the travel mode of
+// the day list's leg between the same two places, the nth time round for the
+// nth; undefined where the list has no such leg. Matching by places is close, not
+// exact: a trip made twice that includes the morning card's leg, which the map
+// doesn't draw, can take each other's mode.
+export function legKeyFinder(
+  legs: TravelLeg[],
+): (originId: string, destinationId: string) => string | undefined {
+  const keys = new Map<string, string[]>();
+  for (const { originId, destinationId, segmentKey } of legs) {
+    const pair = `${originId}>${destinationId}`;
+    keys.set(pair, [...(keys.get(pair) ?? []), segmentKey]);
+  }
+  return (originId, destinationId) => {
+    const found = keys.get(`${originId}>${destinationId}`);
+    return found && found.length > 1 ? found.shift() : found?.[0];
+  };
+}

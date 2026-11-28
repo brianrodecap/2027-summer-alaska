@@ -122,11 +122,11 @@ function portCallTimes(call: PortCall, date: string): string {
   const departs = on(call.departsAt);
   const port = call.kind === 'port';
   if (arrives && departs) {
-    return port ? `${arrives} ashore, all aboard ${departs}` : `${arrives} to ${departs}`;
+    return port ? `${arrives} ashore, all aboard ${departs}` : `Cruising ${arrives} to ${departs}`;
   }
   if (arrives) return `Arrives ${arrives}${call.departsAt ? ', overnight' : ''}`;
   if (departs) return `${port ? 'All aboard' : 'Leaves'} ${departs}`;
-  return 'All day';
+  return port ? 'All day' : 'Cruising all day';
 }
 
 // The day header's rows for a day's ship calls. The place is left out when the
@@ -139,6 +139,7 @@ export function portCallRows(calls: PortCall[], date: string, title: string) {
     return {
       key: `${call.place.label}-${call.arrivesAt}-${call.departsAt}`,
       label: call.kind === 'port' ? 'In port' : 'At sea',
+      icon: portCallIcon(call.kind),
       text: named ? times : `${call.place.label}: ${times}`,
     };
   });

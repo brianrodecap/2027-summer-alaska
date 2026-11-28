@@ -2299,8 +2299,8 @@ describe('route variant ids', () => {
 
 describe('buildDirectionsUrl', () => {
   it("opens directions between the two places' ids, by the travel mode picked", () => {
-    const from = { label: 'Lodge', placeId: 'p_lodge', nodeKey: null };
-    const to = { label: 'Cafe', placeId: 'p_cafe', nodeKey: null };
+    const from = { label: 'Lodge', placeId: 'p_lodge' };
+    const to = { label: 'Cafe', placeId: 'p_cafe' };
     const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
     expect(params(buildDirectionsUrl(from, to, [], 'WALK'))).toEqual({
       api: '1',

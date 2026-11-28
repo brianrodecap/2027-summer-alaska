@@ -3,10 +3,10 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
 import type { Day } from '../../model/types';
-import { DayAccordion } from '../day/DayAccordion';
+import { DayBlock } from '../day/DayBlock';
 import { DayListDnd } from './DayListDnd';
 
-// One collapsible block per visible day, inside the drag-and-drop context —
+// One block per visible day, inside the drag-and-drop context —
 // or a note when the active filters leave no day to show.
 export function DayList({
   days,
@@ -30,7 +30,7 @@ export function DayList({
     <DayListDnd>
       <Stack divider={<Box sx={{ borderBottom: 1, borderColor: 'divider' }} />}>
         {days.map((day) => (
-          <DayAccordion
+          <DayBlock
             key={day.date}
             day={day}
             onOpenMap={onOpenMap}

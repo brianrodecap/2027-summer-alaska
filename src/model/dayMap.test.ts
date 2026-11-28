@@ -12,8 +12,8 @@ import {
   routeUrls,
   rowHop,
   scheduledHop,
-  travelSegments,
 } from './dayMap';
+import { dayLegs, legKeyFinder } from './listHops';
 import { buildLiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
 import type { Activity, Scenario, Stay, Transit, TripData } from './types';
@@ -122,7 +122,7 @@ function live(
     stops: mapStopLabels(visits),
     embed: mapEmbedUrls(visits),
     urls: routeUrls(visits),
-    segments: travelSegments(visits),
+    segments: dayLegs(days.find((d) => d.date === date)!.rows, date),
     nodes: mapRouteNodes(visits).map(
       (n) => `${n.ref.kind}:${n.place.id}:${'rowKey' in n.ref ? n.ref.rowKey : ''}`,
     ),
@@ -678,16 +678,15 @@ describe('travel segments', () => {
     expect(pairs).toEqual(['p_Home Cafe>p_Home Airport', 'p_Far Airport>p_Rental Office']);
   });
 
-  // segmentKey is what DayTravelRow resolves a travel-mode override against;
-  // null means "no override to look up, fall back to DRIVE" — a "Staying"
-  // night's stop has no single row of its own to key off.
-  it('has a null segmentKey for a hop touching a Staying night', () => {
+  // A stay in progress shows twice, and each of its two cards keys its own leg.
+  it('keys a leg from a stay’s morning card, and one back to it at night', () => {
     const data = tripData();
     data.stays.push(stay('s1', 'Lodge', '2027-05-31T17:00', '2027-06-03T11:00'));
     data.activities.push(activity('a1', '2027-06-01T09:00', 'Activity Place'));
-    const { segments } = live(data, '2027-06-01');
-    expect(segments.length).toBeGreaterThan(0);
-    expect(segments.every((s) => s.segmentKey === null)).toBe(true);
+    expect(live(data, '2027-06-01').segments.map((s) => s.segmentKey)).toEqual([
+      'segment:stay-s1-2027-06-01-morning->activity-a1',
+      'segment:activity-a1->stay-s1-2027-06-01',
+    ]);
   });
 });
 
@@ -789,9 +788,9 @@ describe('the day list’s hop from each row', () => {
   });
 });
 
-describe('travel segments around excursions', () => {
-  // A connection in the morning doesn't hide a floatplane day trip later on.
-  it('still finds an excursion after a connection', () => {
+describe('travel around a day trip by air', () => {
+  // The list draws the legs at the far end, so the day totals them too.
+  it('includes the legs out there, and none across a flight', () => {
     const data = tripData();
     data.activities.push(
       activity('a_bears', '2027-06-01T15:30', 'Bear Viewing'),
@@ -820,10 +819,11 @@ describe('travel segments around excursions', () => {
       }),
     );
     const pairs = live(data, '2027-06-01').segments.map((s) => `${s.originId}>${s.destinationId}`);
-    // The trip out is dropped: the day drives from the base back to dinner, and
-    // nothing out at the lodge.
-    expect(pairs).toContain('p_Base>p_Dinner Spot');
-    expect(pairs.some((p) => p.includes('Lodge') || p.includes('Bear'))).toBe(false);
+    expect(pairs).toEqual([
+      'p_Lodge>p_Bear Viewing',
+      'p_Bear Viewing>p_Lodge',
+      'p_Base>p_Dinner Spot',
+    ]);
   });
 });
 
@@ -937,5 +937,60 @@ describe('map stops across time zones', () => {
     const { visits } = live(data, '2027-06-01');
     const ids = visits.rest.map((v) => (v.kind === 'activity' ? v.activity._id : v.kind));
     expect(ids).toEqual(['canyon_tour', 'page_lunch']);
+  });
+});
+
+// A travel choice is saved under the key the day list gives the leg, and the
+// header total and the map have to look it up under that one.
+describe('the key of a leg, as the day list saves a choice for it', () => {
+  const keys = (data: TripData) => live(data, '2027-06-02').segments.map((s) => s.segmentKey);
+
+  it('leaves from the last of several rows at one place, and arrives at the first', () => {
+    const data = tripData();
+    data.activities.push(
+      activity('hike', '2027-06-02T09:00', 'lodge'),
+      activity('tour', '2027-06-02T13:00', 'lodge'),
+      activity('dinner', '2027-06-02T18:00', 'town'),
+      activity('show', '2027-06-02T20:00', 'town'),
+    );
+    expect(keys(data)).toEqual(['segment:activity-tour->activity-dinner']);
+  });
+
+  it('names an end inside a plan section by the section when the other end is outside it', () => {
+    const data = tripData();
+    data.scenarios.push(scenario('plan', 'ideal'));
+    data.activities.push(
+      activity('breakfast', '2027-06-02T07:00', 'cafe'),
+      activity('walk', '2027-06-02T09:00', 'trail', { scenarioId: 'plan' }),
+      activity('swim', '2027-06-02T11:00', 'lake', { scenarioId: 'plan' }),
+      activity('dinner', '2027-06-02T18:00', 'town'),
+    );
+    // a section's key, as saved ones read: its plans' group and the date
+    const section = 'box-plan-2027-06-02';
+    expect(keys(data)).toEqual([
+      `segment:activity-breakfast->${section}`,
+      'segment:activity-walk->activity-swim',
+      `segment:${section}->activity-dinner`,
+    ]);
+  });
+});
+
+// The map draws its own line from place to place, and takes each one's travel
+// mode from the day list's leg between the same places.
+describe('the list’s key for a line on the map', () => {
+  const leg = (originId: string, destinationId: string, segmentKey: string) => ({
+    originId,
+    destinationId,
+    segmentKey,
+  });
+
+  it('is the leg between the same two places, in that direction', () => {
+    const keyOf = legKeyFinder([leg('a', 'b', 'out'), leg('b', 'a', 'back')]);
+    expect([keyOf('b', 'a'), keyOf('a', 'b'), keyOf('a', 'c')]).toEqual(['back', 'out', undefined]);
+  });
+
+  it('goes leg by leg through a trip made twice', () => {
+    const keyOf = legKeyFinder([leg('a', 'b', 'first'), leg('a', 'b', 'second')]);
+    expect([keyOf('a', 'b'), keyOf('a', 'b')]).toEqual(['first', 'second']);
   });
 });
