@@ -104,6 +104,22 @@ describe('describeDay', () => {
   });
 });
 
+describe('describeDay and a ship call', () => {
+  it('names the call, where it is and its cruise', () => {
+    const portRow = {
+      type: 'port',
+      key: '2027-07-14T16:15',
+      phase: 'depart',
+      event: { at: '2027-07-14T16:15', fuzzy: false, place: null },
+      call: { kind: 'port', place: { id: 'place_dock', label: 'Cruise Dock' } },
+      stay: { _id: 'stay_ship' },
+    };
+    expect(describeDay({ ...day, rows: [portRow] } as unknown as Day)).toContain(
+      '4:15pm All aboard: Cruise Dock — Stay stay_ship @ Cruise Dock (placeId place_dock)',
+    );
+  });
+});
+
 describe('search_places', () => {
   it('records the ids it finds with their zones, and a query that finds nothing or can’t run', async () => {
     const searches = noPlaceSearches();

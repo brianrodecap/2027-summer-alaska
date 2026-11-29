@@ -900,11 +900,13 @@
         <pre class="schema"><code>type PortCall = {
   kind: 'port' | 'scenic',  // 'port': guests go ashore; 'scenic': the ship
                               // cruises past (a glacier) and nobody leaves it
-  place: Place,
+  place: Place,               // a port's dock or cruise terminal; a scenic
+                              // stop's own place (the glacier, the park)
   arrivesAt: string | null,   // local date-time; null when not printed
   departsAt: string | null,   // all aboard — the end of the time ashore
 }
-// Derived, never stored: the day header shows each day's stop, and an
+// Derived, never stored: each printed end is a day-list row at the place
+// (Ashore / All aboard, or scenic cruising's start and end), and an
 // activity ashore (one at a resolved place other than the stop itself) that
 // starts before arrival or ends after all aboard — or any on a scenic day —
 // gets a warning on its row.</code></pre>

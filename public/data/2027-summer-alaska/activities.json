@@ -3158,41 +3158,6 @@
     "images": []
   },
   {
-    "_id": "act_jul18_1",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-18T15:00",
-    "durationMinutes": 300,
-    "timeLabel": null,
-    "text": "Scenic cruising and glacier viewing at Hubbard Glacier",
-    "place": {
-      "id": "ChIJg_jo6m9VrFYRPcarxgmpnks",
-      "label": "Hubbard Glacier",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJg_jo6m9VrFYRPcarxgmpnks"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Hubbard_Glacier_pano_01.jpg",
-        "credit": "Photo by Joe Mabel / CC BY-SA 4.0",
-        "caption": "Panoramic view of Hubbard Glacier and Haenke Island"
-      }
-    ]
-  },
-  {
     "_id": "act_jul18_dinner",
     "legId": "leg_cruise",
     "scenarioId": null,
@@ -3284,41 +3249,6 @@
     ],
     "travelers": null,
     "images": []
-  },
-  {
-    "_id": "act_jul19_1",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-19T09:15",
-    "durationMinutes": 540,
-    "timeLabel": null,
-    "text": "Scenic cruising and glacier viewing in Glacier Bay National Park",
-    "place": {
-      "id": "ChIJpwhC0wkNqlYRYD228-ekk-I",
-      "label": "Glacier Bay National Park and Preserve",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJpwhC0wkNqlYRYD228-ekk-I"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Grand_Pacific_Glacier%2C_Glacier_Bay_National_Park_and_Preserve%2C_Alaska_%2853838132349%29.jpg",
-        "credit": "Photo by Ken Lund / CC BY-SA 2.0",
-        "caption": "Grand Pacific tidewater glacier in Glacier Bay"
-      }
-    ]
   },
   {
     "_id": "act_jul19_lunch",

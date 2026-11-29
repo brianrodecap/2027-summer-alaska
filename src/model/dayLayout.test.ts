@@ -105,6 +105,8 @@ function sig(rows: DayRow[]): string[] {
         ];
       case 'activity':
         return [`activity:${row.activity._id}`];
+      case 'port':
+        return [`port:${row.stay._id}:${row.phase}@${row.key}`];
       case 'box': {
         const active = row.tracks.find((t) => t.active);
         return [
@@ -396,5 +398,61 @@ describe('when a row happens', () => {
     expect(rowOrder({ type: 'stay', event, key: '', order: 7 } as unknown as DayRow)).toBe(7);
     expect(rowOrder({ type: 'stay', event: null, key: '', order: 7 } as unknown as DayRow)).toBe(7);
     expect(rowOrder({ type: 'box', key: '', order: 9 } as unknown as DayRow)).toBe(9);
+  });
+});
+
+describe('layoutDay — ship calls', () => {
+  it('lays out each printed end of a call at its own time, among the day', () => {
+    const data = tripData();
+    data.stays.push(
+      stay({
+        portCalls: [
+          {
+            kind: 'scenic',
+            place: { id: 'p_glacier', label: 'Glacier' },
+            arrivesAt: '2027-06-02T09:00',
+            departsAt: '2027-06-02T11:00',
+          },
+          {
+            kind: 'port',
+            place: { id: 'p_dock', label: 'Dock' },
+            arrivesAt: '2027-06-02T14:00',
+            departsAt: '2027-06-03T06:00', // overnight: all aboard is the next day's
+          },
+        ],
+      }),
+    );
+    data.activities.push(activity('tour', '2027-06-02T15:00'));
+    expect(rowsOf(data, '2027-06-02')).toEqual([
+      'stay:s1:Staying@2027-06-02T00:00',
+      'port:s1:arrive@2027-06-02T09:00',
+      'port:s1:depart@2027-06-02T11:00',
+      'port:s1:arrive@2027-06-02T14:00',
+      'activity:tour',
+    ]);
+    expect(rowsOf(data, '2027-06-03')).toEqual([
+      'port:s1:depart@2027-06-03T06:00',
+      'stay:s1:Check out@2027-06-03T11:00',
+    ]);
+  });
+
+  it('gives a call with no printed time no row', () => {
+    const data = tripData();
+    data.stays.push(
+      stay({
+        portCalls: [
+          {
+            kind: 'port',
+            place: { id: 'p_dock', label: 'Dock' },
+            arrivesAt: '2027-06-02T07:00',
+            departsAt: null,
+          },
+        ],
+      }),
+    );
+    expect(rowsOf(data, '2027-06-02')).toEqual([
+      'stay:s1:Staying@2027-06-02T00:00',
+      'port:s1:arrive@2027-06-02T07:00',
+    ]);
   });
 });

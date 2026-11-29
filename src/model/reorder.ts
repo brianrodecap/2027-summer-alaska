@@ -39,6 +39,7 @@ import {
   movedBy,
   onClockOf,
   orderInstant,
+  portCallNodeKey,
   stageNodeKey,
   stayNodeKey,
   transitBoundaryKey,
@@ -308,12 +309,16 @@ interface RealAnchor {
 function buildRealAnchors(flattened: DayRow[], dayStart: string, clock: TripClock): RealAnchor[] {
   const anchors: RealAnchor[] = [];
   for (const row of flattened) {
-    if (row.type === 'transit') {
+    if (row.type === 'transit' || row.type === 'port') {
       anchors.push({
         endAt: row.key,
         zone: row.event.zone,
-        legId: row.transit.legId,
-        entityId: { kind: 'transit', id: row.transit._id },
+        ...(row.type === 'port'
+          ? { legId: row.stay.legId, entityId: null }
+          : {
+              legId: row.transit.legId,
+              entityId: { kind: 'transit' as const, id: row.transit._id },
+            }),
         activityStartAt: null,
         timeLabel: null,
       });
@@ -376,6 +381,8 @@ export function dragIdOf(row: DayRow, date: string): string {
       return row.phase === 'stage'
         ? stageNodeKey(row.transit._id, row.stageIndex)
         : transitBoundaryKey(row.transit._id, row.phase);
+    case 'port':
+      return portCallNodeKey(row.stay._id, row.phase, row.key);
     case 'box':
       return `box-${row.tracks[0]?.groupKey ?? 'empty'}-${dateOnly(date)}`;
   }
@@ -573,22 +580,25 @@ export function buildDragMeta(
           },
         ];
       }
-      if (item.type === 'transit') {
+      // A route stage, or a ship call (its times are the cruise line's): a drop
+      // target at its own time, never dragged on its own, never fuzzy.
+      if (item.type === 'transit' || item.type === 'port') {
         realAnchorIdx += 1;
+        const legId = item.type === 'port' ? item.stay.legId : item.transit.legId;
         return [
           {
             id,
             endAt: item.key,
             endZone: item.event.zone,
-            legId: item.transit.legId,
+            legId,
             scenarioId,
             shows,
-            source: null, // a route stage is never independently draggable
+            source: null,
             anchorEntityId: null,
-            anchorTimeLabel: null, // a route stage is never fuzzy
+            anchorTimeLabel: null,
             kind: 'after',
             cascadeActivityIds: downstreamActivityIds(realAnchorIdx + 1),
-            ...beforeFieldsAt(realAnchorIdx, item.transit.legId),
+            ...beforeFieldsAt(realAnchorIdx, legId),
           },
         ];
       }

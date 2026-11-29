@@ -24,6 +24,7 @@ import { sameName } from './formatting';
 import type { Timeline, TimelineEvent } from './timeline';
 import {
   activityNodeKey,
+  addDaysStr,
   buildDirectionsUrl,
   type DayMapPlaceRef,
   type DayMapRouteNode,
@@ -31,6 +32,8 @@ import {
   diffMinutesIso,
   findNextResolvableStop,
   MAX_ROUTE_WAYPOINTS,
+  portCallNodeKey,
+  portCallUnderway,
   type RouteStop,
   routeStop,
   splitOutStayBoundaries,
@@ -45,8 +48,10 @@ import type {
   EnrichedStay,
   EnrichedTransit,
   Place,
+  PortCall,
   RouteStage,
   StayRelation,
+  StayRow,
   Transit,
   TransitBoundaryRow,
 } from './types';
@@ -77,6 +82,15 @@ export type DayVisit =
       key: string;
       order: number;
     }
+  | {
+      kind: 'port';
+      stay: EnrichedStay;
+      call: PortCall;
+      phase: 'arrive' | 'depart';
+      place: Place;
+      key: string;
+      order: number;
+    }
   | { kind: 'activity'; activity: EnrichedActivity; place: Place; key: string; order: number };
 
 // A visit that has no row on this day: the other day's part of a Transit that
@@ -102,25 +116,28 @@ export interface DayVisitsInput {
 export interface TimelineIndex {
   order: ReadonlyMap<TimelineEvent, number>; // position in the timeline's own sort
   byTransit: ReadonlyMap<string, TimelineEvent[]>;
+  byStay: ReadonlyMap<string, TimelineEvent[]>; // each stay's ship calls
   byDate: ReadonlyMap<string, TimelineEvent[]>;
 }
 
 export function indexTimeline(timeline: Timeline): TimelineIndex {
   const order = new Map<TimelineEvent, number>();
   const byTransit = new Map<string, TimelineEvent[]>();
+  const byStay = new Map<string, TimelineEvent[]>();
   const byDate = new Map<string, TimelineEvent[]>();
   timeline.events.forEach((event, i) => {
     order.set(event, i);
     const list = byDate.get(event.date);
     if (list) list.push(event);
     else byDate.set(event.date, [event]);
-    if (event.source.kind === 'transit') {
-      const own = byTransit.get(event.source.id);
+    const into = event.source.kind === 'transit' ? byTransit : event.portCall ? byStay : null;
+    if (into) {
+      const own = into.get(event.source.id);
       if (own) own.push(event);
-      else byTransit.set(event.source.id, [event]);
+      else into.set(event.source.id, [event]);
     }
   });
-  return { order, byTransit, byDate };
+  return { order, byTransit, byStay, byDate };
 }
 
 function rowVisits(row: DayRow): DayVisit[] {
@@ -177,6 +194,8 @@ function rowVisits(row: DayRow): DayVisit[] {
             },
           ];
     }
+    case 'port':
+      return [portVisit(row.stay, row.call, row.phase, row.event)];
     // A scenario box contributes only the branches on screen, in the list's order:
     // each branch's check-outs first and check-ins last, the rest as they happen
     // (nested boxes flatten into the outermost one).
@@ -202,6 +221,36 @@ function transitsIn(rows: DayRow[], into = new Map<string, EnrichedTransit>()) {
     }
   }
   return into;
+}
+
+// Every stay row a row list (and its active boxes) shows, as transitsIn reads transits.
+function staysIn(rows: DayRow[]): StayRow[] {
+  return rows.flatMap((row) =>
+    row.type === 'stay'
+      ? [row]
+      : row.type === 'box'
+        ? row.tracks.flatMap((track) => (track.active ? staysIn(track.rows) : []))
+        : [],
+  );
+}
+
+// One end of a ship call, as the map visits it: at the call's place, when its
+// event happens.
+function portVisit(
+  stay: EnrichedStay,
+  call: PortCall,
+  phase: 'arrive' | 'depart',
+  event: TimelineEvent,
+): DayVisit {
+  return {
+    kind: 'port',
+    stay,
+    call,
+    phase,
+    place: call.place,
+    key: event.at,
+    order: event.instant,
+  };
 }
 
 function eventVisit(event: TimelineEvent, transit: EnrichedTransit): DayVisit | null {
@@ -252,6 +301,22 @@ export function buildDayVisits({ date, rows, index }: DayVisitsInput): DayVisits
       if (visit) (event.at < dayStart ? before : after).push({ ...visit, offDay: true });
     }
   }
+  // Likewise a ship in port across midnight (portCallUnderway, as the list's
+  // stay cards read it): its dock, reached the day before or left the day after,
+  // bookends the trips ashore it holds today.
+  const dayEnd = `${addDaysStr(date, 1)}T00:00`;
+  for (const row of staysIn(rows)) {
+    if (row.relation !== 'Staying') continue;
+    const events = index.byStay.get(row.stay._id) ?? [];
+    for (const [at, phase, into] of [
+      [dayStart, 'arrive', before],
+      [dayEnd, 'depart', after],
+    ] as const) {
+      const call = portCallUnderway(row.stay, at);
+      const event = call && events.find((e) => e.portCall === call && e.kind === `port-${phase}`);
+      if (call && event) into.push({ ...portVisit(row.stay, call, phase, event), offDay: true });
+    }
+  }
   return {
     date,
     checkOuts: checkOuts.flatMap(rowVisits),
@@ -266,8 +331,35 @@ export function buildDayVisits({ date, rows, index }: DayVisitsInput): DayVisits
 // to its Arrive, so nothing between those two is driven.
 export const isScheduled = (transit: Pick<Transit, 'mode'>) => transit.mode !== 'drive';
 
+// The transit ends of carriedEnd: the ones an excursion's there-and-back pairs.
 const isNonDriveBoundary = (v: DayVisit): v is Extract<DayVisit, { kind: 'transit' }> =>
   v.kind === 'transit' && isScheduled(v.transit);
+
+// An end of a leg the party is carried along, not driven: a flight's or a
+// ferry's own Depart or Arrive, or a ship call's (the ship brings the party in
+// and takes it away). Nothing is driven out of a carried 'depart' or into a
+// carried 'arrive', and no drive is walked past either: the day list's travel
+// lines (rowHop), its scenario boxes' edges, the map's drivable runs and its
+// route lines all stop there.
+export type CarriedEnd = 'depart' | 'arrive';
+
+export function carriedEnd(
+  phase: CarriedEnd | 'stage',
+  carrier: Pick<Transit, 'mode'> | 'ship',
+): CarriedEnd | null {
+  if (phase === 'stage') return null;
+  return carrier === 'ship' || isScheduled(carrier) ? phase : null;
+}
+
+function visitCarriedEnd(v: DayVisit): CarriedEnd | null {
+  if (v.kind === 'port') return carriedEnd(v.phase, 'ship');
+  return v.kind === 'transit' ? carriedEnd(v.phase, v.transit) : null;
+}
+
+function refCarriedEnd(ref: DayMapPlaceRef): CarriedEnd | null {
+  if (ref.kind === 'port') return carriedEnd(ref.phase, 'ship');
+  return ref.kind === 'transit' ? carriedEnd(ref.phase, ref.entity) : null;
+}
 
 // Whether two transit endpoints are one place: the same place id when both
 // have one, else exactly the same name.
@@ -319,10 +411,10 @@ function drivableRuns(visits: DayVisit[]): DayVisit[][] {
   const runs: DayVisit[][] = [[]];
   visits.forEach((visit, i) => {
     if (pairs.some(([start, end]) => i > start && i < end)) return;
-    const relocation = isNonDriveBoundary(visit) && !starts.has(i) && !ends.has(i);
-    if (relocation && visit.phase === 'arrive') runs.push([]);
+    const relocation = !starts.has(i) && !ends.has(i) ? visitCarriedEnd(visit) : null;
+    if (relocation === 'arrive') runs.push([]);
     runs[runs.length - 1].push(visit);
-    if (relocation && visit.phase === 'depart') runs.push([]);
+    if (relocation === 'depart') runs.push([]);
   });
   return runs.filter((run) => run.length > 0);
 }
@@ -353,24 +445,18 @@ type BoundaryAt = Pick<TransitBoundaryRow, 'phase'> & {
   event: Pick<TimelineEvent, 'at'>;
 };
 
-// What the day list shows between a row and the next one when the first is
-// a scheduled transit's (isScheduled) Depart or Arrive, in place of the
-// drive between them:
-//   - 'aboard': from its Depart, the transit itself carries the party, so
-//     there's no drive to look up;
-//   - 'connection': its Arrive straight into the Depart of another of the
-//     same mode, flying on from where it landed (not back to where it left:
-//     that's an excursion's return), is a layover — the time between them,
-//     not a drive.
-// null for an ordinary drive.
-export type ScheduledHop = { kind: 'aboard' } | { kind: 'connection'; minutes: number };
+// What the day list shows between a scheduled transit's (isScheduled) Arrive
+// and the next row, in place of the drive between them: straight into the
+// Depart of another of the same mode, flying on from where it landed (not back
+// to where it left: that's an excursion's return), it's a connection — the
+// layover between them, not a drive. null otherwise.
+export type ScheduledHop = { kind: 'connection'; minutes: number };
 
 export function scheduledHop(
   from: BoundaryAt | undefined,
   to: BoundaryAt | undefined,
 ): ScheduledHop | null {
-  if (!from || !isScheduled(from.transit)) return null;
-  if (from.phase === 'depart') return { kind: 'aboard' };
+  if (!from || from.phase !== 'arrive' || !isScheduled(from.transit)) return null;
   if (
     to?.phase === 'depart' &&
     to.transit.mode === from.transit.mode &&
@@ -385,55 +471,54 @@ export function scheduledHop(
 }
 
 // A day-list row, as much of it as rowHop reads: the place it's entered and
-// left at, and — for a transit's Depart or Arrive — that row.
+// left at, which end of a carried leg it is (carriedEnd), and — for a transit's
+// Depart or Arrive — that row, for a connection.
 interface HopRow {
   entryPlace: Place | null;
   exitPlace: Place | null;
+  carried?: CarriedEnd | null;
   boundary?: BoundaryAt;
 }
 
 // What leads from `rows[i]` to the next stop in the day list: its scheduledHop, else
 // travel from its place to `next`'s, the next row with a resolved place. Rows with
-// none are walked past so they don't dead-end their real neighbors, but never past a
-// flight's or ferry's own Depart or Arrive (resolved or not), which no drive
-// crosses; drivableRuns splits the day there the same way. null when there is
-// nothing to show: nothing reachable, the same place, or the next stop is a scheduled
-// transit's Arrive (the row is mid-flight: a route stage, an activity aboard).
+// none are walked past so they don't dead-end their real neighbors, but never past
+// a carried end (resolved or not), which no drive crosses; drivableRuns splits the
+// day there the same way. null when there is nothing to show: a carried Depart (the
+// flight, ferry or ship takes the party on), nothing reachable, the same place, or
+// the next stop is a carried Arrive (the row is mid-flight or at sea: a route
+// stage, an activity aboard).
 export function rowHop<R extends HopRow>(
   rows: R[],
   i: number,
 ):
-  | { kind: 'aboard' }
   | { kind: 'connection'; minutes: number; next: R }
   | { kind: 'travel'; from: Place; to: Place; next: R }
   | null {
   const row = rows[i];
-  const next = findNextResolvableStop(
-    rows,
-    i,
-    (r) => !!r.entryPlace?.id || (!!r.boundary && isScheduled(r.boundary.transit)),
-  );
+  if (row.carried === 'depart') return null;
+  const next = findNextResolvableStop(rows, i, (r) => !!r.entryPlace?.id || !!r.carried);
   const hop = scheduledHop(row.boundary, next?.boundary);
   // a connection is always to the row it was read against
-  if (hop) return hop.kind === 'connection' ? { ...hop, next: next as R } : hop;
-  if (next?.boundary?.phase === 'arrive' && isScheduled(next.boundary.transit)) return null;
+  if (hop) return { ...hop, next: next as R };
+  if (next?.carried === 'arrive') return null;
   const from = row.exitPlace;
   const to = next?.entryPlace;
   if (!next || !from?.id || !to?.id || from.id === to.id) return null;
   return { kind: 'travel', from, to, next };
 }
 
-// Whether the party is carried between two adjacent map nodes by a scheduled
-// transit (isScheduled), not driven: it leaves from that transit's Depart or
-// one of its route stages, or arrives at its Arrive. The map draws no route
-// line there, the same way rowHop shows no travel line.
+// Whether the party is carried between two adjacent map nodes, not driven: it
+// leaves from a carried Depart (carriedEnd) or a scheduled transit's route
+// stage, or arrives at a carried Arrive. The map draws no route line there, the
+// same way rowHop shows no travel line.
 export function isAboardHop(from: DayMapRouteNode, to: DayMapRouteNode): boolean {
   const { ref: out } = from;
-  const { ref: into } = to;
-  const boardedAt =
-    out.kind === 'transit-stage' || (out.kind === 'transit' && out.phase === 'depart');
-  const arrivesAt = into.kind === 'transit' && into.phase === 'arrive';
-  return (boardedAt && isScheduled(out.entity)) || (arrivesAt && isScheduled(into.entity));
+  return (
+    refCarriedEnd(out) === 'depart' ||
+    refCarriedEnd(to.ref) === 'arrive' ||
+    (out.kind === 'transit-stage' && isScheduled(out.entity))
+  );
 }
 
 // ---------- queries ----------
@@ -543,6 +628,14 @@ export function mapRouteNodes(visits: DayVisits): DayMapRouteNode[] {
           },
         });
         break;
+      case 'port':
+        nodes.push({
+          ...shared,
+          order: v.order,
+          at: v.key,
+          ref: { kind: 'port', entity: v.stay, call: v.call, phase: v.phase, rowKey: v.key },
+        });
+        break;
       case 'activity':
         nodes.push({
           ...shared,
@@ -567,6 +660,7 @@ export function mapRefRowId(ref: DayMapPlaceRef): string {
   if (ref.kind === 'stay') return stayRowId(ref.entity._id, ref.rowKey);
   if (ref.kind === 'transit') return transitBoundaryKey(ref.entity._id, ref.phase);
   if (ref.kind === 'transit-stage') return stageNodeKey(ref.entity._id, ref.stageIndex);
+  if (ref.kind === 'port') return portCallNodeKey(ref.entity._id, ref.phase, ref.rowKey);
   return activityNodeKey(ref.entity._id);
 }
 

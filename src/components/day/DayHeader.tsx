@@ -4,8 +4,6 @@ import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
 import { dayClocksOf } from '../../model/dayClocks';
-import { portCallRows } from '../../model/entityDetails';
-import { portCallsOn } from '../../model/tripModel';
 import type { Day } from '../../model/types';
 import { renderMaterialIcon } from '../shared/materialIcon';
 import { DayTitleField } from './DayTitleField';
@@ -96,13 +94,6 @@ export function DayHeader({
         <HeaderFacts>
           <ClockRow day={day} />
           <HolidayRow date={day.date} inView={inView} />
-          {portCallRows(portCallsOn(day.stays, day.date), day.date, day.title).map(
-            ({ key, label, icon, text }) => (
-              <HeaderFact key={key} label={label} icon={icon}>
-                {text}
-              </HeaderFact>
-            ),
-          )}
         </HeaderFacts>
         <DayWeatherFacts
           day={day}

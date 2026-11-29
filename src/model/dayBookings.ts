@@ -17,6 +17,7 @@ function bookingIdsIn(rows: DayRow[], ids: Set<string>) {
     // after it is the one already made, and on its last day it is the one slept in.
     if (row.type === 'stay' && row.relation !== 'Check in' && row.relation !== 'Overnight')
       continue;
+    if (row.type === 'port') continue; // its stay's Check in row holds the booking
     const entity =
       row.type === 'activity' ? row.activity : row.type === 'stay' ? row.stay : row.transit;
     if (entity.bookingId) ids.add(entity.bookingId);

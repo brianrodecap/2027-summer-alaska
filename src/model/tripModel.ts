@@ -1841,6 +1841,13 @@ export type DayMapPlaceRef =
       stageIndex: number;
       rowKey: string;
     }
+  | {
+      kind: 'port';
+      entity: EnrichedStay;
+      call: PortCall;
+      phase: 'arrive' | 'depart';
+      rowKey: string;
+    }
   | { kind: 'activity'; entity: EnrichedActivity };
 
 export interface DayMapPlaceStop {
@@ -1896,6 +1903,12 @@ export function activityNodeKey(activityId: string): string {
 // variant's stages, so any walk of the day's refs can reproduce it.
 export function stageNodeKey(transitId: string, stageIndex: number): string {
   return `stage-${transitId}-${stageIndex}`;
+}
+
+// A ship call's row: one per end of the call, by which end and when, so a call
+// ending the minute the next begins keeps both rows apart.
+export function portCallNodeKey(stayId: string, phase: 'arrive' | 'depart', at: string): string {
+  return `port-${stayId}-${phase}-${at}`;
 }
 
 // A TravelModeOverride's own segmentKey: two adjacent rows' own node keys
@@ -2247,6 +2260,18 @@ export function portCallsOn(stays: Pick<Stay, 'portCalls'>[], date: string): Por
       return days.includes(date) || (days.length === 2 && days[0] < date && date < days[1]);
     })
     .sort((a, b) => portCallAt(a).localeCompare(portCallAt(b)));
+}
+
+// The port the ship lies at, `at` (a wall-clock time) falling inside its
+// call: ashore is possible then, from its dock. null at sea, or at a call
+// without both ends printed (no time says how long it lies there).
+export function portCallUnderway(stay: Pick<Stay, 'portCalls'>, at: string): PortCall | null {
+  return (
+    (stay.portCalls ?? []).find(
+      (c) =>
+        c.kind === 'port' && !!c.arrivesAt && !!c.departsAt && c.arrivesAt < at && at < c.departsAt,
+    ) ?? null
+  );
 }
 
 // An activity ashore — one at a real, resolved place — has to fit the ship's

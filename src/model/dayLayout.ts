@@ -123,6 +123,18 @@ export function layoutDay(input: DayLayoutInput): DayLayout {
             key: event.at,
           });
         }
+      } else if (event.portCall) {
+        // Its cruise always spans the call (stayTimingProblems); none, no row.
+        const stay = stays.find((s) => s._id === event.source.id);
+        if (!stay) continue;
+        rows.push({
+          type: 'port',
+          event,
+          stay,
+          call: event.portCall,
+          phase: event.kind === 'port-arrive' ? 'arrive' : 'depart',
+          key: event.at,
+        });
       } else if (event.kind === 'activity') {
         const activity = activities.get(event.source.id) as EnrichedActivity;
         rows.push({ type: 'activity', event, activity, key: event.at });

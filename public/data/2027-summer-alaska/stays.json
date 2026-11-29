@@ -273,6 +273,11 @@
           "label": "Hubbard Glacier",
           "images": [
             {
+              "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Hubbard_Glacier_pano_01.jpg",
+              "credit": "Photo by Joe Mabel / CC BY-SA 4.0",
+              "caption": "Panoramic view of Hubbard Glacier and Haenke Island"
+            },
+            {
               "placePhoto": {
                 "placeId": "ChIJg_jo6m9VrFYRPcarxgmpnks"
               },
@@ -290,6 +295,11 @@
           "id": "ChIJpwhC0wkNqlYRYD228-ekk-I",
           "label": "Glacier Bay National Park and Preserve",
           "images": [
+            {
+              "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Grand_Pacific_Glacier%2C_Glacier_Bay_National_Park_and_Preserve%2C_Alaska_%2853838132349%29.jpg",
+              "credit": "Photo by Ken Lund / CC BY-SA 2.0",
+              "caption": "Grand Pacific tidewater glacier in Glacier Bay"
+            },
             {
               "placePhoto": {
                 "placeId": "ChIJpwhC0wkNqlYRYD228-ekk-I"
@@ -324,7 +334,7 @@
         "kind": "port",
         "place": {
           "id": "ChIJ5VsxfHjfAFQR_2_Vuu0fQpc",
-          "label": "Juneau",
+          "label": "Juneau Cruise Ship Terminal",
           "images": [
             {
               "placePhoto": {
@@ -342,7 +352,7 @@
         "kind": "port",
         "place": {
           "id": "ChIJWallngQlDFQR41-dVTqRwbQ",
-          "label": "Ketchikan",
+          "label": "Ketchikan Cruise Ship Docks",
           "images": [
             {
               "placePhoto": {

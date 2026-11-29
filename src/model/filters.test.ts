@@ -4,7 +4,7 @@ import { TEST_TODAY } from '../test/today';
 import { buildFilterGroups, dayHasVisibleContent, filterRows, rowMatches } from './filters';
 import { buildLiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
-import type { Activity, Transit, TripData } from './types';
+import type { Activity, Stay, Transit, TripData } from './types';
 
 // Synthetic fixtures only — never the real public/data/*.json content, which is
 // the site's live, actively-edited itinerary rather than a fixed test fixture.
@@ -244,5 +244,48 @@ describe('filters match what a row shows of a shared booking', () => {
     ]);
     // The note is the second flight's, shown on the first Depart: both match.
     expect(kept('attr:attention')).toEqual(['f_out:depart', 'f_on:depart', 'f_on:arrive']);
+  });
+});
+
+describe('filters and a ship call', () => {
+  const data = twoLegTrip();
+  data.stays.push({
+    _id: 'ship',
+    legId: 'leg_cruise',
+    scenarioId: null,
+    checkInAt: '2027-06-09T15:00',
+    checkOutAt: '2027-06-11T08:00',
+    lodging: { place: { id: null, label: 'Ship' } },
+    bookingId: null,
+    portCalls: [
+      {
+        kind: 'port',
+        place: { id: 'p_dock', label: 'Dock' },
+        arrivesAt: '2027-06-10T07:00',
+        departsAt: '2027-06-10T17:00',
+      },
+    ],
+    images: [],
+  } satisfies Stay);
+  const view = buildTripView(data, TEST_TODAY);
+  const { days } = buildLiveDays(view, data, {
+    scenarioPicks: new Map(),
+    routeVariantIds: new Map(),
+    mealOptionIndex: new Map(),
+  });
+  const day = days.find((d) => d.date === '2027-06-10')!;
+  const portRows = (tokens: string[]) =>
+    filterRows(day.rows, day, new Set(tokens)).filter((r) => r.type === 'port').length;
+  const lookup = { activities: new Map(), transits: new Map() };
+
+  it('shows a call wherever its cruise shows', () => {
+    expect(portRows(['leg:leg_cruise'])).toBe(2);
+    expect(portRows(['leg:leg_parks'])).toBe(0);
+  });
+
+  it('never keeps a day in the list on its own', () => {
+    const callsOnly = { ...day, rows: day.rows.filter((r) => r.type === 'port') };
+    expect(callsOnly.rows).toHaveLength(2);
+    expect(dayHasVisibleContent(callsOnly, new Set(['leg:leg_cruise']), lookup)).toBe(false);
   });
 });

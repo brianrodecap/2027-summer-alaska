@@ -16,6 +16,8 @@ const stayRow = (bookingId: string | null, relation = 'Check in') =>
   ({ type: 'stay', relation, stay: { bookingId } }) as unknown as DayRow;
 const transitRow = (bookingId: string | null) =>
   ({ type: 'transit', transit: { bookingId } }) as unknown as DayRow;
+const portRow = (bookingId: string | null) =>
+  ({ type: 'port', stay: { bookingId } }) as unknown as DayRow;
 const boxRow = (...rows: DayRow[]) => ({ type: 'box', tracks: [{ rows }] }) as unknown as DayRow;
 
 const state = (rows: DayRow[], ...bookings: Booking[]) => dayBookingState({ rows }, bookings);
@@ -52,6 +54,10 @@ describe('whether a day’s bookings are made', () => {
     expect(state([stayRow('b', 'Overnight')], planning)).toBe('todo');
     expect(state([stayRow('b', 'Staying')], planning)).toBeNull();
     expect(state([stayRow('b', 'Check out')], planning)).toBeNull();
+  });
+
+  it('leaves a ship call to its cruise, whose booking is made on the day it begins', () => {
+    expect(state([portRow('b')], booking('b', 'planning'))).toBeNull();
   });
 
   it('reads the selected plan inside a scenario box', () => {

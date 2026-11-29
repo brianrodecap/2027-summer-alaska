@@ -1,9 +1,17 @@
 // What the day list draws between its cards: the travel from each place to the
 // next, or the layover between two flights. Pure, like the rest of src/model.
-import { isScheduled, rowHop, type ScheduledHop } from './dayMap';
+import { type CarriedEnd, carriedEnd, rowHop, type ScheduledHop } from './dayMap';
 import { placeFromLodging } from './formatting';
 import { dragIdOf } from './reorder';
-import { activeTrackOf, segmentKey, shownRows, stayNodeKey, transitRowPlace } from './tripModel';
+import {
+  activeTrackOf,
+  addDaysStr,
+  portCallUnderway,
+  segmentKey,
+  shownRows,
+  stayNodeKey,
+  transitRowPlace,
+} from './tripModel';
 import type { BoxRow, DayRow, Place, TransitBoundaryRow, TransitRow } from './types';
 
 export const isBoundaryRow = (row: DayRow | TransitRow): row is TransitBoundaryRow =>
@@ -14,24 +22,29 @@ export const isBoundaryRow = (row: DayRow | TransitRow): row is TransitBoundaryR
 export const morningCardKey = (stayId: string, date: string) =>
   `${stayNodeKey(stayId, date)}-morning`;
 
+// Which end of a carried leg a card is, if any (carriedEnd).
+function rowCarriedEnd(row: Exclude<DayRow, BoxRow>): CarriedEnd | null {
+  if (row.type === 'port') return carriedEnd(row.phase, 'ship');
+  return row.type === 'transit' ? carriedEnd(row.phase, row.transit) : null;
+}
+
 // The place of a card that isn't a scenario box.
 function cardPlace(row: Exclude<DayRow, BoxRow>): Place | null {
   if (row.type === 'stay') return placeFromLodging(row.stay.lodging);
   // A still-open meal's is its selected candidate's, resolved with the timeline.
-  return row.type === 'activity' ? row.event.place : transitRowPlace(row);
+  return row.type === 'transit' ? transitRowPlace(row) : row.event.place;
 }
 
 // A scenario box's own first or last place, in the branch on screen, walking into
 // a nested box where that comes first or last. So the row before or after a box
-// still gets travel to or from whichever end is showing. Never past a flight's or
-// ferry's own Depart or Arrive, resolved or not: no drive crosses one (rowHop
-// stops there too).
+// still gets travel to or from whichever end is showing. Never past a carried end
+// (carriedEnd), resolved or not: no drive crosses one (rowHop stops there too).
 function edgePlace(rows: DayRow[], fromStart: boolean): Place | null {
   return edgeStop(rows, fromStart) || null;
 }
 
 // edgePlace's walk: the place, null when the rows have none, false when a
-// scheduled transit's boundary ends the walk first.
+// carried end stops the walk first.
 function edgeStop(rows: DayRow[], fromStart: boolean): Place | null | false {
   const shown = shownRows(rows);
   const ordered = fromStart ? shown : [...shown].reverse();
@@ -44,7 +57,7 @@ function edgeStop(rows: DayRow[], fromStart: boolean): Place | null | false {
     }
     const place = cardPlace(item);
     if (place?.id) return place;
-    if (isBoundaryRow(item) && isScheduled(item.transit)) return false;
+    if (rowCarriedEnd(item)) return false;
   }
   return null;
 }
@@ -56,19 +69,28 @@ export interface ListStop {
   row: DayRow;
   entryPlace: Place | null;
   exitPlace: Place | null;
+  carried?: CarriedEnd | null;
   boundary?: TransitBoundaryRow;
 }
 
 // A list's cards in the order it shows them (shownRows). A stay in progress shows
-// twice, and its morning card has a key of its own.
+// twice, and its morning card has a key of its own. A cruise in port overnight
+// wakes up, and turns in, at the call's dock: the day's first trip ashore leaves
+// from it and its last comes back to it.
 export function listStops(rows: DayRow[], date: string): ListStop[] {
   const shown = shownRows(rows);
   const mornings = shown.length - rows.length;
   return shown.map((row, i): ListStop => {
-    const key =
-      i < mornings && row.type === 'stay'
-        ? morningCardKey(row.stay._id, date)
-        : dragIdOf(row, date);
+    const morning = i < mornings && row.type === 'stay';
+    const key = morning ? morningCardKey(row.stay._id, date) : dragIdOf(row, date);
+    if (row.type === 'stay' && row.relation === 'Staying') {
+      const place = cardPlace(row);
+      const midnight = morning ? `${date}T00:00` : `${addDaysStr(date, 1)}T00:00`;
+      const dock = portCallUnderway(row.stay, midnight)?.place ?? place;
+      return morning
+        ? { key, row, entryPlace: place, exitPlace: dock }
+        : { key, row, entryPlace: dock, exitPlace: place };
+    }
     if (row.type === 'box') {
       // Whichever branch is on screen; none showing gets no travel either side.
       const active = activeTrackOf(row.tracks);
@@ -85,6 +107,7 @@ export function listStops(rows: DayRow[], date: string): ListStop[] {
       row,
       entryPlace: place,
       exitPlace: place,
+      carried: rowCarriedEnd(row),
       ...(isBoundaryRow(row) && { boundary: row }),
     };
   });
@@ -99,7 +122,7 @@ export type ListHop =
 export function listHops(stops: ListStop[]): ListHop[] {
   return stops.flatMap((stop, i): ListHop[] => {
     const hop = rowHop(stops, i);
-    if (!hop || hop.kind === 'aboard') return [];
+    if (!hop) return [];
     const toKey = hop.next.key;
     if (hop.kind === 'connection') return [{ kind: 'connection', minutes: hop.minutes, toKey }];
     const { from, to } = hop;

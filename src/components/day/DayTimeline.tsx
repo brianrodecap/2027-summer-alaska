@@ -36,6 +36,7 @@ import {
 import { mapPinNumbers, stayMorningRowId, stayRowId } from '../../model/dayMap';
 import { type DriveInfo, lookupTravelInfo } from '../../model/directions';
 import { applyTravelModeSelection, resolveTravelMode } from '../../model/editForms';
+import { portCallIcon, portCallRowLabel } from '../../model/entityDetails';
 import { filterRows } from '../../model/filters';
 import {
   firstImage,
@@ -72,6 +73,7 @@ import type {
   DayRow,
   EnrichedActivity,
   Place,
+  PortCallRow,
   RefEntityKind,
   ScenarioTrack,
   StayRow,
@@ -403,6 +405,34 @@ const TransitStageNode = memo(function TransitStageNode({
         }${clock} ·\u00a0${STAGE_KIND_LABEL[stage.kind] ?? 'Via'}`}
         title={<span title={stage.note ?? undefined}>{stage.place.label}</span>}
         photo={<AvatarOrDot image={stage.place.images?.[0] ?? null} icon="signpost" />}
+      />
+    </TimelineRow>
+  );
+});
+
+// A ship call's arrival or all aboard, at its dock (or the scenic stop it
+// cruises past): fixed by the cruise line, so never dragged.
+const PortCallNode = memo(function PortCallNode({
+  item,
+  date,
+  travel,
+}: {
+  date: string;
+  item: PortCallRow;
+  travel?: ReactNode;
+}) {
+  const { call, event } = item;
+  const clock = useClockSuffix({ at: event.at, zone: event.zone });
+  const rowId = dragIdOf(item, date);
+  return (
+    <TimelineRow travel={travel} pinId={rowId}>
+      <RowCard
+        cardId={cardId(date, rowId)}
+        overline={`${formatTime(event.at)}${clock} ·\u00a0${portCallRowLabel(call, item.phase)}`}
+        title={call.place.label}
+        photo={
+          <AvatarOrDot image={call.place.images?.[0] ?? null} icon={portCallIcon(call.kind)} />
+        }
       />
     </TimelineRow>
   );
@@ -976,6 +1006,18 @@ export const DayTimeline = memo(function DayTimeline({
             render: ({ travel }) => (
               <TransitStageNode item={item} date={day.date} travel={travel} />
             ),
+          },
+        ];
+      }
+      if (item.type === 'port') {
+        const dragId = dragIdOf(item, day.date);
+        return [
+          {
+            key: dragId,
+            dragId,
+            draggable: false,
+            droppable: true,
+            render: ({ travel }) => <PortCallNode item={item} date={day.date} travel={travel} />,
           },
         ];
       }

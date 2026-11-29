@@ -28,6 +28,7 @@ import {
   lookupTravelInfo,
 } from '../../model/directions';
 import { resolveTravelMode } from '../../model/editForms';
+import { portCallRowLabel } from '../../model/entityDetails';
 import { firstImage, formatTravel, STAGE_KIND_LABEL } from '../../model/formatting';
 import { dayLegs, legKeyFinder, type TravelLeg } from '../../model/listHops';
 import type { Coordinates } from '../../model/placeCoordinates';
@@ -65,6 +66,7 @@ function refLabel(ref: DayMapPlaceRef, placeLabel: string): string {
   if (ref.kind === 'transit') {
     return `${ref.phase === 'depart' ? 'Depart' : 'Arrive'} · ${transitRouteLabel(ref.entity)}`;
   }
+  if (ref.kind === 'port') return portCallRowLabel(ref.call, ref.phase);
   if (ref.kind === 'transit-stage') {
     const kindLabel = STAGE_KIND_LABEL[ref.stage.kind] ?? 'Stop';
     return ref.stage.place.label === placeLabel
@@ -129,7 +131,7 @@ interface RouteSegment {
 // since each segment gets its own real, mode-specific route (useRoutePaths)
 // rather than one path drawn straight through every stop. Same-place
 // neighbors (matching TravelInfoControl's own "no travel line between two rows at
-// the same place" rule) and hops a flight or ferry carries (isAboardHop) are
+// the same place" rule) and hops a flight, ferry or ship carries (isAboardHop) are
 // skipped entirely: no edge at all. Each routes by the mode the reader picked for
 // that leg in the day list, a drive otherwise.
 function buildRouteSegments(
@@ -386,6 +388,10 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
     .map(({ stop }) => stop.place.id)
     .sort()
     .join(',');
+  // Frame the roads as well as the pins: a road can bend far outside the box its
+  // two ends make. Refit as each road arrives.
+  const fitPoints = [...points, ...segments.flatMap((s) => routePaths.get(s.key) ?? [])];
+  const fitKey = `${pointsKey}:${routePaths.size}`;
   const legInto = useMemo(() => new Map(segments.map((s) => [s.fromIndex + 1, s])), [segments]);
   const driveMinutes = useMemo(
     () => new Map([...segmentTravelInfo].map(([key, info]) => [key, info.minutes])),
@@ -452,8 +458,8 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
         <FitBoundsToPoints
           // clear of the Preview day button along the bottom
           padding={FIT_PADDING}
-          points={points}
-          pointsKey={`${pointsKey}${preview.following ? ':preview' : ''}`}
+          points={fitPoints}
+          pointsKey={`${fitKey}${preview.following ? ':preview' : ''}`}
         />
         {segments.map((segment) => (
           <Polyline
@@ -476,7 +482,7 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
           />
         ))}
         {preview.point && <PreviewMarker point={preview.point} />}
-        <MapButtons fitPoints={points} />
+        <MapButtons fitPoints={fitPoints} />
       </GoogleMap>
       {!preview.previewing && (
         <Box sx={{ position: 'absolute', left: 12, bottom: 32, zIndex: 2 }}>

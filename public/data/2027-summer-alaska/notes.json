@@ -789,8 +789,7 @@
     "text": "NPS rangers board the ship at the park boundary and narrate the scenic cruising onboard for the day.",
     "concerns": [
       {
-        "entity": "activity",
-        "id": "act_jul19_1"
+        "date": "2027-07-19"
       }
     ],
     "images": []

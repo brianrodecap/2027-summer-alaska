@@ -34,6 +34,7 @@ import {
 import type {
   MealOption,
   Place,
+  PortCall,
   ResolvedRouteInfo,
   RouteStage,
   Stay,
@@ -49,7 +50,15 @@ export interface TimelineSelections {
   mealOptionIndex: ReadonlyMap<string, number>; // activityId -> option; absent = default
 }
 
-export type EventKind = 'check-in' | 'check-out' | 'depart' | 'route-stage' | 'arrive' | 'activity';
+export type EventKind =
+  | 'check-in'
+  | 'check-out'
+  | 'port-arrive'
+  | 'port-depart'
+  | 'depart'
+  | 'route-stage'
+  | 'arrive'
+  | 'activity';
 
 export interface TimelineEvent {
   id: string; // `${kind}:${sourceId}` (+ `:${stageIndex}`) — one scheme, no per-variant twins
@@ -65,6 +74,7 @@ export interface TimelineEvent {
   fuzzy: boolean; // `at` came from a timeLabel anchor rather than a real startAt
   stage?: RouteStage; // a route-stage event's own stage (note, kind, place)
   stageIndex?: number; // a route-stage event's position in its variant's stages
+  portCall?: PortCall; // a port-arrive/port-depart event's own call
 }
 
 export interface Timeline {
@@ -173,6 +183,25 @@ export function buildTimeline(
       zone,
       scenarioId: stay.scenarioId,
     });
+    // Each stop the ship makes, at its own place and on its clock: the end a
+    // call has no printed time for has no event.
+    for (const call of stay.portCalls ?? []) {
+      for (const [kind, at] of [
+        ['port-arrive', call.arrivesAt],
+        ['port-depart', call.departsAt],
+      ] as const) {
+        if (!at) continue;
+        push({
+          id: `${kind}:${stay._id}:${at}`,
+          kind,
+          at,
+          source,
+          place: call.place,
+          scenarioId: stay.scenarioId,
+          portCall: call,
+        });
+      }
+    }
   }
 
   const staysOn = new Map<string, Stay[]>();

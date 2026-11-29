@@ -246,6 +246,8 @@ export interface PortCall {
   // 'port': the ship docks or anchors and guests go ashore; 'scenic': it
   // cruises past (Hubbard Glacier) and nobody leaves the ship.
   kind: 'port' | 'scenic';
+  // A port's dock or cruise terminal, where its Ashore and All aboard rows
+  // sit; a scenic stop's own place (the glacier, the park).
   place: Place;
   arrivesAt: string | null; // local date-time; null when not printed
   departsAt: string | null; // all aboard; null when not printed
@@ -644,6 +646,17 @@ export interface TransitStageRow {
 
 export type TransitRow = TransitBoundaryRow | TransitStageRow;
 
+// One end of a cruise's stop (Stay.portCalls): the ship arriving (Ashore, or
+// the start of scenic cruising) or leaving (All aboard), at the call's place.
+export interface PortCallRow {
+  type: 'port';
+  event: TimelineEvent;
+  stay: EnrichedStay;
+  call: PortCall;
+  phase: 'arrive' | 'depart';
+  key: string;
+}
+
 export interface BoxRow {
   type: 'box';
   key: string; // the box's anchor
@@ -655,7 +668,7 @@ export interface BoxRow {
   tracks: ScenarioTrack[];
 }
 
-export type DayRow = ActivityRow | StayRow | TransitRow | BoxRow;
+export type DayRow = ActivityRow | StayRow | TransitRow | PortCallRow | BoxRow;
 
 // One tab of a scenario box on one date.
 export interface ScenarioTrack {

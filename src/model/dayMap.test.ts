@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { TEST_TODAY } from '../test/today';
 import {
+  carriedEnd,
   isAboardHop,
   mapEmbedUrls,
   mapPinNumbers,
@@ -708,8 +709,8 @@ describe('scheduled hops', () => {
   const firstIn = row(first, 'arrive', '2027-06-26T08:37');
   const secondOut = row(leg('ORD', 'ANC'), 'depart', '2027-06-26T09:45');
 
-  it('has no drive from a flight’s own Depart', () => {
-    expect(scheduledHop(firstOut, firstIn)).toEqual({ kind: 'aboard' });
+  it('is no connection out of a flight’s own Depart', () => {
+    expect(scheduledHop(firstOut, firstIn)).toBeNull();
   });
 
   it('shows a flight arriving straight into the next one as a connection', () => {
@@ -747,7 +748,11 @@ describe('the day list’s hop from each row', () => {
     phase: 'depart' | 'arrive',
     time: string,
     id: string | null = phase === 'depart' ? transit.from.id : transit.to.id,
-  ) => ({ ...at(id), boundary: { transit, phase, event: { at: time } } });
+  ) => ({
+    ...at(id),
+    carried: carriedEnd(phase, transit),
+    boundary: { transit, phase, event: { at: time } },
+  });
   const spacer = { entryPlace: null, exitPlace: null };
   const toAnc = leg('OTZ', 'ANC');
 
@@ -761,6 +766,8 @@ describe('the day list’s hop from each row', () => {
     // Resolved, the flight's Depart is where the drive goes.
     rows[1] = boundary(toAnc, 'depart', '2027-06-26T09:00');
     expect(rowHop(rows, 0)).toMatchObject({ kind: 'travel', to: { id: 'p_OTZ' } });
+    // and nothing is driven out of it: the flight carries the party on.
+    expect(rowHop(rows, 1)).toBeNull();
   });
 
   it('finds a connection past a row with no place', () => {
@@ -992,5 +999,158 @@ describe('the list’s key for a line on the map', () => {
   it('goes leg by leg through a trip made twice', () => {
     const keyOf = legKeyFinder([leg('a', 'b', 'first'), leg('a', 'b', 'second')]);
     expect([keyOf('a', 'b'), keyOf('a', 'b')]).toEqual(['first', 'second']);
+  });
+});
+
+describe('a cruise day with two ship calls', () => {
+  // Ashore at one dock in the morning, all aboard, then a second port that
+  // afternoon; an excursion ashore at each.
+  const cruiseDay = (...extra: Activity[]) => {
+    const data = tripData();
+    data.stays.push(
+      stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
+        lodging: { place: place(null, 'Ship') },
+        portCalls: [
+          {
+            kind: 'port',
+            place: place('p_DockA', 'DockA'),
+            arrivesAt: '2027-06-02T07:00',
+            departsAt: '2027-06-02T12:00',
+          },
+          {
+            kind: 'port',
+            place: place('p_DockB', 'DockB'),
+            arrivesAt: '2027-06-02T15:00',
+            departsAt: '2027-06-02T20:00',
+          },
+        ],
+      }),
+    );
+    data.activities.push(
+      activity('tourA', '2027-06-02T08:00', 'TourA'),
+      activity('tourB', '2027-06-02T16:00', 'TourB'),
+      ...extra,
+    );
+    return live(data, '2027-06-02');
+  };
+
+  it('drives only between each dock and its own excursion, never dock to dock', () => {
+    // A sight seen from the deck between the calls is reached by the ship too.
+    const { segments } = cruiseDay(activity('deck', '2027-06-02T13:00', 'Fjord'));
+    expect(segments.map((s) => `${s.originId}>${s.destinationId}`)).toEqual([
+      'p_DockA>p_TourA',
+      'p_TourA>p_DockA',
+      'p_DockB>p_TourB',
+      'p_TourB>p_DockB',
+    ]);
+  });
+
+  it('maps each call as its own run, the ship carrying the party between them', () => {
+    const { stops, visits } = cruiseDay();
+    expect(stops).toEqual([
+      ['DockA', 'TourA', 'DockA'],
+      ['DockB', 'TourB', 'DockB'],
+    ]);
+    const nodes = mapRouteNodes(visits);
+    const allAboard = nodes.findIndex((n) => n.ref.kind === 'port' && n.ref.phase === 'depart');
+    expect(isAboardHop(nodes[allAboard], nodes[allAboard + 1])).toBe(true);
+    expect(isAboardHop(nodes[0], nodes[1])).toBe(false);
+  });
+
+  it('numbers each dock row on the map', () => {
+    const numbers = mapPinNumbers(cruiseDay().visits);
+    expect([...numbers.keys()]).toEqual([
+      'port-ship-arrive-2027-06-02T07:00',
+      'activity-tourA',
+      'port-ship-depart-2027-06-02T12:00',
+      'port-ship-arrive-2027-06-02T15:00',
+      'activity-tourB',
+      'port-ship-depart-2027-06-02T20:00',
+    ]);
+  });
+});
+
+describe('ship-call rows that touch', () => {
+  it('keeps a call ending the minute the next begins as two rows', () => {
+    const data = tripData();
+    data.stays.push(
+      stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
+        lodging: { place: place(null, 'Ship') },
+        portCalls: [
+          {
+            kind: 'scenic',
+            place: place('p_Fjord', 'Fjord'),
+            arrivesAt: '2027-06-02T09:00',
+            departsAt: '2027-06-02T11:00',
+          },
+          {
+            kind: 'port',
+            place: place('p_Dock', 'Dock'),
+            arrivesAt: '2027-06-02T11:00',
+            departsAt: '2027-06-02T17:00',
+          },
+        ],
+      }),
+    );
+    expect(mapPinNumbers(live(data, '2027-06-02').visits).size).toBe(4);
+  });
+});
+
+describe('a ship call in port overnight', () => {
+  // Ashore 20:00 one evening, all aboard 16:00 the next afternoon; a dinner
+  // ashore the first night and a tour the next morning.
+  const overnight = () => {
+    const data = tripData();
+    data.stays.push(
+      stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
+        lodging: { place: place(null, 'Ship') },
+        portCalls: [
+          {
+            kind: 'port',
+            place: place('p_Dock', 'Dock'),
+            arrivesAt: '2027-06-02T20:00',
+            departsAt: '2027-06-03T16:00',
+          },
+        ],
+      }),
+    );
+    data.activities.push(
+      activity('dinner', '2027-06-02T20:30', 'Bistro'),
+      activity('tour', '2027-06-03T09:00', 'Tour'),
+    );
+    return data;
+  };
+  const legs = (date: string) =>
+    live(overnight(), date).segments.map((s) => `${s.originId}>${s.destinationId}`);
+
+  it('comes back to the dock the first night and leaves from it the next morning', () => {
+    expect(legs('2027-06-02')).toEqual(['p_Dock>p_Bistro', 'p_Bistro>p_Dock']);
+    expect(legs('2027-06-03')).toEqual(['p_Dock>p_Tour', 'p_Tour>p_Dock']);
+  });
+
+  it('gives no overnight dock to a call without a printed departure, in the list or on the map', () => {
+    const data = overnight();
+    data.stays[0].portCalls![0].departsAt = null;
+    const second = live(data, '2027-06-03');
+    expect(second.segments).toEqual([]);
+    expect(second.stops).toEqual([['Tour']]);
+  });
+
+  it('takes a plan’s own cruise stay to the dock too', () => {
+    const data = overnight();
+    data.scenarios.push(scenario('dry', 'ideal'), scenario('wet', 'alternate'));
+    data.stays[0].scenarioId = 'dry';
+    data.activities.find((a) => a._id === 'tour')!.scenarioId = 'dry';
+    expect(live(data, '2027-06-03').stops).toEqual([['Dock', 'Tour', 'Dock']]);
+  });
+
+  it('maps the dock at both ends of each day ashore, numbering only its own rows', () => {
+    const second = live(overnight(), '2027-06-03');
+    expect(second.stops).toEqual([['Dock', 'Tour', 'Dock']]);
+    expect([...mapPinNumbers(second.visits).keys()]).toEqual([
+      'activity-tour',
+      'port-ship-depart-2027-06-03T16:00',
+    ]);
+    expect(live(overnight(), '2027-06-02').stops).toEqual([['Dock', 'Bistro', 'Dock']]);
   });
 });

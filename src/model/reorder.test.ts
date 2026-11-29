@@ -25,6 +25,7 @@ import type {
   EnrichedActivity,
   EnrichedStay,
   EnrichedTransit,
+  PortCallRow,
   ScenarioTrack,
   StayRelation,
   StayRow,
@@ -131,7 +132,7 @@ function membersOf(rows: DayRow[]): ScenarioTrack['members'] {
       if (row.type === 'activity') members.activityIds.add(row.activity._id);
       else if (row.type === 'transit') members.transitIds.add(row.transit._id);
       else if (row.type === 'stay') members.stayIds.add(row.stay._id);
-      else for (const t of row.tracks) walk(t.rows);
+      else if (row.type === 'box') for (const t of row.tracks) walk(t.rows);
     }
   };
   walk(rows);
@@ -259,6 +260,47 @@ describe('dragIdOf', () => {
 });
 
 describe('buildDragMeta', () => {
+  it('anchors a drop on a ship call at its own time, and keeps the anchors after it in step', () => {
+    const ship = { _id: 'ship', legId: 'legShip' } as EnrichedStay;
+    const portRow = (phase: 'arrive' | 'depart', key: string): PortCallRow => ({
+      type: 'port',
+      event: fakeEvent(`port-${phase}:ship:${key}`, key, `port-${phase}`, {
+        kind: 'stay',
+        id: 'ship',
+      }),
+      stay: ship,
+      call: {
+        kind: 'port',
+        place: { id: 'p_dock', label: 'Dock' },
+        arrivesAt: null,
+        departsAt: null,
+      },
+      phase,
+      key,
+    });
+    const tour = activity({ _id: 'tour', startAt: '2027-06-01T09:00' });
+    const flattened: DayRow[] = [
+      portRow('arrive', '2027-06-01T07:00'),
+      activityRow(tour),
+      portRow('depart', '2027-06-01T16:00'),
+    ];
+    const [ashore, onTour, allAboard] = buildDragMeta(flattened, null, DAY_START, 'legA', NO_ZONES);
+    expect(ashore).toMatchObject({
+      endAt: '2027-06-01T07:00',
+      legId: 'legShip',
+      source: null,
+      anchorEntityId: null,
+      cascadeActivityIds: ['tour'],
+    });
+    // Dropping just above the tour lands after Ashore; above All aboard, after the tour.
+    expect(onTour.before).toMatchObject({
+      endAt: '2027-06-01T07:00',
+      cascadeActivityIds: ['tour'],
+    });
+    expect(allAboard.before?.anchorEntityId).toEqual({ kind: 'activity', id: 'tour' });
+    expect(allAboard.cascadeActivityIds).toEqual([]);
+  });
+
   it('anchors exactly on an instantaneous Transit boundary’s own key, with no anchorEntityId', () => {
     // No nudge needed: the timeline's own tie-break (stays-then-transits-
     // then-activities array order) already resolves an exact tie in favor

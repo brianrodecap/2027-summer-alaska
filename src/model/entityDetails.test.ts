@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   packageCostLabel,
   portCallIcon,
-  portCallRows,
+  portCallRowLabel,
   portCallsInOrder,
   portCallWhenLabel,
   stayWhenLabel,
@@ -229,61 +229,12 @@ describe('includedInLabel', () => {
   });
 });
 
-describe("a day header's ship call rows", () => {
-  const overnight = {
-    kind: 'port' as const,
-    place: { id: null, label: 'Juneau' },
-    arrivesAt: '2027-07-21T20:00',
-    departsAt: '2027-07-22T06:00',
-  };
-  const sameDay = {
-    ...overnight,
-    arrivesAt: '2027-07-21T06:30',
-    departsAt: '2027-07-21T16:15',
-  };
-  const text = (call: PortCall, date: string, title = 'Whale watching') =>
-    portCallRows([call], date, title)[0].text;
-
-  it('names only the end that falls on the day', () => {
-    expect(text(overnight, '2027-07-21')).toBe('Juneau: Arrives 8:00pm, overnight');
-    expect(text(overnight, '2027-07-22')).toBe('Juneau: All aboard 6:00am');
-  });
-
-  it('words a same-day stop as ashore until all aboard, and a cruise past as a span', () => {
-    expect(text(sameDay, '2027-07-21', 'Juneau')).toBe('6:30am ashore, all aboard 4:15pm');
-    expect(text({ ...sameDay, kind: 'scenic' }, '2027-07-21', 'Juneau')).toBe(
-      'Cruising 6:30am to 4:15pm',
-    );
-  });
-
-  it('says a day with neither end is all day, so the row is never empty', () => {
-    const long = { ...overnight, departsAt: '2027-07-23T06:00' };
-    expect(text(long, '2027-07-22', 'Juneau')).toBe('All day');
-    expect(text({ ...long, kind: 'scenic' }, '2027-07-22', 'Juneau')).toBe('Cruising all day');
-  });
-
-  it('drops the place only when the title is its name or the start of it', () => {
-    const bay = { ...overnight, place: { id: null, label: 'Glacier Bay National Park' } };
-    expect(text(bay, '2027-07-22', 'Glacier Bay')).toBe('All aboard 6:00am');
-    const named = 'Glacier Bay National Park: All aboard 6:00am';
-    expect(text(bay, '2027-07-22', 'Whale watching')).toBe(named);
-    expect(text(bay, '2027-07-22', 'Glacier Bay Nat')).toBe(named);
-  });
-
-  it('keeps every place on a day with two calls, even one the title names', () => {
-    const other = { ...sameDay, place: { id: null, label: 'Skagway' } };
-    expect(portCallRows([sameDay, other], '2027-07-21', 'Juneau').map((r) => r.text)).toEqual([
-      'Juneau: 6:30am ashore, all aboard 4:15pm',
-      'Skagway: 6:30am ashore, all aboard 4:15pm',
-    ]);
-  });
-
-  it('labels a scenic call as at sea, with its own icon and leaving verb', () => {
-    const scenic = { ...overnight, kind: 'scenic' as const };
-    expect(portCallRows([scenic], '2027-07-22', 'x')[0]).toMatchObject({
-      label: 'At sea',
-      text: 'Juneau: Leaves 6:00am',
-    });
+describe("a ship call's day-list rows", () => {
+  it('reads ashore and all aboard at a port, and the scenic cruising span past a stop', () => {
+    expect(portCallRowLabel({ kind: 'port' }, 'arrive')).toBe('Ashore');
+    expect(portCallRowLabel({ kind: 'port' }, 'depart')).toBe('All aboard');
+    expect(portCallRowLabel({ kind: 'scenic' }, 'arrive')).toBe('Scenic cruising');
+    expect(portCallRowLabel({ kind: 'scenic' }, 'depart')).toBe('Scenic cruising ends');
     expect([portCallIcon('scenic'), portCallIcon('port')]).toEqual(['landscape', 'anchor']);
   });
 });

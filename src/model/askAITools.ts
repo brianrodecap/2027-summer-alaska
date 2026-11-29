@@ -9,6 +9,7 @@ import type { BetaTool } from '@anthropic-ai/sdk/resources/beta/messages/message
 
 import { bookingById, bookingIdsOf } from './bookings';
 import { lookupTravelInfo } from './directions';
+import { portCallRowLabel } from './entityDetails';
 import { TRAVEL_MODES, uniqueById } from './formatting';
 import { isIsoDate } from './isoDate';
 import type { PlaceSearchResult } from './places';
@@ -119,6 +120,10 @@ function describeRows(rows: DayRow[], indent: string): string[] {
           `${indent}${when} ${verb}: ${t.from.label} → ${t.to.label} (${t.mode}) — Transit ${t._id}${bookingTag(t)}`,
         ];
       }
+      case 'port':
+        return [
+          `${indent}${rowTime(row.event.at, row.event.fuzzy)} ${portCallRowLabel(row.call, row.phase)}: ${row.call.place.label} — Stay ${row.stay._id}${placeTag(row.call.place)}`,
+        ];
       case 'box':
         return row.tracks.flatMap((track) => [
           `${indent}Option ${track.scenario._id} "${track.scenario.label}" (${track.scenario.tone}, ${track.active ? 'currently selected' : 'not selected'}):`,

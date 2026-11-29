@@ -114,6 +114,9 @@ export function filterRows(rows: DayRow[], day: Day, activeTokens: Set<string>):
     switch (row.type) {
       case 'box':
         return true;
+      // A ship call shows wherever its cruise would.
+      case 'port':
+        return rowMatches(filterTagsFor(row.stay), activeTokens);
       default:
         return rowMatches(rowTags(row, day), activeTokens);
     }
@@ -167,6 +170,9 @@ function rowsHaveVisibleContent(
       case 'stay':
       case 'activity':
         return rowMatches(rowTags(row, day), activeTokens);
+      // Nor a ship call: its cruise's own rows carry the same tags.
+      case 'port':
+        return false;
       case 'box':
         return row.tracks.some((t) => trackHasVisibleContent(t, day, activeTokens, lookup));
     }

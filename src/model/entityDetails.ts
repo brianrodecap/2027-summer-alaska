@@ -114,35 +114,12 @@ export function portCallWhenLabel(call: PortCall): string {
 export const portCallIcon = (kind: PortCall['kind']) =>
   kind === 'scenic' ? 'landscape' : 'anchor';
 
-// A ship call's times on one of its days: only the end(s) of the stop that fall
-// on `date`.
-function portCallTimes(call: PortCall, date: string): string {
-  const on = (t: string | null | undefined) => (t && dateOnly(t) === date ? formatTime(t) : null);
-  const arrives = on(call.arrivesAt);
-  const departs = on(call.departsAt);
-  const port = call.kind === 'port';
-  if (arrives && departs) {
-    return port ? `${arrives} ashore, all aboard ${departs}` : `Cruising ${arrives} to ${departs}`;
-  }
-  if (arrives) return `Arrives ${arrives}${call.departsAt ? ', overnight' : ''}`;
-  if (departs) return `${port ? 'All aboard' : 'Leaves'} ${departs}`;
-  return port ? 'All day' : 'Cruising all day';
-}
-
-// The day header's rows for a day's ship calls. The place is left out when the
-// day has one call and its title already names it: the title is the place's
-// name, or the start of it.
-export function portCallRows(calls: PortCall[], date: string, title: string) {
-  return calls.map((call) => {
-    const named = calls.length === 1 && `${call.place.label} `.startsWith(`${title} `);
-    const times = portCallTimes(call, date);
-    return {
-      key: `${call.place.label}-${call.arrivesAt}-${call.departsAt}`,
-      label: call.kind === 'port' ? 'In port' : 'At sea',
-      icon: portCallIcon(call.kind),
-      text: named ? times : `${call.place.label}: ${times}`,
-    };
-  });
+// What a ship call's row on the day list says: going ashore and all aboard at a
+// port, or the start and end of cruising past a scenic stop.
+export function portCallRowLabel(call: Pick<PortCall, 'kind'>, phase: 'arrive' | 'depart') {
+  if (call.kind === 'scenic')
+    return phase === 'arrive' ? 'Scenic cruising' : 'Scenic cruising ends';
+  return phase === 'arrive' ? 'Ashore' : 'All aboard';
 }
 
 // Port calls in the order the ship makes them; a call with neither time
