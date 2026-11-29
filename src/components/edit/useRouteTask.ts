@@ -4,7 +4,6 @@ import { RequestAbortedError } from '../../model/anthropicClient';
 import { AskAIError, runAskAITurn } from '../../model/askAI';
 import type { ProposedRoute } from '../../model/askAIDrafts';
 import { routeProposalOf } from '../../model/routeTasks';
-import { todayDateStr } from '../../model/tripModel';
 import { useLiveDays } from '../../state/useLiveDays';
 import { useTripData } from '../../state/useTripData';
 
@@ -31,7 +30,7 @@ export function useRouteTask() {
         const done = await runAskAITurn(null, {
           question,
           data,
-          tools: { data, view, byDate: live.byDate, today: todayDateStr() },
+          tools: { data, view, byDate: live.byDate, today: view.today },
           signal: controller.signal,
         });
         const proposal = routeProposalOf(done);

@@ -1,8 +1,9 @@
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
+import { useToday } from '../../hooks/useToday';
 import { isSunAnchoredActivity, sunAnchoredTimeLabel } from '../../model/formatting';
 import type { SunTimes } from '../../model/sunTimes';
-import { resolveSunPlaceId, todayDateStr } from '../../model/tripModel';
+import { resolveSunPlaceId } from '../../model/tripModel';
 import type { Day, EnrichedActivity } from '../../model/types';
 import { getPlaceSunriseSunset } from '../../model/weather';
 
@@ -23,10 +24,12 @@ export function useSunAnchoredTime(
   const anchored = active && isSunAnchoredActivity(activity);
   const placeId = anchored ? resolveSunPlaceId(activity, day) : null;
   const shouldFetch = Boolean(placeId) && hasGoogleApiKey();
-  const key = placeId ? `${placeId}|${day.date}` : null;
+  const today = useToday();
+  // Today is in the key: a forecast is issued afresh each day.
+  const key = placeId ? `${placeId}|${day.date}|${today}` : null;
 
   const { value } = useKeyedAsync<string, SunTimes | null>(key, shouldFetch, () =>
-    getPlaceSunriseSunset(placeId as string, day.date, todayDateStr()),
+    getPlaceSunriseSunset(placeId as string, day.date, today),
   );
   return anchored ? sunAnchoredTimeLabel(activity.timeLabel as string, value) : undefined;
 }

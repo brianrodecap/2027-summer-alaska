@@ -14,6 +14,7 @@ import { memoizeAsync } from './asyncCache';
 import { persisted } from './idbCache';
 import { fetchOpenMeteoJson } from './openMeteoClient';
 import { getCoordinates } from './placeCoordinates';
+import type { WeatherEnv } from './weather';
 
 const METERS_PER_FOOT = 0.3048;
 
@@ -22,26 +23,41 @@ const CACHE_VERSION = 'v2';
 // own coordinate cache — this is persisted forever rather than on a timer.
 const CACHE_TTL_MS = Infinity;
 
-const cache = new Map<string, Promise<number | null>>();
+// What an elevation client fetches and caches with: weather.ts's, less the key
+// check (elevation needs no place key of its own beyond coordinates').
+export type ElevationEnv = Omit<WeatherEnv, 'hasKey'>;
 
-async function fetchElevationFt(lat: number, lng: number): Promise<number | null> {
-  const url =
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
-    `&daily=temperature_2m_max&forecast_days=1`;
-  const json = (await fetchOpenMeteoJson(url)) as { elevation?: number } | null;
-  const meters = json?.elevation;
-  return typeof meters === 'number' ? Math.round(meters / METERS_PER_FOOT) : null;
+// One lookup and its cache per client; the app shares the one below.
+export function createElevationClient(env: ElevationEnv) {
+  const cache = new Map<string, Promise<number | null>>();
+
+  async function fetchElevationFt(lat: number, lng: number): Promise<number | null> {
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+      `&daily=temperature_2m_max&forecast_days=1`;
+    const json = (await env.fetchJson(url)) as { elevation?: number } | null;
+    const meters = json?.elevation;
+    return typeof meters === 'number' ? Math.round(meters / METERS_PER_FOOT) : null;
+  }
+
+  // Cached by place id (not lat/lng), same shape as getCoordinates — a place
+  // looked up for elevation on several different days only ever resolves it
+  // once.
+  function getElevationFt(placeId: string): Promise<number | null> {
+    const storageKey = `place-elevation:${CACHE_VERSION}:${placeId}`;
+    return memoizeAsync(cache, placeId, () =>
+      env.persist(storageKey, CACHE_TTL_MS, async () => {
+        const { lat, lng } = await env.coordinates(placeId);
+        return fetchElevationFt(lat, lng);
+      }),
+    );
+  }
+
+  return { getElevationFt };
 }
 
-// Cached by place id (not lat/lng), same shape as getCoordinates — a place
-// looked up for elevation on several different days only ever resolves it
-// once.
-export function getElevationFt(placeId: string): Promise<number | null> {
-  const storageKey = `place-elevation:${CACHE_VERSION}:${placeId}`;
-  return memoizeAsync(cache, placeId, () =>
-    persisted(storageKey, CACHE_TTL_MS, async () => {
-      const { lat, lng } = await getCoordinates(placeId);
-      return fetchElevationFt(lat, lng);
-    }),
-  );
-}
+export const { getElevationFt } = createElevationClient({
+  fetchJson: fetchOpenMeteoJson,
+  coordinates: getCoordinates,
+  persist: persisted,
+});

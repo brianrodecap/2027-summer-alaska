@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { isOfflineError } from '../model/asyncCache';
+
 interface KeyedAsyncResult<K, V> {
   key: K | null;
   value: V | null;
   failed: boolean;
+  offline: boolean; // failed without reaching the server (isOfflineError)
 }
 
 // A stable empty-Map identity, reused (via cast) by callers wherever a
@@ -27,7 +30,13 @@ export interface KeyedAsyncState<V> {
 // against the current one at render time, rather than trusting whichever
 // fetch happens to resolve last. `fetch` is read through a ref rather than
 // listed as a dependency, so a fresh closure every render doesn't retrigger
-// the effect — only a real change to `key`/`shouldFetch` does.
+// the effect — only a real change to `key`/`shouldFetch` does, or a retry.
+//
+// A lookup that failed for want of a connection (isOfflineError) asks again
+// when the device comes back online or the page back into view: on a trip the
+// signal comes and goes. Only those events retry, never a timer, and never an
+// answer a server gave, so nothing hammers a rate-limited or billed API
+// (memoizeAsync forgets the failure so the retry reaches it).
 export function useKeyedAsync<K, V>(
   key: K | null,
   shouldFetch: boolean,
@@ -37,7 +46,10 @@ export function useKeyedAsync<K, V>(
     key: null,
     value: null,
     failed: false,
+    offline: false,
   });
+  const retrying = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   const fetchRef = useRef(fetch);
   useEffect(() => {
     fetchRef.current = fetch;
@@ -49,19 +61,41 @@ export function useKeyedAsync<K, V>(
     fetchRef
       .current(key)
       .then((value) => {
-        if (!cancelled) setResult({ key, value, failed: false });
+        if (!cancelled) setResult({ key, value, failed: false, offline: false });
       })
-      .catch(() => {
-        if (!cancelled) setResult({ key, value: null, failed: true });
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setResult({ key, value: null, failed: true, offline: isOfflineError(err) });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) retrying.current = false;
       });
     return () => {
       cancelled = true;
     };
-  }, [key, shouldFetch]);
+  }, [key, shouldFetch, attempt]);
 
   const loading = shouldFetch && result.key !== key;
   const value = result.key === key ? result.value : null;
   const failed = result.key === key && result.failed;
+  const offline = failed && result.offline;
+
+  useEffect(() => {
+    if (!offline) return;
+    const again = () => {
+      // One retry at a time: the next waits for this one's answer.
+      if (document.visibilityState !== 'visible' || retrying.current) return;
+      retrying.current = true;
+      setAttempt((n) => n + 1);
+    };
+    window.addEventListener('online', again);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      window.removeEventListener('online', again);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, [offline]);
 
   return { value, loading, failed };
 }

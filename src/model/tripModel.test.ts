@@ -12,12 +12,14 @@ import {
   entryNotes,
   instantOf,
   movedBy,
+  msUntilNextMidnight,
   optionShows,
   portCallsOn,
   portCallWarningFor,
   rowShows,
   splitOutStayBoundaries,
   stayTimingProblems,
+  todayDateStr,
   tripClock,
   tripDateRange,
   tripDayCount,
@@ -2322,5 +2324,14 @@ describe('activityHeadline', () => {
     expect(activityHeadline({ text: null, place: lodge, mealType: 'lunch' })).toBe('Lodge');
     expect(activityHeadline({ text: null, place: null, mealType: 'lunch' })).toBe('Lunch');
     expect(activityHeadline({ text: null, place: null, mealType: null })).toBe('');
+  });
+});
+
+describe('when today turns over', () => {
+  it('names the local date, and counts down to the next local midnight', () => {
+    const lateEvening = new Date(2027, 6, 21, 23, 30);
+    expect(todayDateStr(lateEvening)).toBe('2027-07-21');
+    expect(msUntilNextMidnight(lateEvening)).toBe(30 * 60_000);
+    expect(msUntilNextMidnight(new Date(2027, 6, 22))).toBe(24 * 60 * 60_000);
   });
 });

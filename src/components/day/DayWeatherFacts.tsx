@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { getMoonPhase } from '../../model/moonPhase';
 import type { Day } from '../../model/types';
 import { type WeatherReading, weatherReadings } from '../../model/weatherLines';
+import { SettingsLink } from '../shared/SettingsLink';
 import { VISUALLY_HIDDEN } from '../shared/visuallyHidden';
 import { HeaderFact, HeaderFacts } from './HeaderFact';
 import { ReadingTip } from './ReadingTip';
@@ -56,7 +57,7 @@ export function DayWeatherFacts({
   leading?: ReactNode;
 }) {
   const { sunrisePlace, sunsetPlace, weatherPlace } = day;
-  const { weather, pending } = useDayWeather(day, inView);
+  const { weather, pending, needsKey } = useDayWeather(day, inView);
   const sunriseHref = usePlaceWeatherLink((inView && sunrisePlace?.id) || null);
   const sunsetHref = usePlaceWeatherLink((inView && sunsetPlace?.id) || null);
   const weatherHref = usePlaceWeatherLink((inView && weatherPlace?.id) || null);
@@ -77,7 +78,13 @@ export function DayWeatherFacts({
         {leading}
         {weatherPlace && (pending || !weather) && (
           <HeaderFact label="Weather" icon="thermostat">
-            {pending ? skeleton : 'Weather unavailable'}
+            {pending ? (
+              skeleton
+            ) : needsKey ? (
+              <SettingsLink>Add a Google key in Settings for weather</SettingsLink>
+            ) : (
+              'Weather unavailable'
+            )}
           </HeaderFact>
         )}
         {weatherPlace &&

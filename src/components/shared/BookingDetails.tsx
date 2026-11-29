@@ -6,11 +6,12 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useMemo } from 'react';
 
+import { useToday } from '../../hooks/useToday';
 import { bookingPanel, priceLineLabel } from '../../model/bookingDetails';
 import { travelerName } from '../../model/cardTravelers';
 import { bookingCoverageLabels } from '../../model/editForms';
 import { dotted } from '../../model/formatting';
-import { formatMoney, todayDateStr } from '../../model/tripModel';
+import { formatMoney } from '../../model/tripModel';
 import type { Booking, Money, Payable } from '../../model/types';
 import { useTravelerNames } from '../../state/useTravelerNames';
 import { useTripData } from '../../state/useTripData';
@@ -65,7 +66,7 @@ export function BookingDetails({
   entityId: string;
 }) {
   const { data } = useTripData();
-  const today = todayDateStr();
+  const today = useToday();
   const alsoCovers = useMemo(
     () => (data ? bookingCoverageLabels(data, booking._id, entityId) : []),
     [data, booking._id, entityId],

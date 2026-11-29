@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { todayDateStr } from '../../model/tripModel';
 import type { TripView } from '../../model/types';
 import { dayElementId } from '../day/dayLayout';
 
@@ -43,11 +42,11 @@ export function useDayListNavigation(
   // what's on screen, same as picking today from "Jump to a day" would.
   useEffect(() => {
     if (date || !view?.dateRange) return;
-    const today = todayDateStr();
+    const { today } = view;
     if (today >= view.dateRange.startDate && today <= view.dateRange.endDate) {
       navigate(`/${slug}/days/${today}`, { replace: true });
     }
-  }, [date, view?.dateRange, slug, navigate]);
+  }, [date, view, slug, navigate]);
 
   return (selected: string) => {
     // A day the list does not show yet (the single-day panel shows one) is scrolled to

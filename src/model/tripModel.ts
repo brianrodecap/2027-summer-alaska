@@ -2560,10 +2560,17 @@ export function resolveTransitRoute(
 
 // The reader's local calendar date. Model code takes `today` as an argument;
 // only the app's edges call this.
-export function todayDateStr(): string {
-  const d = new Date();
+export function todayDateStr(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// How long until this device's clock reaches its next local midnight, when
+// todayDateStr turns over. Counted on the local calendar, so a daylight-saving
+// night is 23 or 25 hours long, not 24.
+export function msUntilNextMidnight(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next.getTime() - now.getTime();
 }
 
 // Each priced line of a booking sorts into one bucket:

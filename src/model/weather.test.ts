@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { isAtSea, onLocalClock } from './weather';
+import { addDaysStr } from './tripModel';
+import { createWeatherClient, isAtSea, onLocalClock } from './weather';
 
 const lodging = (extra: { deckGroup?: string; shipZone?: string }) => ({
   stays: [{ lodging: { place: { id: null, label: 'Lodging' }, ...extra } }],
@@ -51,5 +52,121 @@ describe('sun times as the place’s clock read them', () => {
     const daily = { time: ['2026-06-26'], sunrise: ['2026-06-26T03:23'] };
     expect(onLocalClock({ daily })).toEqual(daily);
     expect(onLocalClock(null)).toBeNull();
+  });
+});
+
+describe('a weather client, with no network', () => {
+  // One place everywhere; Open-Meteo answers by host.
+  const day = (date: string) => {
+    const place = { id: 'p_town', label: 'Town' };
+    return { date, sunrisePlace: place, sunsetPlace: place, weatherPlace: place, stays: [] };
+  };
+  const forecast = (date: string) => ({
+    daily: {
+      time: [date],
+      temperature_2m_max: [61.4],
+      temperature_2m_min: [48.6],
+      sunrise: [`${date}T04:30`],
+      sunset: [`${date}T22:00`],
+      daylight_duration: [63_000],
+      cloud_cover_mean: [40],
+      precipitation_probability_max: [20],
+      wind_speed_10m_max: [9.6],
+      visibility_min: [16_093],
+    },
+  });
+  const archive = (url: string) => {
+    const start = new URL(url).searchParams.get('start_date') as string;
+    const time = Array.from({ length: 7 }, (_, i) => addDaysStr(start, i));
+    return {
+      daily: {
+        time,
+        temperature_2m_max: time.map(() => 60),
+        temperature_2m_min: time.map(() => 50),
+        sunrise: time.map((d) => `${d}T04:40`),
+        sunset: time.map((d) => `${d}T21:50`),
+        daylight_duration: time.map(() => 61_000),
+      },
+    };
+  };
+  const client = (hasKey = true, offlineFor = 0) => {
+    const urls: string[] = [];
+    let offline = offlineFor;
+    const weather = createWeatherClient({
+      fetchJson: async (url) => {
+        urls.push(url);
+        if (offline > 0) {
+          offline -= 1;
+          throw new TypeError('Failed to fetch');
+        }
+        if (url.includes('archive-api')) return archive(url);
+        if (url.includes('api.open-meteo.com/v1/forecast')) {
+          return forecast(new URL(url).searchParams.get('start_date') as string);
+        }
+        if (url.includes('air-quality-api')) throw new Error('Open-Meteo error 502');
+        return null; // marine
+      },
+      coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
+      hasKey: () => hasKey,
+      persist: (_key, _ttl, compute) => compute(),
+    });
+    return { weather, urls };
+  };
+
+  it('looks nothing up without a Google key to place the day with', async () => {
+    const { weather, urls } = client(false);
+    expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toBeNull();
+    expect(urls).toEqual([]);
+  });
+
+  it('reads the forecast for a date inside its window', async () => {
+    const { weather } = client();
+    expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toMatchObject({
+      highF: 61,
+      lowF: 49,
+      isForecast: true,
+      windMph: 10,
+      visibilityMi: 10,
+    });
+  });
+
+  it('averages the last full years for a date past the forecast', async () => {
+    const { weather, urls } = client();
+    expect(await weather.getDayWeather(day('2027-07-18'), '2026-11-28')).toMatchObject({
+      highF: 60,
+      lowF: 50,
+      isForecast: false,
+      windMph: null,
+    });
+    expect(urls.filter((u) => u.includes('archive-api'))).toHaveLength(5);
+    expect(urls.some((u) => u.includes('start_date=2025-07-15'))).toBe(true);
+  });
+
+  it('asks again after a lookup failed, rather than staying unavailable', async () => {
+    const { weather } = client(true, 1);
+    await expect(weather.getDayWeather(day('2027-07-18'), '2027-07-15')).rejects.toThrow(
+      'Failed to fetch',
+    );
+    expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toMatchObject({
+      highF: 61,
+    });
+  });
+
+  it('asks for a fresh forecast on a new day, and reuses it within one', async () => {
+    const { weather, urls } = client();
+    const forecasts = () => urls.filter((u) => u.includes('/v1/forecast')).length;
+    await weather.getDayWeather(day('2027-07-18'), '2027-07-15');
+    await weather.getDayWeather(day('2027-07-18'), '2027-07-15');
+    expect(forecasts()).toBe(1);
+    await weather.getDayWeather(day('2027-07-18'), '2027-07-16');
+    expect(forecasts()).toBe(2);
+  });
+
+  it('keeps the forecast when the air quality lookup fails', async () => {
+    const { weather } = client();
+    expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toMatchObject({
+      highF: 61,
+      aqi: null,
+    });
   });
 });

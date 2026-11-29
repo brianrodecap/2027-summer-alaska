@@ -1,7 +1,8 @@
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
+import { useToday } from '../../hooks/useToday';
 import { getAlertsForPlaces, type NwsAlert } from '../../model/nwsAlerts';
-import { addDaysStr, todayDateStr } from '../../model/tripModel';
+import { addDaysStr } from '../../model/tripModel';
 
 // Gates the NWS lookup to only the day matching the real-world "today" or
 // "tomorrow" (see nwsAlerts.ts's own note on why: an active alert only ever
@@ -13,7 +14,8 @@ import { addDaysStr, todayDateStr } from '../../model/tripModel';
 // request is still in flight. No loading state exposed — DayAlertsBanner has
 // nothing to show while waiting, so there's no skeleton to gate on it.
 export function useDayAlerts(date: string, placeIds: (string | null)[]): { alerts: NwsAlert[] } {
-  const isRelevant = date === todayDateStr() || date === addDaysStr(todayDateStr(), 1);
+  const today = useToday();
+  const isRelevant = date === today || date === addDaysStr(today, 1);
   const uniqueIds = [...new Set(placeIds.filter((id): id is string => Boolean(id)))].sort();
   const shouldFetch = isRelevant && uniqueIds.length > 0 && hasGoogleApiKey();
   const key = shouldFetch ? uniqueIds.join('|') : null;

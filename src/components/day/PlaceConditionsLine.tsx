@@ -6,9 +6,9 @@ import Typography from '@mui/material/Typography';
 
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
+import { useToday } from '../../hooks/useToday';
 import { getElevationFt } from '../../model/elevation';
 import { temperatureLabel } from '../../model/formatting';
-import { todayDateStr } from '../../model/tripModel';
 import type { Place } from '../../model/types';
 import { getPlaceTemperature, type PlaceTemperature } from '../../model/weather';
 import { temperatureColor } from '../../model/weatherColors';
@@ -17,9 +17,11 @@ import { useInViewport } from './useInViewport';
 import { usePlaceWeatherLink } from './usePlaceWeatherLink';
 
 function usePlaceTemperature(placeId: string | null, date: string) {
-  const key = placeId ? `${placeId}|${date}` : null;
+  const today = useToday();
+  // Today is in the key: a forecast is issued afresh each day.
+  const key = placeId ? `${placeId}|${date}|${today}` : null;
   return useKeyedAsync<string, PlaceTemperature | null>(key, key !== null, () =>
-    getPlaceTemperature(placeId as string, date, todayDateStr()),
+    getPlaceTemperature(placeId as string, date, today),
   );
 }
 

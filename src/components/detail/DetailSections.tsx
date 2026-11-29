@@ -3,6 +3,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
+import { useToday } from '../../hooks/useToday';
 import { priceLineLabel } from '../../model/bookingDetails';
 import { cardTravelers, travelerName } from '../../model/cardTravelers';
 import {
@@ -12,7 +13,6 @@ import {
   portCallWhenLabel,
 } from '../../model/entityDetails';
 import { dotted } from '../../model/formatting';
-import { todayDateStr } from '../../model/tripModel';
 import type { Package, PortCall, ResolvedRouteInfo } from '../../model/types';
 import { useTravelerNames } from '../../state/useTravelerNames';
 import { BookingStatusChip } from '../shared/BookingChip';
@@ -46,8 +46,8 @@ export function PackagesSection({
   date: string | null;
 }) {
   const names = useTravelerNames();
+  const today = useToday();
   if (!packages?.length) return null;
-  const today = todayDateStr();
   return (
     <DetailSection title="Packages">
       <Stack spacing={1}>
