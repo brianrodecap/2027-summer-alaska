@@ -1108,7 +1108,7 @@
           "caption": null
         }
       ],
-      "showWeather": false,
+      "showWeather": true,
       "timeZone": "America/New_York"
     },
     "to": {

@@ -134,5 +134,13 @@
   {
     "segmentKey": "segment:activity-a570c483-3e78-47d0-ba9e-c688d8759d11->transit-transit_portalsworth_return-depart",
     "mode": "WALK"
+  },
+  {
+    "segmentKey": "segment:activity-act_jul17_lunch->activity-act_jul17_1",
+    "mode": "WALK"
+  },
+  {
+    "segmentKey": "segment:stay-3aaee9b5-4d98-4c45-a29f-15aa732ee0dd-2027-07-04-morning->activity-act_jul4_2",
+    "mode": "WALK"
   }
 ]
