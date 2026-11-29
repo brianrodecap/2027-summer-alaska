@@ -26,7 +26,13 @@ import {
 } from 'react';
 
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
-import { clockSuffix, dayClocks, dayClocksOf } from '../../model/dayClocks';
+import {
+  type ClockChange,
+  clockChangeText,
+  clockSuffix,
+  dayClocks,
+  dayClocksOf,
+} from '../../model/dayClocks';
 import { mapPinNumbers, stayMorningRowId, stayRowId } from '../../model/dayMap';
 import { type DriveInfo, lookupTravelInfo } from '../../model/directions';
 import { applyTravelModeSelection, resolveTravelMode } from '../../model/editForms';
@@ -93,7 +99,6 @@ import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
 import { STOP_NODE_SIZE, StopNode } from '../shared/StopRail';
 import { ActivityRow } from './ActivityRow';
 import { AvatarOrDot } from './AvatarOrDot';
-import { ClockChangeMarker } from './ClockChangeMarker';
 import { ClockSuffixContext, useClockSuffix } from './dayClock';
 import { DRAG_HANDLE_PADDING_PX, DRAG_HANDLE_WIDTH, TIMELINE_CONTENT_PAD } from './dayLayout';
 import { DayPinsContext, useDayPin } from './dayPins';
@@ -222,7 +227,9 @@ function TimelineRow({
           </TimelineSeparator>
           {/* lined up with the card's text, midway between the two cards */}
           <TimelineContent sx={{ py: 0, pr: 0, pl: `${8 + CARD_PADDING_PX}px`, pb: 1 }}>
-            <Box sx={{ display: 'flex' }}>{travel}</Box>
+            <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+              {travel}
+            </Stack>
           </TimelineContent>
         </TimelineItem>
       )}
@@ -585,6 +592,13 @@ function IconCaption({ icon, children }: { icon: string; children: ReactNode }) 
 // Above a connecting flight's Depart, in place of a drive: how long the connection is.
 function Layover({ minutes }: { minutes: number }) {
   return <IconCaption icon="hourglass_empty">{formatMinutes(minutes)} layover</IconCaption>;
+}
+
+// Where the clock moves between two rows (a zone line, or a daylight-saving change):
+// "Clocks go back 1 hour · MDT → MST", so the times either side are read on the right
+// clock. It rides the travel line above the later row, before that row's own travel.
+function ClockChangeLine({ change }: { change: ClockChange }) {
+  return <IconCaption icon="schedule">{clockChangeText(change)}</IconCaption>;
 }
 
 // The travel line above the card a leg ends at, when it starts at a different,
@@ -1051,9 +1065,10 @@ export const DayTimeline = memo(function DayTimeline({
     return [...morningStayNodes, ...nodes];
   }, [flattened, day, dragMetaById]);
 
-  // The travel or layover into each card, by that card's key (listHops): drawn
-  // directly above it, so rows with no place of their own (a meal not yet placed)
-  // come before the drive, not between it and where it ends. Travel ending at a
+  // The travel or layover into each card, by that card's key (listHops), with any
+  // clock change ahead of it: drawn directly above the card, so rows with no place
+  // of their own (a meal not yet placed) come before the drive, not between it and
+  // where it ends. Travel ending at a
   // scenario box is handed into that branch's own list as leadingTravel, and sits
   // above its first card with a place. With no filter on, the day header totals these
   // same hops (dayLegs).
@@ -1078,8 +1093,19 @@ export const DayTimeline = memo(function DayTimeline({
         ),
       );
     }
+    for (const node of allNodes) {
+      const change = node.dragId ? clockChanges.get(node.dragId) : undefined;
+      if (!change) continue;
+      before.set(
+        node.key,
+        <>
+          <ClockChangeLine change={change} />
+          {before.get(node.key)}
+        </>,
+      );
+    }
     return before;
-  }, [filtered, day.date, leadingTravel]);
+  }, [filtered, day.date, leadingTravel, allNodes, clockChanges]);
 
   const firstRow = allNodes.findIndex((node) => !node.spacer);
 
@@ -1149,11 +1175,10 @@ export const DayTimeline = memo(function DayTimeline({
               // plain Activity/Transit/Stay row — see RowSelectionMembers' own
               // note in TripSelectionsContextObject.ts.
               const rowMembers: RowSelectionMembers | null = meta ? rowMembersOf(meta) : null;
-              const clockChange = node.dragId ? clockChanges.get(node.dragId) : undefined;
+              const travel = travelBefore.get(node.key);
               const ends = ROW_ENDS[Number(i === firstRow)][Number(i === allNodes.length - 1)];
               return (
                 <RowEndsContext.Provider key={node.key} value={ends}>
-                  {clockChange && <ClockChangeMarker change={clockChange} />}
                   {node.dragId ? (
                     <SortableRow
                       dragId={node.dragId}
@@ -1163,7 +1188,7 @@ export const DayTimeline = memo(function DayTimeline({
                     >
                       {(dragHandleProps, isOver) =>
                         node.render({
-                          travel: travelBefore.get(node.key),
+                          travel,
                           dragHandle: dragHandleProps ? (
                             <Tooltip
                               title={
@@ -1209,7 +1234,7 @@ export const DayTimeline = memo(function DayTimeline({
                       }
                     </SortableRow>
                   ) : (
-                    node.render({ travel: travelBefore.get(node.key) })
+                    node.render({ travel })
                   )}
                 </RowEndsContext.Provider>
               );
