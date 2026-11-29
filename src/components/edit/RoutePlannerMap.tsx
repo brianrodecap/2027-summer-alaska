@@ -42,6 +42,10 @@ function variantStops(
 
 const legKey = (a: Stop, b: Stop) => `${a.id}>${b.id}`;
 
+// The loaded road of every leg between the stops, leg after leg; a leg still loading adds nothing.
+const roadOf = (stops: Stop[], paths: Map<string, LatLngPoint[]>) =>
+  stops.slice(1).flatMap((to, k) => paths.get(legKey(stops[k], to)) ?? []);
+
 function useZoom(): number {
   const map = useMap();
   const [zoom, setZoom] = useState(DEFAULT_ZOOM);
@@ -171,7 +175,7 @@ function Layers({
   const otherRoads = useMemo(
     () =>
       others.map(({ id, stops }) => {
-        const roads = stops.slice(1).flatMap((to, k) => paths.get(legKey(stops[k], to)) ?? []);
+        const roads = roadOf(stops, paths);
         const loaded =
           stops.length > 1 && stops.slice(1).every((to, k) => paths.has(legKey(stops[k], to)));
         return { id, path: loaded ? roads : ([] as LatLngPoint[]) };
@@ -209,9 +213,18 @@ function Layers({
     preview && previewLegs[preview.leg]
       ? pointOnPath(previewLegs[preview.leg], preview.fraction)
       : null;
-  const fitPoints = selected
-    ? routePoints(selected, coords)
-    : routes.flatMap((r) => routePoints(r, coords));
+  // Frame the drawn roads as well as the places: a road can bend far outside the box
+  // its places make. The key below counts these points, so it refits as roads arrive.
+  const fitPoints = useMemo(
+    () =>
+      selected
+        ? [...routePoints(selected, coords), ...variants.flatMap((stops) => roadOf(stops, paths))]
+        : [
+            ...routes.flatMap((r) => routePoints(r, coords)),
+            ...otherRoads.flatMap(({ path }) => path),
+          ],
+    [selected, variants, paths, routes, coords, otherRoads],
+  );
 
   return (
     <>

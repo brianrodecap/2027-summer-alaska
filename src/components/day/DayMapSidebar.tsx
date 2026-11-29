@@ -391,7 +391,6 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
   // Frame the roads as well as the pins: a road can bend far outside the box its
   // two ends make. Refit as each road arrives.
   const fitPoints = [...points, ...segments.flatMap((s) => routePaths.get(s.key) ?? [])];
-  const fitKey = `${pointsKey}:${routePaths.size}`;
   const legInto = useMemo(() => new Map(segments.map((s) => [s.fromIndex + 1, s])), [segments]);
   const driveMinutes = useMemo(
     () => new Map([...segmentTravelInfo].map(([key, info]) => [key, info.minutes])),
@@ -459,7 +458,7 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
           // clear of the Preview day button along the bottom
           padding={FIT_PADDING}
           points={fitPoints}
-          pointsKey={`${fitKey}${preview.following ? ':preview' : ''}`}
+          pointsKey={`${pointsKey}:${routePaths.size}${preview.following ? ':preview' : ''}`}
         />
         {segments.map((segment) => (
           <Polyline
