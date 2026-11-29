@@ -2,8 +2,8 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
-import { dayKind } from '../../model/dayKind';
-import { kindStamp, planCount, posterCaption } from '../../model/dayPoster';
+import { planCount } from '../../model/dayKind';
+import { kindStamp, posterCaption } from '../../model/dayPoster';
 import type { Day } from '../../model/types';
 import { POSTER_CREAM, POSTER_GOLD } from './art/posterColors';
 import { PosterScene } from './art/PosterScene';
@@ -22,7 +22,7 @@ export function DayPoster({
   tripStart: string | null;
   controls: ReactNode;
 }) {
-  const kind = dayKind(day);
+  const { kind } = day;
   const caption = posterCaption(day.date, tripStart);
   const stamp = kindStamp(kind, planCount(day.scenarioTracks));
   return (

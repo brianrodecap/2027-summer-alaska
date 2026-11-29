@@ -1,5 +1,6 @@
 // TypeScript re-expression of docs/data-model.html's schema. The schema itself is not
 // redesigned here — every shape below mirrors that document's own field lists exactly.
+import type { DayKind } from './dayKind';
 import type { DayVisits } from './dayMap';
 import type { TimelineEvent } from './timeline';
 import type { TripClock, ZonedTime } from './tripModel';
@@ -741,6 +742,10 @@ export interface Day extends DayFrame {
   // active candidates the timeline picked its selection from.
   mealCarriers: { packages?: Package[] | null; startsAt: ZonedTime }[];
   summary: string;
+  // What kind of day it is (dayKind), for the poster's scene and stamp.
+  kind: DayKind;
+  // Whether a live stay is a cruise cabin, the one day wave height is worth asking for.
+  aboard: boolean;
   title: string;
 }
 

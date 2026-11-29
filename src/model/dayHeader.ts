@@ -2,15 +2,21 @@
 // weather/sunrise/sunset strip reads — derived from the LIVE layout (the
 // active scenario branches' rows), so it follows what the reader has
 // selected rather than always describing the planned branch.
+import { dayKind } from './dayKind';
+import { inScope } from './timeline';
+import type { TripClock } from './tripModel';
 import {
   activeTrackOf,
   dateOnly,
+  departure,
   deriveSummary,
   isResolved,
   orderedPlaces,
+  orderInstant,
   pickByPriority,
 } from './tripModel';
 import type { Day, DayRow, EnrichedStay, EnrichedTransit, ScenarioTrack } from './types';
+import { isAtSea } from './weather';
 
 // Small readers of "the active branch" out of a live Day's tracks
 // (activeTrackOf, tripModel.ts), so none of them re-derives the gating or the
@@ -29,31 +35,23 @@ export interface LiveHeaderInput {
   activeScenarioIds: ReadonlySet<string>;
   transits: Iterable<EnrichedTransit>; // every trip transit — for "who arrives here"
   arrivalOf: ReadonlyMap<string, string>; // the selected variant's arrival, per in-scope transit
+  clock: TripClock; // the trip's clock, to order times
 }
 
 export type LiveHeader = Pick<
   Day,
-  'location' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace' | 'summary'
+  'location' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace' | 'summary' | 'kind' | 'aboard'
 >;
 
 // The stay whose checkout is today but check-in wasn't (only touching this day
 // on the way out) is skipped in favor of wherever the day actually ends up.
-// When more than one scenario's Stay claims the same night, an unscoped Stay
-// wins outright (it happens whichever branch is taken), otherwise the active
-// branch's own.
-function primaryStayOf(
-  frame: Pick<Day, 'date' | 'stays'>,
-  activeScenarioIds: ReadonlySet<string>,
-): EnrichedStay | null {
-  const { date, stays } = frame;
+// When more than one live Stay claims the same night, an unscoped Stay wins
+// outright: it happens whichever branch is taken.
+function primaryStayOf(date: string, stays: EnrichedStay[]): EnrichedStay | null {
   const eligible = stays.filter(
     (s) => !(dateOnly(s.checkOutAt) === date && dateOnly(s.checkInAt) !== date),
   );
-  return pickByPriority(
-    eligible,
-    (s) => !s.scenarioId,
-    (s) => Boolean(s.scenarioId && activeScenarioIds.has(s.scenarioId)),
-  );
+  return pickByPriority(eligible, (s) => !s.scenarioId);
 }
 
 // Looked up against every one of the day's legs' Transits, not just the ones
@@ -73,23 +71,33 @@ function arrivingTransitOf(
 }
 
 // What names the day: the stay it ends in, else where a Transit arrives, else
-// where one departs, else the leg.
+// where the first one departs, else the leg.
 function locationOf(
-  frame: Pick<Day, 'leg' | 'transits'>,
+  leg: Day['leg'],
   primaryStay: EnrichedStay | null,
   arriving: EnrichedTransit | undefined,
+  transits: EnrichedTransit[],
+  clock: TripClock,
 ): string {
-  const places = [primaryStay?.lodging?.place, arriving?.to, frame.transits[0]?.from];
-  return places.find((p) => p?.label)?.label ?? frame.leg.name;
+  const at = (t: EnrichedTransit) => orderInstant(departure(t), clock);
+  const [first] = [...transits].sort((a, b) => at(a) - at(b));
+  const places = [primaryStay?.lodging?.place, arriving?.to, first?.from];
+  return places.find((p) => p?.label)?.label ?? leg.name;
 }
 
 // Everything in a day's header except its title (which may borrow a followed
 // day's, so it needs every day's layout first — see buildLiveDays).
 export function liveHeader(input: LiveHeaderInput): LiveHeader {
   const { frame, rows, scenarioTracks } = input;
-  const primaryStay = primaryStayOf(frame, input.activeScenarioIds);
+  // Only what belongs to no plan or to a picked one: a plan the reader hasn't
+  // picked doesn't name, describe or classify the day.
+  const live = ({ scenarioId }: { scenarioId: string | null }) =>
+    inScope(input.activeScenarioIds, scenarioId);
+  const stays = frame.stays.filter(live);
+  const transits = frame.transits.filter(live);
+  const primaryStay = primaryStayOf(frame.date, stays);
   const arriving = arrivingTransitOf(frame, input.transits, input.arrivalOf);
-  const location = locationOf(frame, primaryStay, arriving);
+  const location = locationOf(frame.leg, primaryStay, arriving, transits, input.clock);
 
   // Sunrise/sunset track wherever the day actually starts and ends — the
   // first/last place with a resolvable id in the day's own rows.
@@ -103,6 +111,13 @@ export function liveHeader(input: LiveHeaderInput): LiveHeader {
     // Where you sleep; a lodging with no real place (a ship's cabin) or no
     // stay at all leaves where the day ends.
     weatherPlace: isResolved(lodging) ? lodging : sunsetPlace,
-    summary: deriveSummary({ scenarioTracks, rows, stays: frame.stays, location }),
+    summary: deriveSummary({
+      scenarioTracks,
+      rows,
+      stay: primaryStay,
+      location,
+    }),
+    kind: dayKind({ date: frame.date, scenarioTracks, stays, transits }),
+    aboard: isAtSea({ stays }),
   };
 }

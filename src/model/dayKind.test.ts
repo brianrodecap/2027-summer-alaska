@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { type DayKind, dayKind } from './dayKind';
+import { type DayKind, dayKind, planCount } from './dayKind';
 import type { PortCall } from './types';
 
 const DATE = '2027-07-10';
@@ -13,16 +13,28 @@ const call = (kind: PortCall['kind'], arrivesAt: string, departsAt: string): Por
 });
 
 // A day made of just the parts the kind reads.
-function day(parts: { modes?: string[]; calls?: PortCall[]; plans?: number }) {
+// `plans` are the tabs of one scenario group; `groups` adds further groups of
+// that many tabs each.
+interface Parts {
+  modes?: string[];
+  calls?: PortCall[];
+  plans?: number;
+  groups?: number;
+}
+
+function day(parts: Parts) {
+  const tabs = (groupKey: string) => Array.from({ length: parts.plans ?? 0 }, () => ({ groupKey }));
   return {
     date: DATE,
-    scenarioTracks: Array.from({ length: parts.plans ?? 0 }, () => ({})) as never,
+    scenarioTracks: Array.from({ length: parts.groups ?? 1 }, (_, i) =>
+      tabs(`g${i}`),
+    ).flat() as never,
     stays: [{ portCalls: parts.calls ?? null }],
     transits: (parts.modes ?? []).map((mode) => ({ mode })),
   };
 }
 
-const kind = (parts: Parameters<typeof day>[0]): DayKind => dayKind(day(parts));
+const kind = (parts: Parts): DayKind => dayKind(day(parts));
 
 describe('the kind of a day', () => {
   it('is a flight when a flight departs', () => {
@@ -33,8 +45,23 @@ describe('the kind of a day', () => {
     expect(kind({ modes: ['drive'] })).toBe('drive');
   });
 
-  it('is a day with plans when it has weather plans', () => {
+  it('is a day with plans when it offers two or more', () => {
     expect(kind({ plans: 2 })).toBe('scenario');
+    expect(kind({ plans: 3 })).toBe('scenario');
+  });
+
+  it('takes the next kind that holds when it shows a single plan', () => {
+    expect(kind({ plans: 1, modes: ['flight'] })).toBe('flight');
+    expect(kind({ plans: 1, modes: ['drive'] })).toBe('drive');
+    expect(kind({ plans: 1, calls: [call('port', `${DATE}T08:00`, `${DATE}T17:00`)] })).toBe(
+      'port',
+    );
+    expect(kind({ plans: 1 })).toBe('stay');
+  });
+
+  it('counts the plans of one group, not one tab from each of several groups', () => {
+    expect(kind({ plans: 1, groups: 2, modes: ['flight'] })).toBe('flight');
+    expect(kind({ plans: 2, groups: 2 })).toBe('scenario');
   });
 
   it('is in port when the ship stops and guests go ashore', () => {
@@ -60,7 +87,7 @@ describe('which kind wins when several hold', () => {
   const scenic = call('scenic', `${DATE}T05:00`, `${DATE}T07:00`);
 
   it('plans win over a flight, a drive and a cruise', () => {
-    expect(kind({ plans: 1, modes: ['flight', 'drive'], calls: [port] })).toBe('scenario');
+    expect(kind({ plans: 2, modes: ['flight', 'drive'], calls: [port] })).toBe('scenario');
   });
 
   it('a port beats cruising past, in either order of the calls', () => {
@@ -75,5 +102,15 @@ describe('which kind wins when several hold', () => {
   it('a flight beats a drive, in either order of the transits', () => {
     expect(kind({ modes: ['drive', 'flight'] })).toBe('flight');
     expect(kind({ modes: ['flight', 'drive'] })).toBe('flight');
+  });
+});
+
+describe('how many plans a day offers', () => {
+  it('counts the plans of the largest group, not every tab on the day', () => {
+    const tab = (groupKey: string) => ({ groupKey });
+    expect(planCount([tab('a'), tab('a'), tab('b'), tab('b')])).toBe(2);
+    expect(planCount([tab('a'), tab('a'), tab('a'), tab('b')])).toBe(3);
+    expect(planCount([tab('a')])).toBe(1);
+    expect(planCount([])).toBe(0);
   });
 });

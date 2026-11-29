@@ -263,6 +263,7 @@ export function buildLiveDays(
       activeScenarioIds: resolved.activeIds,
       transits: transitsById.values(),
       arrivalOf: timeline.arrivalOf,
+      clock,
     });
     const base: Day = {
       ...day,

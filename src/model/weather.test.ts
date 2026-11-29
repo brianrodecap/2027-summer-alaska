@@ -59,7 +59,7 @@ describe('a weather client, with no network', () => {
   // One place everywhere; Open-Meteo answers by host.
   const day = (date: string) => {
     const place = { id: 'p_town', label: 'Town' };
-    return { date, sunrisePlace: place, sunsetPlace: place, weatherPlace: place, stays: [] };
+    return { date, sunrisePlace: place, sunsetPlace: place, weatherPlace: place, aboard: false };
   };
   const forecast = (date: string) => ({
     daily: {

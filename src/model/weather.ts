@@ -218,12 +218,12 @@ const MARINE_FORECAST_WINDOW_DAYS = FORECAST_WINDOW_DAYS;
 // weather place.
 export type DayWeatherSource = Pick<
   Day,
-  'date' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace'
-> & { stays: Pick<Day['stays'][number], 'lodging'>[] };
+  'date' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace' | 'aboard'
+>;
 
 // Only a cruise cabin's lodging carries a deck or ship zone, so either one marks
-// a day aboard, the one day wave height is worth asking for.
-export function isAtSea(day: Pick<DayWeatherSource, 'stays'>): boolean {
+// a day aboard (Day.aboard).
+export function isAtSea(day: { stays: Pick<Day['stays'][number], 'lodging'>[] }): boolean {
   return day.stays.some((s) => Boolean(s.lodging?.deckGroup || s.lodging?.shipZone));
 }
 
@@ -493,7 +493,7 @@ export function createWeatherClient(env: WeatherEnv) {
       ),
       // Each of these degrades alone too: a failed one is just a missing reading.
       getAirQuality(weatherId, day.date, today).catch(() => null),
-      getWaveHeightFt(isAtSea(day) ? weatherId : null, day.date, today).catch(() => null),
+      getWaveHeightFt(day.aboard ? weatherId : null, day.date, today).catch(() => null),
     ]);
     for (const outcome of settled) {
       if (outcome.status === 'fulfilled') resolved.set(...outcome.value);

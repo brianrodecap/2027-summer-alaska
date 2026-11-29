@@ -1580,14 +1580,15 @@ export function orderedPlaces(rows: DayRow[]): ResolvedPlace[] {
   });
 }
 
+// `stay` is where the day is spent (liveHeader's primary stay).
 export function deriveSummary(
-  day: Pick<Day, 'scenarioTracks' | 'rows' | 'stays' | 'location'>,
+  day: Pick<Day, 'scenarioTracks' | 'rows' | 'location'> & { stay: EnrichedStay | null },
 ): string {
   const activeTrack = activeTrackOf(day.scenarioTracks);
   const first =
     activitiesOf(day.rows)[0] ?? (activeTrack && activitiesOf(activeTrack.rows)[0]) ?? null;
   if (first) return truncateSummary(activityHeadline(first));
-  if (day.stays[0]) return `Staying at ${day.stays[0].lodging?.place.label ?? day.location}`;
+  if (day.stay) return `Staying at ${day.stay.lodging?.place.label ?? day.location}`;
   return day.location;
 }
 

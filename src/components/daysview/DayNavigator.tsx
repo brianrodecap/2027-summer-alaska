@@ -6,8 +6,8 @@ import Typography from '@mui/material/Typography';
 import { useEffect, useRef } from 'react';
 
 import { dayBookingState } from '../../model/dayBookings';
-import { dayKind } from '../../model/dayKind';
-import { planCount, posterCaption } from '../../model/dayPoster';
+import { planCount } from '../../model/dayKind';
+import { posterCaption } from '../../model/dayPoster';
 import type { Booking, Day } from '../../model/types';
 import { POSTER_GOLD } from '../day/art/posterColors';
 import { PosterScene } from '../day/art/PosterScene';
@@ -112,7 +112,7 @@ function DayThumbnail({ day, tripStart }: { day: Day; tripStart: string | null }
         overflow: 'hidden',
       }}
     >
-      <PosterScene scene={SCENE_FOR_KIND[dayKind(day)]} />
+      <PosterScene scene={SCENE_FOR_KIND[day.kind]} />
       <Typography
         component="span"
         sx={{
@@ -137,7 +137,7 @@ function DayThumbnail({ day, tripStart }: { day: Day; tripStart: string | null }
 function DayMarks({ day, bookings }: { day: Day; bookings: Booking[] }) {
   const state = dayBookingState(day, bookings);
   const plans = planCount(day.scenarioTracks);
-  if (!state && !plans) return null;
+  if (!state && plans < 2) return null;
   return (
     <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.75, ml: 'auto' }}>
       {plans > 1 && (

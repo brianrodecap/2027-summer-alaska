@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DayKind } from './dayKind';
-import { kindStamp, planCount, posterCaption, shortDate } from './dayPoster';
+import { kindStamp, posterCaption, shortDate } from './dayPoster';
 
 describe('the caption of a day poster', () => {
   it('names the day of the month, the weekday, the month and the day of the trip', () => {
@@ -45,15 +45,6 @@ describe('the stamp of a kind of day', () => {
     expect(kindStamp('scenario', 2)).toBe('Two plans');
     expect(kindStamp('scenario', 3)).toBe('Three plans');
     expect(kindStamp('scenario', 9)).toBe('9 plans');
-    expect(kindStamp('scenario', 1)).toBe('One plan');
-  });
-
-  it('counts the plans of the largest group, not every tab on the day', () => {
-    const tab = (groupKey: string) => ({ groupKey });
-    expect(planCount([tab('a'), tab('a'), tab('b'), tab('b')])).toBe(2);
-    expect(planCount([tab('a'), tab('a'), tab('a'), tab('b')])).toBe(3);
-    expect(planCount([tab('a')])).toBe(1);
-    expect(planCount([])).toBe(0);
   });
 });
 

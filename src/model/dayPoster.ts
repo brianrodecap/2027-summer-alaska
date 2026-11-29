@@ -30,14 +30,6 @@ export function shortDate(date: string): string {
 
 const COUNT_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
-// How many plans a day offers: the tabs of its largest group, since the day's tabs
-// are every group's together.
-export function planCount(tracks: { groupKey: string }[]): number {
-  const perGroup = new Map<string, number>();
-  for (const { groupKey } of tracks) perGroup.set(groupKey, (perGroup.get(groupKey) ?? 0) + 1);
-  return Math.max(0, ...perGroup.values());
-}
-
 // The stamp naming the kind of day; none for a day spent staying put.
 export function kindStamp(kind: DayKind, plans: number): string | null {
   switch (kind) {
@@ -50,7 +42,7 @@ export function kindStamp(kind: DayKind, plans: number): string | null {
     case 'sea':
       return 'At sea';
     case 'scenario':
-      return `${COUNT_WORDS[plans] ?? plans} ${plans === 1 ? 'plan' : 'plans'}`;
+      return `${COUNT_WORDS[plans] ?? plans} plans`;
     case 'stay':
       return null;
   }

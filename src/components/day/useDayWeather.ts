@@ -1,12 +1,7 @@
 import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
 import { useToday } from '../../hooks/useToday';
-import {
-  type DayWeather,
-  type DayWeatherSource,
-  getDayWeather,
-  isAtSea,
-} from '../../model/weather';
+import { type DayWeather, type DayWeatherSource, getDayWeather } from '../../model/weather';
 
 interface DayWeatherState {
   weather: DayWeather | null;
@@ -36,7 +31,7 @@ export function useDayWeather(day: DayWeatherSource, active: boolean): DayWeathe
           day.sunrisePlace?.id,
           day.sunsetPlace?.id,
           day.weatherPlace?.id,
-          isAtSea(day),
+          day.aboard,
           today,
         ].join('|')
       : null;
