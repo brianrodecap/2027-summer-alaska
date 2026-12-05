@@ -119,7 +119,7 @@ function activityDates(data: TripData): Record<string, string[]> {
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   return Object.fromEntries(
     days.map((d) => [

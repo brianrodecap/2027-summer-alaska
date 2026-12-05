@@ -74,13 +74,13 @@ function twoPlans(idealTitle?: string, altTitle?: string): TripData {
 function dayOf(
   data: TripData,
   picks: [string, string][] = [],
-  mealPicks: [string, number][] = [],
+  mealPicks: [string, string][] = [],
 ): Day {
   const view = buildTripView(data, TEST_TODAY);
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(picks),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(mealPicks),
+    mealOptionPicks: new Map(mealPicks),
   });
   return days.find((d) => d.date === DAY)!;
 }
@@ -167,7 +167,7 @@ describe('a day’s written title', () => {
     const selections = {
       scenarioPicks: new Map<string, string>(),
       routeVariantIds: new Map<string, string>(),
-      mealOptionIndex: new Map<string, number>(),
+      mealOptionPicks: new Map<string, string>(),
     };
     const titleOf = (data: TripData, previous?: ReturnType<typeof buildLiveDays>['cache']) => {
       const live = buildLiveDays(buildTripView(data, TEST_TODAY), data, selections, previous);
@@ -271,7 +271,7 @@ describe('the places a day starts and ends at', () => {
   });
 
   it('follows another choice', () => {
-    const day = dayOf(mealsEitherSide(), [], [['dinner', 1]]);
+    const day = dayOf(mealsEitherSide(), [], [['dinner', 'dinner_b']]);
     expect(day.sunsetPlace?.id).toBe('p_dinner_b');
   });
 

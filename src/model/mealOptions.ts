@@ -128,7 +128,8 @@ export function isMealActivity(activity: { options: unknown[] | null }): boolean
 
 export function activeMealOptions(activity: EnrichedActivity, day: Day): EnrichedMealOption[] {
   const at = activityTimelineStart(activity) ?? { at: `${day.date}T00:00`, zone: null };
-  return activeMealOptionsOn(activity.options ?? [], day.stays, day.mealCarriers, day.date, at);
+  const stays = staysInScope(day.stays, activity);
+  return activeMealOptionsOn(activity.options ?? [], stays, day.mealCarriers, day.date, at);
 }
 
 // The same filter for a caller with no Day — the timeline builder, which only
@@ -163,12 +164,12 @@ export function mealChipLabels(options: EnrichedMealOption[], picked: number): s
 // shared by every reader that needs the candidate itself rather than just
 // its index (selectedMealOptionOn below, ActivityNode's note-menu targeting,
 // selectedMealOptions' per-activity lookup).
-export function selectedMealOption<O>(
+export function selectedMealOption<O extends { _id: string }>(
   options: O[],
-  mealOptionIndex: ReadonlyMap<string, number>,
+  mealOptionPicks: ReadonlyMap<string, string>,
   activityId: string,
 ): O | undefined {
-  return options[selectedMealOptionIndex(options, mealOptionIndex, activityId)];
+  return options[selectedMealOptionIndex(options, mealOptionPicks, activityId)];
 }
 
 // The same selection for a caller with no Day (the timeline builder, via
@@ -180,10 +181,10 @@ export function selectedMealOptionOn(
   carriers: PackageCarrier[],
   date: string,
   at: ZonedTime,
-  mealOptionIndex: ReadonlyMap<string, number>,
+  mealOptionPicks: ReadonlyMap<string, string>,
 ): MealOption | undefined {
   const options = activeMealOptionsOn(activity.options ?? [], stays, carriers, date, at);
-  return selectedMealOption(options, mealOptionIndex, activity._id);
+  return selectedMealOption(options, mealOptionPicks, activity._id);
 }
 
 // A still-open meal has no durationMinutes of its own to show an end time
@@ -202,18 +203,21 @@ export function mealOptionTimeLabel(
   return activityTimeLabel(activity, new Map([[activity._id, option]]));
 }
 
-// The stored per-activity index (TripSelectionsContext's mealOptionIndex map)
-// clamps back to 0 once a candidate it pointed at drops out of
-// activeMealOptions (e.g. an 'included' candidate that just went active
-// itself and displaced it) — shared by the meal row and the day-list note
-// menu, so both agree on which candidate "selected" means right now.
+// Where the picked candidate (TripSelectionsContext's mealOptionPicks: activity id
+// -> option id) sits among the active ones; the first when nothing is picked or
+// the pick is no longer active (an 'included' candidate that just went active
+// itself and displaced it, or an option since removed). Shared by the meal row and
+// the day-list note menu, so both agree on which candidate "selected" means now.
 export function selectedMealOptionIndex(
-  options: unknown[],
-  mealOptionIndex: ReadonlyMap<string, number>,
+  options: { _id: string }[],
+  mealOptionPicks: ReadonlyMap<string, string>,
   activityId: string,
 ): number {
-  const stored = mealOptionIndex.get(activityId);
-  return stored !== undefined && stored < options.length ? stored : 0;
+  const picked = mealOptionPicks.get(activityId);
+  return Math.max(
+    0,
+    options.findIndex((option) => option._id === picked),
+  );
 }
 
 // Every Activity the day actually renders, top-level plus every scenario
@@ -244,9 +248,9 @@ function dayActivities(day: Day): EnrichedActivity[] {
 // no timeline key of its own isn't on the timeline, so it's skipped.
 export function selectedMealOptions(
   activities: Iterable<Activity>,
-  staysOn: (date: string) => StayForOption[],
+  staysOn: (date: string) => (StayForOption & Pick<Stay, 'scenarioId'>)[],
   carriersOn: (date: string) => PackageCarrier[],
-  mealOptionIndex: ReadonlyMap<string, number>,
+  mealOptionPicks: ReadonlyMap<string, string>,
 ): Map<string, MealOption> {
   const selections = new Map<string, MealOption>();
   for (const activity of activities) {
@@ -256,11 +260,11 @@ export function selectedMealOptions(
     const date = dateOnly(start.at);
     const selected = selectedMealOptionOn(
       activity,
-      staysOn(date),
+      staysInScope(staysOn(date), activity),
       carriersOn(date),
       date,
       start,
-      mealOptionIndex,
+      mealOptionPicks,
     );
     if (selected) selections.set(activity._id, selected);
   }

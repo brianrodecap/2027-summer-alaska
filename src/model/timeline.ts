@@ -47,7 +47,7 @@ export interface TimelineSelections {
   // only appears when that scenario is in this set.
   activeScenarioIds: ReadonlySet<string>;
   routeVariantIds: ReadonlyMap<string, string>; // transitId -> route variant id; absent = model default
-  mealOptionIndex: ReadonlyMap<string, number>; // activityId -> option; absent = default
+  mealOptionPicks: ReadonlyMap<string, string>; // activityId -> option id; absent = default
 }
 
 export type EventKind =
@@ -132,7 +132,7 @@ export function buildTimeline(
   selections: TimelineSelections,
   clock: TripClock = tripClock(data),
 ): Timeline {
-  const { activeScenarioIds, routeVariantIds, mealOptionIndex } = selections;
+  const { activeScenarioIds, routeVariantIds, mealOptionPicks } = selections;
   const scoped = (scenarioId: string | null) => inScope(activeScenarioIds, scenarioId);
   const routesById = new Map(data.routes.map((r) => [r._id, r]));
   const activities = data.activities.filter((a) => scoped(a.scenarioId));
@@ -210,7 +210,9 @@ export function buildTimeline(
     if (!list) {
       const dayStart = `${date}T00:00`;
       const dayEnd = `${addDaysStr(date, 1)}T00:00`;
-      list = (data.stays as Stay[]).filter((s) => stayOverlapsDay(s, dayStart, dayEnd));
+      list = (data.stays as Stay[]).filter(
+        (s) => scoped(s.scenarioId) && stayOverlapsDay(s, dayStart, dayEnd),
+      );
       staysOn.set(date, list);
     }
     return list;
@@ -232,7 +234,7 @@ export function buildTimeline(
     }
     return list;
   };
-  const selectedMeals = selectedMealOptions(activities, staysForDate, carriersOn, mealOptionIndex);
+  const selectedMeals = selectedMealOptions(activities, staysForDate, carriersOn, mealOptionPicks);
 
   for (const transit of data.transits as Transit[]) {
     if (!scoped(transit.scenarioId)) continue;

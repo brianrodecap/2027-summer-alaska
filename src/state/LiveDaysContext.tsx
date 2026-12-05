@@ -72,11 +72,11 @@ export function LiveDaysProvider({ children }: { children: ReactNode }) {
   const { view, data } = useTripData();
   const { scenarioPicks } = useScenarioSelection();
   const { routeVariantIds } = useRouteVariantSelection();
-  const { mealOptionIndex } = useMealOptionSelection();
+  const { mealOptionPicks } = useMealOptionSelection();
 
   const lazy = useMemo(
-    () => new LazyLiveDays(view, data, { scenarioPicks, routeVariantIds, mealOptionIndex }),
-    [view, data, scenarioPicks, routeVariantIds, mealOptionIndex],
+    () => new LazyLiveDays(view, data, { scenarioPicks, routeVariantIds, mealOptionPicks }),
+    [view, data, scenarioPicks, routeVariantIds, mealOptionPicks],
   );
 
   useEffect(() => {

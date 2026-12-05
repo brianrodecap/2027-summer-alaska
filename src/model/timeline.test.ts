@@ -83,7 +83,7 @@ function stay(extra: Partial<Stay> = {}): Stay {
 const none: TimelineSelections = {
   activeScenarioIds: new Set(),
   routeVariantIds: new Map(),
-  mealOptionIndex: new Map(),
+  mealOptionPicks: new Map(),
 };
 const ids = (events: { id: string }[]) => events.map((e) => e.id);
 
@@ -433,12 +433,13 @@ describe('buildTimeline — Activities around a routed drive', () => {
         ],
       }),
     );
-    const arrival = (index: number) =>
-      buildTimeline(data, { ...none, mealOptionIndex: new Map([['lunch', index]]) }).arrivalOf.get(
-        't1',
-      );
-    expect(arrival(0)).toBe('2027-06-01T11:15'); // + 15 min grab-and-go
-    expect(arrival(1)).toBe('2027-06-01T12:00'); // + 60 min sit-down
+    const arrival = (optionId: string) =>
+      buildTimeline(data, {
+        ...none,
+        mealOptionPicks: new Map([['lunch', optionId]]),
+      }).arrivalOf.get('t1');
+    expect(arrival('o_quick')).toBe('2027-06-01T11:15'); // + 15 min grab-and-go
+    expect(arrival('o_sit')).toBe('2027-06-01T12:00'); // + 60 min sit-down
   });
 });
 
@@ -471,7 +472,7 @@ describe('buildTimeline — meal places', () => {
     expect(buildTimeline(data, none).events.find((e) => e.kind === 'activity')?.place?.id).toBe(
       'p_lodge',
     );
-    const picked = buildTimeline(data, { ...none, mealOptionIndex: new Map([['m1', 1]]) });
+    const picked = buildTimeline(data, { ...none, mealOptionPicks: new Map([['m1', 'o_cafe']]) });
     expect(picked.events.find((e) => e.kind === 'activity')?.place?.id).toBe('p_cafe');
   });
 
@@ -490,8 +491,8 @@ describe('buildTimeline — meal places', () => {
     const data = tripData();
     data.stays.push(stay({ checkInAt: '2027-06-02T15:00' }));
     data.activities.push(meal());
-    // Index 0 among the ACTIVE candidates is now the cafe, not the lodge.
-    const timeline = buildTimeline(data, { ...none, mealOptionIndex: new Map([['m1', 0]]) });
+    // A pick of the lodge, inactive today, falls back to the first active candidate.
+    const timeline = buildTimeline(data, { ...none, mealOptionPicks: new Map([['m1', 'o_inc']]) });
     expect(timeline.events.find((e) => e.kind === 'activity')?.place?.id).toBe('p_cafe');
   });
 

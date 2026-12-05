@@ -16,6 +16,7 @@ import {
   optionShows,
   portCallsOn,
   portCallWarningFor,
+  resolveTransitRoute,
   rowShows,
   splitOutStayBoundaries,
   stayTimingProblems,
@@ -117,7 +118,7 @@ function liveDay(
   data: TripData,
   date: string,
   picks = new Map<string, string>(),
-  meals = new Map<string, number>(),
+  meals = new Map<string, string>(),
 ) {
   return liveDays(buildTripView(data, TEST_TODAY), data, picks, undefined, meals).days.find(
     (d) => d.date === date,
@@ -129,12 +130,12 @@ function liveDays(
   data: TripData,
   picks: Map<string, string>,
   previous?: Map<string, LiveDayCache>,
-  meals = new Map<string, number>(),
+  meals = new Map<string, string>(),
 ) {
   return buildLiveDays(
     view,
     data,
-    { scenarioPicks: picks, routeVariantIds: new Map(), mealOptionIndex: meals },
+    { scenarioPicks: picks, routeVariantIds: new Map(), mealOptionPicks: meals },
     previous,
   );
 }
@@ -745,7 +746,7 @@ describe('the direct route variant', () => {
       const { days } = buildLiveDays(buildTripView(data, TEST_TODAY), data, {
         scenarioPicks: new Map(),
         routeVariantIds: new Map([['test_transit', tone]]),
-        mealOptionIndex: new Map(),
+        mealOptionPicks: new Map(),
       });
       const day = days.find((d) => d.date === '2027-06-01')!;
       const activity = buildTripView(data, TEST_TODAY).activitiesById.get('test_activity')!;
@@ -760,7 +761,7 @@ describe('the direct route variant', () => {
     const live = buildLiveDays(buildTripView(data, TEST_TODAY), data, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map([['test_transit', 'scenic']]),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     });
     const day = live.days.find((d) => d.date === '2027-06-01')!;
     const row = day.rows.find((r) => r.type === 'transit' && r.phase === 'depart');
@@ -1119,7 +1120,7 @@ describe('a booking several entries share', () => {
     data: TripData,
     date: string,
     picks?: Map<string, string>,
-    meals?: Map<string, number>,
+    meals?: Map<string, string>,
   ) => {
     const day = liveDay(data, date, picks, meals)!;
     return visibleRows(day).flatMap((r) => {
@@ -1269,7 +1270,7 @@ describe('a booking several entries share', () => {
     data.activities = [];
     mealOn(data, 'dinner_1', '2027-06-01T19:00', null);
     mealOn(data, 'dinner_2', '2027-06-02T19:00', null);
-    const paidFirst = new Map([['dinner_1', 1]]);
+    const paidFirst = new Map([['dinner_1', 'dinner_1_paid']]);
     expect(showing(data, '2027-06-01', undefined, paidFirst)).toEqual([]);
     expect(showing(data, '2027-06-02', undefined, paidFirst)).toEqual(['dinner_2_fare']);
   });
@@ -1346,12 +1347,12 @@ describe('a booking several entries share', () => {
       concerns: [{ entity: 'mealOption', id: 'dinner_1_fare' }],
       images: [],
     });
-    const attention = (meals?: Map<string, number>) => {
+    const attention = (meals?: Map<string, string>) => {
       const day = liveDay(data, '2027-06-01', undefined, meals)!;
       return filterRows(day.rows, day, new Set(['attr:attention'])).length;
     };
     expect(attention()).toBe(1);
-    expect(attention(new Map([['dinner_1', 1]]))).toBe(0);
+    expect(attention(new Map([['dinner_1', 'dinner_1_paid']]))).toBe(0);
   });
 
   it('hands back the same entry for the same picks', () => {
@@ -2148,7 +2149,7 @@ describe('overlap warnings across time zones', () => {
     const { days } = buildLiveDays(view, data, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map(),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     });
     const day = days.find((d) => d.date === '2027-06-28')!;
     expect(liveWarnings(view.activitiesById.get('test_activity')!, day)).toEqual([
@@ -2171,7 +2172,7 @@ describe('overlap warnings across time zones', () => {
     const { days } = buildLiveDays(view, data, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map(),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     });
     const day = days.find((d) => d.date === '2027-06-29')!;
     expect(liveWarnings(activity, day)).toEqual(activity.warnings);
@@ -2190,7 +2191,7 @@ describe('overlap warnings across time zones', () => {
     const { days } = buildLiveDays(view, data, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map(),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     });
     const day = days.find((d) => d.date === '2027-06-29')!;
     expect(day.carryoverTransits).toEqual([]);
@@ -2277,6 +2278,17 @@ describe('route variant ids', () => {
   it('falls back to the direct variant for an id the route does not have', () => {
     expect(info(twoScenic('scenic')).selectedId).toBe('v_direct');
     expect(info(twoScenic(null)).selectedId).toBe('v_direct');
+  });
+
+  it("keeps the drive's own variant when the reader's pick names none the route has", () => {
+    const data = twoScenic('v_old');
+    const view = buildTripView(data, TEST_TODAY);
+    const transit = view.transitsById.get('test_transit')!;
+    const routesById = new Map(data.routes.map((r) => [r._id, r]));
+    const resolve = (routeVariant: string) =>
+      resolveTransitRoute(transit, routesById, [], view.clock, { routeVariant })!.selectedId;
+    expect(resolve('v_removed')).toBe('v_old');
+    expect(resolve('v_hatcher')).toBe('v_hatcher');
   });
 
   it('labels tabs by tone, and by label where a tone is shared', () => {

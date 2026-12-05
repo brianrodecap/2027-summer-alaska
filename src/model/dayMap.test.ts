@@ -115,7 +115,7 @@ function live(
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: options.picks ?? new Map(),
     routeVariantIds: options.routeVariantIds ?? new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   const visits = days.find((d) => d.date === date)!.visits!;
   return {

@@ -2239,9 +2239,6 @@ export function activityWarnings(
 
 const portCallAt = (call: PortCall) => call.arrivesAt ?? call.departsAt ?? '';
 
-// The stops a cruise makes on `date`: any port call that arrives or leaves
-// that day — or is under way across it (an overnight stop) — from whichever
-// stay holds it, in the order the ship reaches them.
 // The stays an activity can be judged against: a stay that belongs to another
 // scenario branch isn't where it happens.
 export function staysInScope<S extends Pick<Stay, 'scenarioId'>>(
@@ -2253,6 +2250,9 @@ export function staysInScope<S extends Pick<Stay, 'scenarioId'>>(
   );
 }
 
+// The stops a cruise makes on `date`: any port call that arrives or leaves
+// that day — or is under way across it (an overnight stop) — from whichever
+// stay holds it, in the order the ship reaches them.
 export function portCallsOn(stays: Pick<Stay, 'portCalls'>[], date: string): PortCall[] {
   return stays
     .flatMap((s) => s.portCalls ?? [])
@@ -2539,7 +2539,10 @@ export function resolveTransitRoute(
     return { id: v.id, tone: v.tone, label, ...walked };
   });
   if (!variants.length) return null;
-  const requestedId = live.routeVariant ?? transit.routeVariant;
+  // A reader's pick that no longer names a variant (it was saved before an edit)
+  // falls back to the transit's own variant.
+  const livePick = variants.some((v) => v.id === live.routeVariant) ? live.routeVariant : undefined;
+  const requestedId = livePick ?? transit.routeVariant;
   // Falls back to the direct variant (every Route has exactly one —
   // validateRoutes/applyRouteForm enforce directVariantProblem), never to
   // whichever variant is first in the array.

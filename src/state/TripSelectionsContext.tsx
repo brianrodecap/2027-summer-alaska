@@ -1,5 +1,6 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
+import { getStoredTripPicks, setStoredTripPicks } from '../config/tripPicks';
 import {
   FilterSelectionContext,
   type FilterSelectionValue,
@@ -31,23 +32,36 @@ function toggleInSet<T>(set: Set<T>, value: T): Set<T> {
 // shape of state — a Map from some entity id to the tab currently picked for
 // it — differing only in the key/value types, so they share this one hook
 // rather than each hand-rolling its own useState + immutable-set updater.
-// Deliberately in-memory only (unlike a travel-mode pick — see
-// TravelInfoControl in DayTimeline.tsx, which stores its own non-default
-// choice as real trip content in TripData.travelModeOverrides instead of
-// here): a scenario/route/meal branch is a genuinely fresh decision every
-// visit, not something worth persisting.
-function useMapSlot<K, V>(): [Map<K, V>, (key: K, value: V) => void] {
-  const [map, setMap] = useState<Map<K, V>>(() => new Map());
+// They are the reader's own view of the trip, kept per device (see tripPicks.ts),
+// not trip content: a travel-mode pick, by contrast, is stored in
+// TripData.travelModeOverrides (TravelInfoControl in DayTimeline.tsx).
+function useMapSlot<K, V>(initial: () => Map<K, V>): [Map<K, V>, (key: K, value: V) => void] {
+  const [map, setMap] = useState<Map<K, V>>(initial);
   const set = useCallback((key: K, value: V) => {
     setMap((prev) => new Map(prev).set(key, value));
   }, []);
   return [map, set];
 }
 
-export function TripSelectionsProvider({ children }: { children: ReactNode }) {
-  const [scenarioPicks, setScenarioPicks] = useMapSlot<string, string>();
-  const [routeVariantIds, setRouteVariantIds] = useMapSlot<string, string>();
-  const [mealOptionIndex, setMealOptionIndex] = useMapSlot<string, number>();
+export function TripSelectionsProvider({ slug, children }: { slug: string; children: ReactNode }) {
+  // Read once per mount; TripLayout keys this provider by trip.
+  const [stored] = useState(() => getStoredTripPicks(slug));
+  const [scenarioPicks, setScenarioPicks] = useMapSlot(() => stored.scenarios);
+  const [routeVariantIds, setRouteVariantIds] = useMapSlot(() => stored.routeVariants);
+  const [mealOptionPicks, setMealOptionPicks] = useMapSlot(() => stored.mealOptions);
+  useEffect(() => {
+    // Nothing picked since loading: nothing new to save.
+    const unchanged =
+      scenarioPicks === stored.scenarios &&
+      routeVariantIds === stored.routeVariants &&
+      mealOptionPicks === stored.mealOptions;
+    if (unchanged) return;
+    setStoredTripPicks(slug, {
+      scenarios: scenarioPicks,
+      routeVariants: routeVariantIds,
+      mealOptions: mealOptionPicks,
+    });
+  }, [slug, stored, scenarioPicks, routeVariantIds, mealOptionPicks]);
   const [activeFilterTokens, setActiveFilterTokens] = useState<Set<string>>(new Set());
   const [rowSelection, setRowSelection] = useState<RowSelection | null>(null);
 
@@ -62,8 +76,8 @@ export function TripSelectionsProvider({ children }: { children: ReactNode }) {
   );
 
   const mealOptionValue = useMemo<MealOptionSelectionValue>(
-    () => ({ mealOptionIndex, selectMealOption: setMealOptionIndex }),
-    [mealOptionIndex, setMealOptionIndex],
+    () => ({ mealOptionPicks, selectMealOption: setMealOptionPicks }),
+    [mealOptionPicks, setMealOptionPicks],
   );
 
   const filterValue = useMemo<FilterSelectionValue>(

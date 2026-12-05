@@ -125,7 +125,7 @@ function rowsOf(data: TripData, date: string, picks = new Map<string, string>())
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: picks,
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   return sig(days.find((d) => d.date === date)!.rows);
 }
@@ -156,7 +156,7 @@ describe('layoutDay', () => {
     const { days } = buildLiveDays(view, data, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map(),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     });
     const box = days.find((d) => d.date === '2027-06-01')!.rows.find((r) => r.type === 'box');
     if (box?.type !== 'box') throw new Error('expected a scenario box');
@@ -329,7 +329,7 @@ describe('layoutDay', () => {
       const { days } = buildLiveDays(view, data, {
         scenarioPicks: picks,
         routeVariantIds: new Map(),
-        mealOptionIndex: new Map(),
+        mealOptionPicks: new Map(),
       });
       const day = days.find((d) => d.date === '2027-06-01')!;
       return [day.sunrisePlace?.id ?? null, day.sunsetPlace?.id ?? null];

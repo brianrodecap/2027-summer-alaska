@@ -254,7 +254,8 @@ export function TripLayout() {
   if (!slug) return null;
   return (
     <TripDataProvider slug={slug}>
-      <TripSelectionsProvider>
+      {/* Keyed so another trip starts from its own stored picks. */}
+      <TripSelectionsProvider key={slug} slug={slug}>
         <LiveDaysProvider>
           <EditProvider>
             <NoteEditProvider>

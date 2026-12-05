@@ -453,7 +453,7 @@ const ActivityNode = memo(function ActivityNode({
 }) {
   const { openEdit, deleteEntity } = useEdit();
   const { requestMove } = useMoveToDay();
-  const { mealOptionIndex } = useMealOptionSelection();
+  const { mealOptionPicks } = useMealOptionSelection();
   // One observer for the card's photo and its sun-anchored time.
   const { ref: cardRef, inView } = useInViewport<HTMLDivElement>();
 
@@ -466,7 +466,7 @@ const ActivityNode = memo(function ActivityNode({
   const isMeal = isMealActivity(activity);
   if (isMeal) {
     const options = activeMealOptions(activity, day);
-    const selected = selectedMealOption(options, mealOptionIndex, activity._id);
+    const selected = selectedMealOption(options, mealOptionPicks, activity._id);
     if (selected) noteTarget = { entity: 'mealOption', id: selected._id };
   }
   // MealRow/ActivityRow take identical props — pick the component itself

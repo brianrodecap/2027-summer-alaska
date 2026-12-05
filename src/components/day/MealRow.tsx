@@ -56,9 +56,9 @@ export function MealRow({
   selected?: boolean;
   menu: ReactNode;
 }) {
-  const { mealOptionIndex, selectMealOption } = useMealOptionSelection();
+  const { mealOptionPicks, selectMealOption } = useMealOptionSelection();
   const options = activeMealOptions(activity, day);
-  const index = selectedMealOptionIndex(options, mealOptionIndex, activity._id);
+  const index = selectedMealOptionIndex(options, mealOptionPicks, activity._id);
   const selected = options[index] ?? null;
   const shown = selected && optionShows(selected);
   const notes = uniqueById([
@@ -141,7 +141,7 @@ export function MealRow({
                 })}
                 color={active ? 'primary' : 'default'}
                 variant={active ? 'filled' : 'outlined'}
-                onClick={() => selectMealOption(activity._id, i)}
+                onClick={() => selectMealOption(activity._id, option._id)}
               />
             );
           })}

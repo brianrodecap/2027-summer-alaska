@@ -101,7 +101,7 @@ function liveDays(trip: TripData, picks: [string, string][], previous?: LiveDays
   return buildLiveDays(
     buildTripView(trip, TEST_TODAY),
     trip,
-    { scenarioPicks: new Map(picks), routeVariantIds: new Map(), mealOptionIndex: new Map() },
+    { scenarioPicks: new Map(picks), routeVariantIds: new Map(), mealOptionPicks: new Map() },
     previous,
   );
 }

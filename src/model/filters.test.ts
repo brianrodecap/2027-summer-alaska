@@ -74,7 +74,7 @@ describe('filters', () => {
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
 
   it('builds a Booking/Attributes group plus one Leg option per leg, in leg order', () => {
@@ -126,7 +126,7 @@ describe('filters', () => {
     const live = buildLiveDays(tripView, trip, {
       scenarioPicks: new Map(),
       routeVariantIds: new Map(),
-      mealOptionIndex: new Map(),
+      mealOptionPicks: new Map(),
     }).days.find((d) => d.date === '2027-06-01')!;
     const entities = { activities: tripView.activitiesById, transits: tripView.transitsById };
     // The alternate (holding the unbooked activity) is not the selected tab, so
@@ -153,11 +153,11 @@ describe('filters', () => {
       activity('tour', 'leg_parks', '2027-06-01T12:30'),
     ];
     const tripView = buildTripView(trip, TEST_TODAY);
-    const lunchFlagged = (index: number) => {
+    const lunchFlagged = (optionId: string) => {
       const day = buildLiveDays(tripView, trip, {
         scenarioPicks: new Map(),
         routeVariantIds: new Map(),
-        mealOptionIndex: new Map([['lunch', index]]),
+        mealOptionPicks: new Map([['lunch', optionId]]),
       }).days.find((d) => d.date === '2027-06-01')!;
       return filterRows(day.rows, day, new Set(['attr:attention'])).some(
         (r) => r.type === 'activity' && r.activity._id === 'lunch',
@@ -165,8 +165,8 @@ describe('filters', () => {
     };
     // A 15-minute grab-and-go lunch is done before the 12:30 tour; a sit-down
     // one runs into it.
-    expect(lunchFlagged(0)).toBe(false);
-    expect(lunchFlagged(1)).toBe(true);
+    expect(lunchFlagged('quick')).toBe(false);
+    expect(lunchFlagged('slow')).toBe(true);
   });
 
   it('filterRows keeps every row when nothing is active', () => {
@@ -227,7 +227,7 @@ describe('filters match what a row shows of a shared booking', () => {
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   const day = days.find((d) => d.date === '2027-06-01')!;
   const kept = (token: string) =>
@@ -271,7 +271,7 @@ describe('filters and a ship call', () => {
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   const day = days.find((d) => d.date === '2027-06-10')!;
   const portRows = (tokens: string[]) =>

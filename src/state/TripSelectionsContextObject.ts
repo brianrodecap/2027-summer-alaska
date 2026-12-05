@@ -21,8 +21,8 @@ export interface RouteVariantSelectionValue {
 }
 
 export interface MealOptionSelectionValue {
-  mealOptionIndex: Map<string, number>; // activityId -> chosen option index
-  selectMealOption: (activityId: string, index: number) => void;
+  mealOptionPicks: Map<string, string>; // activityId -> chosen option id
+  selectMealOption: (activityId: string, optionId: string) => void;
 }
 
 export interface FilterSelectionValue {

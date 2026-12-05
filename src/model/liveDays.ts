@@ -32,7 +32,7 @@ import type {
 export interface LiveSelections {
   scenarioPicks: ScenarioPicks;
   routeVariantIds: ReadonlyMap<string, string>;
-  mealOptionIndex: ReadonlyMap<string, number>;
+  mealOptionPicks: ReadonlyMap<string, string>;
 }
 
 // What was computed for one date last time, so an unrelated selection change
@@ -171,7 +171,7 @@ export function buildLiveDays(
     {
       activeScenarioIds: resolved.activeIds,
       routeVariantIds: selections.routeVariantIds,
-      mealOptionIndex: selections.mealOptionIndex,
+      mealOptionPicks: selections.mealOptionPicks,
     },
     clock,
   );
@@ -217,6 +217,7 @@ export function buildLiveDays(
     // Where each of the day's shared bookings shows, which a pick on another
     // day can move.
     const stays = day.stays.map((st) => staysById.get(st._id) ?? st);
+    const pickedStays = stays.filter((st) => inScope(resolved.activeIds, st.scenarioId));
     const entries = new Set<ShareHolder | undefined>(stays);
     for (const { source } of events) {
       if (source.kind === 'activity') entries.add(activitiesById.get(source.id));
@@ -227,6 +228,7 @@ export function buildLiveDays(
       .flatMap((h) => (h.bookingShare ? [`${h._id}>${h.bookingShare.firstId}`] : []))
       .join(',');
     const signature = [
+      pickedStays.map((st) => st._id).join(','),
       events.map((e) => `${e.id}@${e.at}@${e.place?.id ?? e.place?.label ?? ''}`).join(','),
       tones.join(','),
       groupsSignature(groups, day.date),
@@ -267,7 +269,9 @@ export function buildLiveDays(
     });
     const base: Day = {
       ...day,
-      stays,
+      // Only stays in no plan or a picked one: a plan the reader hasn't picked
+      // doesn't serve the day's meals or set its port calls.
+      stays: pickedStays,
       // The live Transits, so everything reading day.transits — the rows'
       // live "during transit" check (liveWarnings) above all —
       // rechecks when the route tab or a meal along the drive changes.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { includedInOptions } from './editForms';
-import { mealChipLabels } from './mealOptions';
+import { mealChipLabels, selectedMealOptionIndex } from './mealOptions';
 import { activeMealOptionsOn, packageCarriersOn, selectedMealOptions } from './mealOptions';
 import type { EnrichedMealOption } from './types';
 import type { Activity, MealOption, Package, Stay, Transit } from './types';
@@ -223,5 +223,20 @@ describe('mealChipLabels', () => {
     expect(mealChipLabels(options, 2)).toEqual(['Alehouse', 'Drive-thru', 'Sit-down']);
     // none of the pair picked: both need telling apart
     expect(mealChipLabels(options, 1)).toEqual(['Alehouse', 'Drive-thru', 'Bistro']);
+  });
+});
+
+describe('selectedMealOptionIndex', () => {
+  const ids = (...list: string[]) => list.map((_id) => ({ _id }));
+  const picks = new Map([['lunch', 'cafe']]);
+
+  it('follows the picked option, wherever it sits in the list', () => {
+    expect(selectedMealOptionIndex(ids('lodge', 'cafe'), picks, 'lunch')).toBe(1);
+    expect(selectedMealOptionIndex(ids('deli', 'lodge', 'cafe'), picks, 'lunch')).toBe(2);
+  });
+
+  it('opens on the first option with no pick, or a pick no longer offered', () => {
+    expect(selectedMealOptionIndex(ids('lodge', 'cafe'), new Map(), 'lunch')).toBe(0);
+    expect(selectedMealOptionIndex(ids('lodge', 'deli'), picks, 'lunch')).toBe(0);
   });
 });

@@ -56,7 +56,7 @@ function dayOf(data: TripData, date: string): Day {
   const { days } = buildLiveDays(view, data, {
     scenarioPicks: new Map(),
     routeVariantIds: new Map(),
-    mealOptionIndex: new Map(),
+    mealOptionPicks: new Map(),
   });
   return days.find((d) => d.date === date)!;
 }
