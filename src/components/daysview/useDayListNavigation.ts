@@ -1,16 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { type DayMode, dayModePath, tripOpeningDate } from '../../model/dayMode';
 import type { TripView } from '../../model/types';
 import { dayElementId } from '../day/dayLayout';
 
 // The two ways the URL's date drives the day list: scrolling to it, and — on
-// the bare /days route — defaulting to today. Returns a function that scrolls to
+// the bare route — picking a day to open. Returns a function that scrolls to
 // a day and puts it in the URL, for pickers beside the list.
 export function useDayListNavigation(
   view: TripView | null,
-  slug: string | undefined,
+  slug: string,
   date: string | undefined,
+  mode: DayMode,
 ) {
   const navigate = useNavigate();
 
@@ -40,13 +42,21 @@ export function useDayListNavigation(
   // the traveler back at day one. Redirecting (rather than just scrolling)
   // reuses the scroll effect above and leaves the URL correctly reflecting
   // what's on screen, same as picking today from "Jump to a day" would.
+  // Trip always opens on a day: see tripOpeningDate.
   useEffect(() => {
     if (date || !view?.dateRange) return;
     const { today } = view;
-    if (today >= view.dateRange.startDate && today <= view.dateRange.endDate) {
-      navigate(`/${slug}/days/${today}`, { replace: true });
+    let opening: string | null = null;
+    if (mode === 'trip') {
+      opening = tripOpeningDate(
+        view.days.map((day) => day.date),
+        today,
+      );
+    } else if (today >= view.dateRange.startDate && today <= view.dateRange.endDate) {
+      opening = today;
     }
-  }, [date, view, slug, navigate]);
+    if (opening) navigate(dayModePath(slug, mode, opening), { replace: true });
+  }, [date, view, slug, mode, navigate]);
 
   return (selected: string) => {
     // A day the list does not show yet (the single-day panel shows one) is scrolled to
@@ -56,6 +66,6 @@ export function useDayListNavigation(
       el.scrollIntoView({ block: 'start' });
       scrolledDateRef.current = selected;
     }
-    navigate(`/${slug}/days/${selected}`, { replace: true });
+    navigate(dayModePath(slug, mode, selected), { replace: true });
   };
 }

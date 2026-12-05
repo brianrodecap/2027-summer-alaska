@@ -73,6 +73,7 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import TakeoutDiningIcon from '@mui/icons-material/TakeoutDining';
 import TerrainIcon from '@mui/icons-material/Terrain';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
+import TodayIcon from '@mui/icons-material/Today';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -175,6 +176,7 @@ const ICONS: Record<string, IconComponent> = {
   edit: EditIcon,
   drag_indicator: DragIndicatorIcon,
   auto_fix_high: AutoFixHighIcon,
+  today: TodayIcon,
 };
 
 export function materialIcon(name: string | null | undefined): IconComponent {

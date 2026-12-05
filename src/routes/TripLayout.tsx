@@ -11,11 +11,13 @@ import Stack from '@mui/material/Stack';
 import { ThemeProvider } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, Outlet, useMatch, useParams } from 'react-router-dom';
+import { Link, Outlet, useParams } from 'react-router-dom';
 
 import { useDrawableImage } from '../components/shared/useResolvedImage';
 import { Wordmark } from '../components/shared/Wordmark';
 import { TravelersDialog } from '../components/trips/TravelersDialog';
+import { TripBottomNav } from '../components/trips/TripBottomNav';
+import { dayModePath } from '../model/dayMode';
 import { exportEdits } from '../model/exportEdits';
 import { firstImage } from '../model/formatting';
 import { formatTripDateChip, tripDayCount } from '../model/tripModel';
@@ -24,10 +26,12 @@ import { LiveDaysProvider } from '../state/LiveDaysContext';
 import { NoteEditProvider } from '../state/NoteEditContext';
 import { TripDataProvider } from '../state/TripDataContext';
 import { TripSelectionsProvider } from '../state/TripSelectionsContext';
+import { useDayMode } from '../state/useDayMode';
 import { useTripData } from '../state/useTripData';
+import { useTripSection, useTripSlug } from '../state/useTripSlug';
 import { THEMES } from '../theme';
 
-const SECTION_LABELS: Record<string, string> = { days: 'Days', budget: 'Budget' };
+const SECTION_LABELS: Record<string, string> = { days: 'Days', trip: 'Trip', budget: 'Budget' };
 
 type Crumb = { label: string; to?: string };
 
@@ -92,11 +96,12 @@ function TripBreadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
 }
 
 function TripHero() {
-  const { slug } = useParams();
-  const section = useMatch('/:slug/:section/*')?.params.section;
+  const slug = useTripSlug();
+  const section = useTripSection();
   const { view, data, loading, error, dirtyCollections, canUndo, undoLast, saveError } =
     useTripData();
   const [travelersOpen, setTravelersOpen] = useState(false);
+  const dayMode = useDayMode();
   const tripName = view?.trip.name;
   const { resolved: heroImage, onError: onHeroImageError } = useDrawableImage(
     firstImage(view?.trip),
@@ -216,12 +221,15 @@ function TripHero() {
           <Chip
             label={formatTripDateChip(view.dateRange, tripDayCount(view.dateRange))}
             component={Link}
-            to={`/${slug}/days`}
+            to={dayModePath(slug, dayMode)}
             clickable
             {...heroChip}
           />
         )}
-        <Chip label="Budget" component={Link} to={`/${slug}/budget`} clickable {...heroChip} />
+        {/* A phone reaches Budget from the bottom bar. */}
+        <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+          <Chip label="Budget" component={Link} to={`/${slug}/budget`} clickable {...heroChip} />
+        </Box>
         <Chip
           label={`${trip.travelers.length} traveler${trip.travelers.length === 1 ? '' : 's'}`}
           onClick={() => setTravelersOpen(true)}
@@ -260,6 +268,7 @@ export function TripLayout() {
               >
                 <Outlet />
               </Suspense>
+              <TripBottomNav />
             </NoteEditProvider>
           </EditProvider>
         </LiveDaysProvider>

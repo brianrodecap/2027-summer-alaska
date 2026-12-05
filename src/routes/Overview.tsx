@@ -5,26 +5,30 @@ import Grid from '@mui/material/Grid';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 
 import { BudgetStrip } from '../components/budget/BudgetStrip';
 import { AddLegDialog } from '../components/legs/AddLegDialog';
 import { LegCard } from '../components/legs/LegCard';
 import { LegDialog } from '../components/legs/LegDialog';
+import { dayModePath } from '../model/dayMode';
 import type { Leg } from '../model/types';
+import { useDayMode } from '../state/useDayMode';
 import { useTripData } from '../state/useTripData';
+import { useTripSlug } from '../state/useTripSlug';
 
 export function Overview() {
   const { view, data, setData } = useTripData();
-  const { slug } = useParams();
+  const slug = useTripSlug();
   const navigate = useNavigate();
   const [openLegId, setOpenLegId] = useState<string | null>(null);
   const [addingLeg, setAddingLeg] = useState(false);
+  const dayMode = useDayMode();
 
   if (!view || !data) return null;
 
   if (view.legSummaries.length === 1) {
-    return <Navigate to={`/${slug}/days`} replace />;
+    return <Navigate to={dayModePath(slug, dayMode)} replace />;
   }
 
   const openSummary = view.legSummaries.find((s) => s.leg._id === openLegId) ?? null;
@@ -68,7 +72,7 @@ export function Overview() {
         summary={openSummary}
         open={Boolean(openSummary)}
         onClose={() => setOpenLegId(null)}
-        onSelectDay={(date) => navigate(`/${slug}/days/${date}`)}
+        onSelectDay={(date) => navigate(dayModePath(slug, dayMode, date))}
       />
       {addingLeg && (
         <AddLegDialog

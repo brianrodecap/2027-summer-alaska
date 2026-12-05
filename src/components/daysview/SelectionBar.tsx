@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { selectionToMove } from '../../model/moveToDay';
 import { useMoveToDay } from '../../state/useMoveToDay';
 import { useRowSelection } from '../../state/useTripSelections';
+import { BOTTOM_NAV_HEIGHT } from '../day/dayLayout';
 import { materialIcon } from '../shared/materialIcon';
 
 const EventIcon = materialIcon('event');
@@ -27,7 +28,8 @@ export function SelectionBar() {
       aria-label="Selected items"
       sx={{
         position: 'fixed',
-        bottom: 16,
+        // Clear of a phone's bottom bar.
+        bottom: { xs: `calc(${16 + BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`, sm: 16 },
         left: 0,
         right: 0,
         mx: 'auto',

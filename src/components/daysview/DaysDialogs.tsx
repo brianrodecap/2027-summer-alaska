@@ -1,7 +1,9 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
+import { type DayMode, dayModePath } from '../../model/dayMode';
 import type { ScenarioGroupProblemView } from '../../model/scenarioGroups';
 import { useTripData } from '../../state/useTripData';
+import { useTripSlug } from '../../state/useTripSlug';
 import { RoutesDialog } from '../edit/RoutesDialog';
 import { ScenariosDialog } from '../edit/ScenariosDialog';
 import { JumpToDayPicker } from '../pickers/JumpToDayPicker';
@@ -14,13 +16,15 @@ import { useTripEdits } from './useTripEdits';
 export function DaysDialogs({
   dialogs,
   groupProblems,
+  mode,
 }: {
   dialogs: DaysDialogsState;
   groupProblems: ScenarioGroupProblemView[];
+  mode: DayMode;
 }) {
   const { view, data } = useTripData();
   const edits = useTripEdits();
-  const { slug } = useParams();
+  const slug = useTripSlug();
   const navigate = useNavigate();
   return (
     <>
@@ -31,7 +35,7 @@ export function DaysDialogs({
           days={view.days}
           tripStart={view.dateRange.startDate}
           tripEnd={view.dateRange.endDate}
-          onSelectDay={(selectedDate) => navigate(`/${slug}/days/${selectedDate}`)}
+          onSelectDay={(selectedDate) => navigate(dayModePath(slug, mode, selectedDate))}
         />
       )}
       {data && (

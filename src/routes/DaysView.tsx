@@ -20,6 +20,7 @@ import { SidebarSlot } from '../components/daysview/SidebarSlot';
 import { useDayListNavigation } from '../components/daysview/useDayListNavigation';
 import { useDayMapDialog } from '../components/daysview/useDayMapDialog';
 import { useDaysDialogs } from '../components/daysview/useDaysDialogs';
+import type { DayMode } from '../model/dayMode';
 import { dayHasVisibleContent } from '../model/filters';
 import { describeScenarioGroupProblems } from '../model/scenarioGroups';
 import type { Day } from '../model/types';
@@ -29,16 +30,19 @@ import { ExpandedRowsContext } from '../state/useExpandedRow';
 import { useLiveDays } from '../state/useLiveDays';
 import { useTripData } from '../state/useTripData';
 import { useFilterSelection } from '../state/useTripSelections';
+import { useTripSlug } from '../state/useTripSlug';
 
 // The trip's day list: an app bar, one block per day (with drag-and-drop
 // reordering), and on wide screens a day navigator and a map-or-assistant pane
 // beside it, plus the dialogs the rows open. Each of those lives in
 // its own component or hook under components/daysview; this only wires them to
-// the live days.
-export function DaysView() {
+// the live days. Trip mode shows one day at a time at every width, with no
+// navigator or map pane beside it.
+export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   const { view, data } = useTripData();
   const { activeFilterTokens } = useFilterSelection();
-  const { slug, date } = useParams();
+  const slug = useTripSlug();
+  const { date } = useParams();
   const dialogs = useDaysDialogs();
   // Which cards are open, shared by the day list and the map's pins.
   const [expandedRows] = useState(createExpandedRows);
@@ -46,13 +50,12 @@ export function DaysView() {
   // route tones, meal choices) — not the statically built view.days.
   const { days: liveDays, byDate: daysByDate } = useLiveDays();
   const mapDialog = useDayMapDialog();
-  const assistant = useAssistant();
   // The day the "Add to this day" wizard is open for.
   const [addWizardDay, setAddWizardDay] = useState<Day | null>(null);
   // Groups of alternatives without exactly one Ideal — surfaced on the
   // Manage-scenarios button and inside its dialog.
   const groupProblems = useMemo(() => (data ? describeScenarioGroupProblems(data) : []), [data]);
-  const jumpToDay = useDayListNavigation(view, slug, date);
+  const jumpToDay = useDayListNavigation(view, slug, date, mode);
 
   const visibleDays = useMemo(
     () =>
@@ -68,26 +71,29 @@ export function DaysView() {
         : liveDays,
     [liveDays, activeFilterTokens, view],
   );
-  // On wide screens the list shows one day: the URL's, or the first the filters
-  // leave. Narrower screens keep the scrolling list of every day.
+  // On wide screens, and always in Trip mode, the list shows one day: the URL's, or
+  // the first the filters leave. Plan on narrower screens keeps the scrolling list.
   const wide = useMediaQuery((theme) => theme.breakpoints.up('lg'));
+  const trip = mode === 'trip';
+  const single = wide || trip;
+  const assistant = useAssistant(!trip);
   const selectedDate = selectedDayDate(
     visibleDays.map((day) => day.date),
     date,
   );
   const listedDays = useMemo(
-    () => (wide ? visibleDays.filter((day) => day.date === selectedDate) : visibleDays),
-    [wide, visibleDays, selectedDate],
+    () => (single ? visibleDays.filter((day) => day.date === selectedDate) : visibleDays),
+    [single, visibleDays, selectedDate],
   );
   // The single-day panel opens with the day's poster.
   const tripStart = view?.dateRange?.startDate ?? null;
-  const poster = useMemo(() => (wide ? { tripStart } : undefined), [wide, tripStart]);
+  const poster = useMemo(() => (single ? { tripStart } : undefined), [single, tripStart]);
   // Drives DayMapSidebar — see that hook's own comment for why this is a
   // single scroll-tracked map rather than one per day. useActiveDayDate keys
   // its own effect on the joined date string, not array identity, so this
   // doesn't need its own memo.
   const scrolledDate = useActiveDayDate(listedDays.map((day) => day.date));
-  const activeDate = wide ? selectedDate : scrolledDate;
+  const activeDate = single ? selectedDate : scrolledDate;
   const activeDay = activeDate ? (daysByDate.get(activeDate) ?? null) : null;
 
   if (!view) return null;
@@ -99,19 +105,23 @@ export function DaysView() {
       <ExpandedRowsContext.Provider value={expandedRows}>
         <MoveToDayProvider>
           <Box>
-            <Box sx={{ display: 'flex' }}>
-              <DayNavigator
-                days={visibleDays}
-                activeDate={activeDate}
-                bookings={data?.bookings ?? []}
-                tripStart={tripStart}
-                onSelectDay={jumpToDay}
-              />
-              <SidebarSlot
-                activeDay={activeDay}
-                view={assistant.sidebarView}
-                onViewChange={assistant.setSidebarView}
-              />
+            <Box sx={{ display: 'flex', justifyContent: trip ? 'center' : undefined }}>
+              {!trip && (
+                <>
+                  <DayNavigator
+                    days={visibleDays}
+                    activeDate={activeDate}
+                    bookings={data?.bookings ?? []}
+                    tripStart={tripStart}
+                    onSelectDay={jumpToDay}
+                  />
+                  <SidebarSlot
+                    activeDay={activeDay}
+                    view={assistant.sidebarView}
+                    onViewChange={assistant.setSidebarView}
+                  />
+                </>
+              )}
               {/* On wide screens the cards are compact, so the list keeps a set width
                 and the map takes the rest. */}
               <Box
@@ -125,6 +135,8 @@ export function DaysView() {
                 }}
               >
                 <DaysAppBar
+                  mode={mode}
+                  activeDate={activeDate}
                   canJumpToDay={Boolean(view.dateRange)}
                   legSummaries={view.legSummaries}
                   scenarioProblemCount={groupProblems.length}
@@ -142,7 +154,7 @@ export function DaysView() {
               </Box>
             </Box>
             <DayMapPanel {...mapDialog.panelProps} />
-            <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} />
+            <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} mode={mode} />
             <AddToDayDialog day={addWizardDay} onClose={() => setAddWizardDay(null)} />
             <SelectionBar />
             <AssistantSheet

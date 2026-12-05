@@ -17,8 +17,11 @@ export const router = createHashRouter([
     element: <TripLayout />,
     children: [
       { index: true, element: <Overview /> },
-      { path: 'days', element: <DaysView /> },
-      { path: 'days/:date', element: <DaysView /> },
+      // Keyed by mode so switching Plan and Trip mounts a fresh view that scrolls to its day.
+      { path: 'days', element: <DaysView key="plan" /> },
+      { path: 'days/:date', element: <DaysView key="plan" /> },
+      { path: 'trip', element: <DaysView key="trip" mode="trip" /> },
+      { path: 'trip/:date', element: <DaysView key="trip" mode="trip" /> },
       { path: 'budget', element: <BudgetView /> },
     ],
   },

@@ -9,19 +9,24 @@ import Tooltip from '@mui/material/Tooltip';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
 
-import { MARK_SRC, WORDMARK_SRC } from '../../config/brand';
+import { MARK_SRC } from '../../config/brand';
+import type { DayMode } from '../../model/dayMode';
 import type { LegSummary } from '../../model/types';
 import { DAYS_APP_BAR_HEIGHT } from '../day/dayLayout';
 import { FilterMenu } from '../day/FilterMenu';
+import { DayModeSwitch } from './DayModeSwitch';
 import { useLogoFadeOnScroll } from './useLogoFadeOnScroll';
 
 const problemLabel = (count: number) =>
   count ? `${count} scenario group${count === 1 ? '' : 's'} need attention` : '';
 
-// The day list's sticky bar: jump-to-day and filters on the left, the trip logo
-// (faded in once the hero scrolls away) in the middle, and the routes /
-// scenarios / Ask AI buttons on the right.
+// The day list's sticky bar: jump-to-day and filters on the left, the Plan | Trip
+// switch in the middle (on a phone, where the bottom bar switches, the trip mark,
+// faded in once the hero scrolls away), and the routes / scenarios / Ask AI buttons
+// on the right.
 export function DaysAppBar({
+  mode,
+  activeDate,
   canJumpToDay,
   legSummaries,
   scenarioProblemCount,
@@ -30,6 +35,9 @@ export function DaysAppBar({
   onManageScenarios,
   onAskAI,
 }: {
+  mode: DayMode;
+  // The day on screen, which the Plan | Trip switch keeps.
+  activeDate: string | null;
   canJumpToDay: boolean;
   legSummaries: LegSummary[];
   // Groups of alternatives without exactly one Ideal — surfaced on the
@@ -44,11 +52,7 @@ export function DaysAppBar({
   // has scrolled in underneath it — the M3 app-bar spec's own elevation rule.
   const elevated = useScrollTrigger({ disableHysteresis: true, threshold: 1 });
   const { sentinelRef, logoRef } = useLogoFadeOnScroll();
-  // Below `sm` the centered wordmark would collide with the right-hand icon
-  // group, so the compact mark stands in for it.
-  const barLogo = useMediaQuery((theme) => theme.breakpoints.down('sm'))
-    ? { src: MARK_SRC, height: 28 }
-    : { src: WORDMARK_SRC, height: 36 };
+  const phone = useMediaQuery((theme) => theme.breakpoints.down('sm'), { noSsr: true });
 
   return (
     <>
@@ -77,21 +81,26 @@ export function DaysAppBar({
           <FilterMenu legSummaries={legSummaries} />
         </Box>
         <Box
-          component="img"
-          ref={logoRef}
-          src={barLogo.src}
-          alt="Trippin'"
-          sx={{
-            position: 'absolute',
-            left: '50%',
-            top: '50%',
-            height: barLogo.height,
-            transform: 'translate(-50%, -50%)',
-            opacity: 0,
-            transition: 'opacity 100ms',
-            pointerEvents: 'none',
-          }}
-        />
+          sx={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}
+        >
+          {phone ? (
+            <Box
+              component="img"
+              ref={logoRef}
+              src={MARK_SRC}
+              alt="Trippin'"
+              sx={{
+                display: 'block',
+                height: 28,
+                opacity: 0,
+                transition: 'opacity 100ms',
+                pointerEvents: 'none',
+              }}
+            />
+          ) : (
+            <DayModeSwitch mode={mode} activeDate={activeDate} />
+          )}
+        </Box>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <IconButton aria-label="Manage routes" onClick={onManageRoutes}>
             <RouteIcon />
