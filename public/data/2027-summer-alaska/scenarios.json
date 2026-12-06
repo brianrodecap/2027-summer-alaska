@@ -60,8 +60,8 @@
     "legId": "leg_parks",
     "tone": "ideal",
     "label": "Relaxed drive-back day",
-    "icon": "flight_takeoff",
-    "followsScenarioId": "scenario_jun30_ideal",
+    "icon": "directions_car",
+    "requiresScenarioId": ["scenario_jun30_ideal"],
     "images": [
       {
         "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Dalton_Highway_close_to_Finger_mountain.JPG",
@@ -73,10 +73,10 @@
   {
     "_id": "scenario_jul1_alt",
     "legId": "leg_parks",
-    "tone": "alternate",
+    "tone": "ideal",
     "label": "Last-chance backup day",
     "icon": "cloud",
-    "followsScenarioId": "scenario_jun30_ideal",
+    "requiresScenarioId": ["scenario_jun30_alt"],
     "images": [
       {
         "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/GatesofArctic.jpg",

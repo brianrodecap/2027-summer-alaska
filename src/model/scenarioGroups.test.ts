@@ -160,9 +160,6 @@ describe('resolveActiveScenarios', () => {
       scenario('d2_alt', 'alternate', { requiresScenarioId: ['d1_ideal'] }),
       // Gated on either of two.
       scenario('d3_ideal', 'ideal', { requiresScenarioId: ['d2_alt', 'd1_alt'] }),
-      // Ungated follower: defaults to the followed scenario's tone.
-      scenario('f_ideal', 'ideal', { followsScenarioId: 'd1_ideal' }),
-      scenario('f_alt', 'alternate', { followsScenarioId: 'd1_ideal' }),
     ];
     const activities = [
       activity('1', 'd1_ideal', '2027-06-01T09:00'),
@@ -170,8 +167,6 @@ describe('resolveActiveScenarios', () => {
       activity('3', 'd2_ideal', '2027-06-02T09:00'),
       activity('4', 'd2_alt', '2027-06-02T09:00'),
       activity('5', 'd3_ideal', '2027-06-03T09:00'),
-      activity('6', 'f_ideal', '2027-06-04T09:00'),
-      activity('7', 'f_alt', '2027-06-04T09:00'),
     ];
     return data(scenarios, activities);
   };
@@ -181,7 +176,6 @@ describe('resolveActiveScenarios', () => {
     expect([...resolveActiveScenarios(d, new Map()).activeIds].sort()).toEqual([
       'd1_ideal',
       'd2_ideal',
-      'f_ideal',
     ]);
     const key = 'd1_alt+d1_ideal';
     const resolved = resolveActiveScenarios(d, new Map([[key, 'd1_alt']]));
@@ -211,55 +205,6 @@ describe('resolveActiveScenarios', () => {
     expect(
       resolveActiveScenarios(d, new Map()).groups.find((g) => g.key === 'd3_ideal')?.eligible,
     ).toBe(false);
-  });
-
-  it("an ungated follower defaults to the followed scenario's tone, but a pick still wins", () => {
-    const d = chain();
-    // Followed scenario is d1_ideal (active by default) -> ideal.
-    expect(resolveActiveScenarios(d, new Map()).activeIds.has('f_ideal')).toBe(true);
-    const picked = resolveActiveScenarios(d, new Map([['f_alt+f_ideal', 'f_alt']]));
-    expect(picked.activeIds.has('f_alt')).toBe(true);
-    expect(picked.groups.find((g) => g.key === 'f_alt+f_ideal')?.defaultId).toBe('f_ideal');
-  });
-
-  it('follows an ALTERNATE followed scenario to the same tone', () => {
-    const scenarios = [
-      scenario('x_ideal', 'ideal'),
-      scenario('x_alt', 'alternate'),
-      scenario('y_ideal', 'ideal', { followsScenarioId: 'x_alt' }),
-      scenario('y_alt', 'alternate', { followsScenarioId: 'x_alt' }),
-    ];
-    const activities = [
-      activity('1', 'x_ideal', '2027-06-01T09:00'),
-      activity('2', 'x_alt', '2027-06-01T09:00'),
-      activity('3', 'y_ideal', '2027-06-02T09:00'),
-      activity('4', 'y_alt', '2027-06-02T09:00'),
-    ];
-    const resolved = resolveActiveScenarios(
-      data(scenarios, activities),
-      new Map([['x_alt+x_ideal', 'x_alt']]),
-    );
-    expect(resolved.activeIds.has('y_alt')).toBe(true);
-  });
-
-  it("follows the tone active in the followed scenario's GROUP, not only that one scenario", () => {
-    const scenarios = [
-      scenario('x_ideal', 'ideal'),
-      scenario('x_alt', 'alternate'),
-      // Names x_ideal, but tracks whichever of x's branches is active.
-      scenario('y_ideal', 'ideal', { followsScenarioId: 'x_ideal' }),
-      scenario('y_alt', 'alternate', { followsScenarioId: 'x_ideal' }),
-    ];
-    const activities = [
-      activity('1', 'x_ideal', '2027-06-01T09:00'),
-      activity('2', 'x_alt', '2027-06-01T09:00'),
-      activity('3', 'y_ideal', '2027-06-02T09:00'),
-      activity('4', 'y_alt', '2027-06-02T09:00'),
-    ];
-    const d = data(scenarios, activities);
-    expect(resolveActiveScenarios(d, new Map()).activeIds.has('y_ideal')).toBe(true);
-    const alt = resolveActiveScenarios(d, new Map([['x_alt+x_ideal', 'x_alt']]));
-    expect(alt.activeIds.has('y_alt')).toBe(true);
   });
 
   it("considers a nested group only while its parent is active, and ignores a pick that isn't a member", () => {

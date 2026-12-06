@@ -5,7 +5,6 @@ import ListSubheader from '@mui/material/ListSubheader';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 
 import type { ScenarioDateInfo } from '../../model/tripModel';
 import { formatDateLabel, groupScenariosByDate } from '../../model/tripModel';
@@ -17,7 +16,7 @@ const TONE_OPTIONS: { value: Scenario['tone']; label: string }[] = [
   { value: 'alternate', label: 'Alternate' },
 ];
 
-// The "Follows"/"Requires one of"/"Parent scenario" pickers below all offer
+// The "Requires one of"/"Parent scenario" pickers below both offer
 // the same flat, date-grouped scenario list — differing only in the value
 // each MenuItem's own body renders (a plain label/tone pair vs. one with a
 // leading checkbox for the multi-select "Requires" case).
@@ -47,8 +46,8 @@ export function ScenarioEditForm({
   form: Scenario;
   onChange: (scenario: Scenario) => void;
   legs: Leg[];
-  // Every other scenario in the trip, for the followsScenarioId,
-  // requiresScenarioId, and parentScenarioId pickers below — never includes
+  // Every other scenario in the trip, for the requiresScenarioId and
+  // parentScenarioId pickers below — never includes
   // this scenario itself, so it can't require or parent itself.
   otherScenarios: Scenario[];
   dateInfoById: Map<string, ScenarioDateInfo>;
@@ -134,28 +133,6 @@ export function ScenarioEditForm({
         </TextField>
       </Stack>
 
-      <Typography variant="caption" color="text.secondary">
-        Branching — "Follows" only needs setting explicitly when "Requires one of" below is empty; a
-        gated scenario already follows whichever day its own requirement lives on.
-      </Typography>
-      <TextField
-        select
-        label="Follows (optional)"
-        size="small"
-        value={form.followsScenarioId ?? ''}
-        onChange={(e) => onChange({ ...form, followsScenarioId: e.target.value || undefined })}
-        slotProps={{
-          select: {
-            renderValue: (value): string =>
-              otherScenarios.find((s) => s._id === value)?.label ?? 'None',
-          },
-        }}
-      >
-        <MenuItem value="">None</MenuItem>
-        {groupedScenarioMenuItems(groupedOtherScenarios, (s) => (
-          <ListItemText primary={s.label} secondary={s.tone} />
-        ))}
-      </TextField>
       <TextField
         select
         label="Requires one of (optional)"

@@ -6,9 +6,8 @@
 //
 // A GROUP is a set of mutually exclusive alternatives. Nothing in the data
 // names one directly, so it is derived: top-level scenarios that resolve to
-// the same anchor date (resolveScenarioDates) AND share the same gate — the
-// same requiresScenarioId set, or the same followsScenarioId, or neither —
-// form one group; scenarios with a parentScenarioId form a nested group
+// the same anchor date (resolveScenarioDates) AND share the same
+// requiresScenarioId set (or none) form one group; scenarios with a parentScenarioId form a nested group
 // under that parent. Every group must carry exactly one `tone: 'ideal'`
 // member, the default (validateScenarioGroups; the edit UI keeps it true via
 // resolveScenarioToneChange/scenarioDeletionBlocker).
@@ -43,7 +42,6 @@ export interface ScenarioGroupDef {
   memberIds: string[];
   parentId: string | null;
   requires: string[]; // shared gate: eligible once any of these is active
-  followsId: string | null; // ungated only: default to the followed scenario's tone
   anchorDate: string | null;
 }
 
@@ -51,7 +49,6 @@ function gateKeyOf(scenario: Scenario): string {
   if (scenario.parentScenarioId) return `parent:${scenario.parentScenarioId}`;
   const requires = scenario.requiresScenarioId ?? [];
   if (requires.length) return `req:${[...requires].sort().join(',')}`;
-  if (scenario.followsScenarioId) return `follows:${scenario.followsScenarioId}`;
   return 'free';
 }
 
@@ -83,7 +80,6 @@ export function deriveScenarioGroups(
       memberIds: sorted.map((m) => m._id),
       parentId: first.parentScenarioId ?? null,
       requires: [...(first.requiresScenarioId ?? [])],
-      followsId: first.requiresScenarioId?.length ? null : (first.followsScenarioId ?? null),
       anchorDate: first.parentScenarioId ? null : (dateInfoById.get(first._id)?.date ?? null),
     };
   });
@@ -200,20 +196,6 @@ export interface ResolvedScenarios {
   defs: ScenarioGroupDef[];
 }
 
-// The member a group falls back to with no pick: the same tone as whichever
-// branch is active in the FOLLOWED scenario's group (ungated groups only —
-// `followsScenarioId` names a scenario only to say which day/group to track,
-// not that one branch), otherwise the ideal. A group that broke its invariant
-// (no/several ideals) still resolves deterministically — first by
-// compareMembers — rather than by array order.
-function defaultMember(members: Scenario[], followedTone: Scenario['tone'] | undefined): Scenario {
-  if (followedTone) {
-    const sameTone = members.filter((m) => m.tone === followedTone);
-    if (sameTone.length === 1) return sameTone[0];
-  }
-  return members.find((m) => m.tone === 'ideal') ?? members[0];
-}
-
 // A pick is keyed by its group's member set (deriveScenarioGroups' `key`), so
 // adding, removing or regrouping a member changes the key and would silently
 // drop the reader's choice. Falling back to any pick that names a current
@@ -240,7 +222,7 @@ export function resolveActiveScenarios(
   const visiting = new Set<string>();
 
   // A group is resolved only after every group it depends on (the parent's,
-  // and any required or followed scenario's) — a gate that never resolves
+  // and any required scenario's) — a gate that never resolves
   // (a cycle, or a reference to nothing) leaves it ineligible.
   function resolve(def: ScenarioGroupDef): ScenarioGroupState {
     const cached = states.get(def.key);
@@ -256,9 +238,7 @@ export function resolveActiveScenarios(
     if (visiting.has(def.key)) return blocked;
     visiting.add(def.key);
 
-    const dependencies = [def.parentId, ...def.requires, def.followsId].filter(
-      (id): id is string => id !== null,
-    );
+    const dependencies = [def.parentId, ...def.requires].filter((id): id is string => id !== null);
     for (const id of dependencies) {
       const dependency = groupOf.get(id);
       if (dependency) resolve(dependency);
@@ -270,10 +250,9 @@ export function resolveActiveScenarios(
     let state = blocked;
     if (eligible) {
       const members = def.memberIds.map((id) => byId.get(id) as Scenario);
-      const followedGroup = def.followsId ? groupOf.get(def.followsId) : undefined;
-      const followedActiveId = followedGroup ? states.get(followedGroup.key)?.activeId : null;
-      const followedTone = followedActiveId ? byId.get(followedActiveId)?.tone : undefined;
-      const fallback = defaultMember(members, followedTone);
+      // With no pick, the group's ideal. A group that broke its invariant (no or
+      // several ideals) still resolves deterministically, by compareMembers order.
+      const fallback = members.find((m) => m.tone === 'ideal') ?? members[0];
       const picked = pickedIdFor(def, picks);
       const chosen = members.find((m) => m._id === picked) ?? fallback;
       activeIds.add(chosen._id);

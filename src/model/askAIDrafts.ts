@@ -5,7 +5,7 @@
 //    (restaurant) as a MealOption; the day list shows them as tabs. A decided meal has
 //    a `place` and no options instead.
 //  - Scenarios: whole branches of a day ("Flight goes" / "Grounded"). Scenarios on the
-//    same anchor date with the same gating (requires / follows / parent) form a group
+//    same anchor date with the same gating (requires / parent) form a group
 //    with exactly one ideal member; entries join a branch through their scenarioId.
 //
 // Also notes (warnings/info/footnotes attached to an entry or a date) and routes (the
@@ -244,7 +244,6 @@ export function applyAlternative(
     // Same gating as the sibling, so it lands in the sibling's group.
     alternate.legId = sibling.legId;
     alternate.requiresScenarioId = sibling.requiresScenarioId;
-    alternate.followsScenarioId = sibling.followsScenarioId;
     alternate.parentScenarioId = sibling.parentScenarioId;
   } else {
     const wrong = idealEntityError(proposal, data);

@@ -162,3 +162,7 @@ A date title is keyed by the date itself, so nothing in the app can leave one be
 ### Activity priority removed (Nov 2026)
 
 `Activity.priority` is gone. It named a day after its headline activity, set the header's high/low weather place, and drove the Highlights filter; written day titles replace the first, the day's own place serves the second (an activity shows its own weather where its place has `showWeather` on), and the filter was dropped. Migration: `public/data/*/activities.json` no longer carry the field (16 activities were `high`, the rest `null`); no load-time support for it.
+
+### Scenario follows removed (Dec 2026)
+
+`Scenario.followsScenarioId` is gone. It only set which of a day's plans was picked by default, so both stayed on offer and a saved pick could show a plan the earlier day's outcome rules out. `requiresScenarioId` does the job: a plan shows only while a scenario it requires is active. Migration: Jul 1's two plans in `public/data/2027-summer-alaska/scenarios.json` now require Jun 30's outcome ("Relaxed drive-back day" → `scenario_jun30_ideal`, "Last-chance backup day" → `scenario_jun30_alt`); the backup day, now alone in its group, is `ideal`, and the drive-back day's icon is `directions_car`. No load-time support for the old field.

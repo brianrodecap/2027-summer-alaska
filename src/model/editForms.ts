@@ -1279,7 +1279,7 @@ export function applyRouteSave(data: TripData, route: Route): TripData {
 //
 // Scenario, like Route, isn't a day-list line item scoped to one entity id —
 // it's reference data an Activity/Transit points at via scenarioId, and
-// several scenarios can share a followsScenarioId/requiresScenarioId chain
+// several scenarios can share a requiresScenarioId chain
 // that spans days. So this mirrors routeFormFrom/applyRouteForm's shape (the
 // form state is a working clone of the Scenario itself) rather than the
 // per-field FormState shape Activity/Stay/Transit use.
@@ -1324,10 +1324,6 @@ export function applyScenarioForm(
   scenario.label = label;
   scenario.icon = form.icon || 'help_outline';
   scenario.title = form.title?.trim() || undefined;
-  scenario.followsScenarioId =
-    form.followsScenarioId && validIds.has(form.followsScenarioId)
-      ? form.followsScenarioId
-      : undefined;
   const requires = (form.requiresScenarioId ?? []).filter((id) => validIds.has(id));
   scenario.requiresScenarioId = requires.length ? requires : undefined;
   scenario.parentScenarioId =
@@ -1355,12 +1351,9 @@ export function applyScenarioDeletion<
       .map((s) => {
         const requires = (s.requiresScenarioId ?? []).filter((id) => id !== scenarioId);
         const parentScenarioId = s.parentScenarioId === scenarioId ? undefined : s.parentScenarioId;
-        const followsScenarioId =
-          s.followsScenarioId === scenarioId ? undefined : s.followsScenarioId;
         if (
           requires.length === (s.requiresScenarioId ?? []).length &&
-          parentScenarioId === s.parentScenarioId &&
-          followsScenarioId === s.followsScenarioId
+          parentScenarioId === s.parentScenarioId
         ) {
           return s;
         }
@@ -1368,7 +1361,6 @@ export function applyScenarioDeletion<
           ...s,
           requiresScenarioId: requires.length ? requires : undefined,
           parentScenarioId,
-          followsScenarioId,
         };
       }),
     stays: data.stays.map((s) => (s.scenarioId === scenarioId ? { ...s, scenarioId: null } : s)),
