@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import { alpha, useTheme } from '@mui/material/styles';
-import { AdvancedMarker, useMap } from '@vis.gl/react-google-maps';
+import { AdvancedMarker, CollisionBehavior, useMap } from '@vis.gl/react-google-maps';
 import { type ReactNode, type Ref, useEffect, useState } from 'react';
 
 import type { Coordinates } from '../../model/placeCoordinates';
@@ -61,6 +61,8 @@ export function RingMarker({
     <AdvancedMarker
       ref={markerRef}
       position={position}
+      // Google's own place names give way to a pin rather than sit under it.
+      collisionBehavior={CollisionBehavior.REQUIRED_AND_HIDES_OPTIONAL}
       zIndex={named ? 8 : active ? 6 : filled ? 5 : 4}
       onClick={onClick ?? (() => setTapped((t) => !t))}
     >

@@ -208,18 +208,20 @@ describe('doublingBack', () => {
     expect(doublingBack([at(-150), null, at(-148)])).toEqual([false, false]);
   });
   it(`lets a leg run back up to ${DOUBLE_BACK_MILES} mile, as a road bending along a shore does`, () => {
-    // At 61°N a degree of longitude is about 33.5 miles.
-    const back = (miles: number) => -149 - miles / 33.5;
-    expect(doublingBack([at(-150), at(-149), at(back(0.5)), at(-148)])).toEqual([
-      false,
-      false,
-      false,
-    ]);
-    expect(doublingBack([at(-150), at(-149), at(back(1.5)), at(-148)])).toEqual([
-      false,
-      true,
-      false,
-    ]);
+    const milesPerDegree = straightMiles(at(-149), at(-148));
+    const middleLegRunningBack = (miles: number) =>
+      doublingBack([at(-150), at(-149), at(-149 - miles / milesPerDegree), at(-148)])[1];
+    expect(middleLegRunningBack(DOUBLE_BACK_MILES / 2)).toBe(false);
+    expect(middleLegRunningBack(DOUBLE_BACK_MILES * 1.5)).toBe(true);
+  });
+  it('leaves a southbound drive alone when a leg bends a little north, and flags a real backtrack', () => {
+    const start = { lat: 61, lng: -149.5 };
+    const end = { lat: 60, lng: -149.5 };
+    const stop = { lat: 60.8, lng: -149.5 };
+    // About 0.1 mile north and 1.7 miles east: a highway following a shore.
+    expect(doublingBack([start, stop, { lat: 60.8015, lng: -149.45 }, end])[1]).toBe(false);
+    // About 2.8 miles back north: a stop visited out of order.
+    expect(doublingBack([start, stop, { lat: 60.84, lng: -149.5 }, end])[1]).toBe(true);
   });
 });
 

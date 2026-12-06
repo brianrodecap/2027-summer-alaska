@@ -2,7 +2,7 @@ import { useTheme } from '@mui/material/styles';
 import { Map as GoogleMap, Polyline, useMap } from '@vis.gl/react-google-maps';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
-import { GOOGLE_MAPS_MAP_ID } from '../../config/places';
+import { GOOGLE_MAPS_MAP_ID, GOOGLE_MAPS_RENDERING } from '../../config/places';
 import { useFrameKey } from '../../hooks/useFrameKey';
 import { useKeptEntries } from '../../hooks/useKeptEntries';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
@@ -113,6 +113,7 @@ export function RoutePlannerMap({
       defaultCenter={{ lat: 62, lng: -149 }}
       defaultZoom={DEFAULT_ZOOM}
       disableDefaultUI
+      renderingType={GOOGLE_MAPS_RENDERING}
       gestureHandling="greedy"
       onClick={(e) => {
         const { placeId, latLng } = e.detail;

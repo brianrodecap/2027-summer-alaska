@@ -11,7 +11,7 @@ import {
 } from '@vis.gl/react-google-maps';
 import { useMemo, useState } from 'react';
 
-import { GOOGLE_MAPS_MAP_ID } from '../../config/places';
+import { GOOGLE_MAPS_MAP_ID, GOOGLE_MAPS_RENDERING } from '../../config/places';
 import { useFrameKey } from '../../hooks/useFrameKey';
 import { usePlaceCoordinates } from '../../hooks/usePlaceCoordinates';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
@@ -450,6 +450,7 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
         defaultCenter={points[0] ?? { lat: 61.2181, lng: -149.9003 }}
         defaultZoom={9}
         disableDefaultUI
+        renderingType={GOOGLE_MAPS_RENDERING}
         gestureHandling="greedy"
       >
         <FitBoundsToPoints

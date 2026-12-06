@@ -153,20 +153,18 @@ export function doublingBack(points: (Coordinates | null)[]): boolean[] {
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last) return none;
+  const world = points.map((point) => point && toWorld(point));
   const a = toWorld(first);
   const b = toWorld(last);
   const axis = { x: b.x - a.x, y: b.y - a.y };
-  const axisSquared = axis.x ** 2 + axis.y ** 2;
-  if (axisSquared === 0) return none;
-  // Miles per world unit along the drive, to turn a projection into miles.
-  const milesPerUnit = straightMiles(first, last) / Math.sqrt(axisSquared);
+  const direction = unit(axis);
+  if (!direction) return none;
+  const milesPerUnit = straightMiles(first, last) / Math.hypot(axis.x, axis.y);
   return none.map((_, i) => {
-    const from = points[i];
-    const to = points[i + 1];
-    if (!from || !to) return false;
-    const p = toWorld(from);
-    const q = toWorld(to);
-    const along = ((q.x - p.x) * axis.x + (q.y - p.y) * axis.y) / Math.sqrt(axisSquared);
+    const p = world[i];
+    const q = world[i + 1];
+    if (!p || !q) return false;
+    const along = (q.x - p.x) * direction.x + (q.y - p.y) * direction.y;
     return -along * milesPerUnit > DOUBLE_BACK_MILES;
   });
 }
