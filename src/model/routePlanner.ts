@@ -139,10 +139,15 @@ export function variantPoints(
   return variantPlaceIds(route, variant).map((id) => (id ? (coords.get(id) ?? null) : null));
 }
 
+// How far a leg may run back against the drive before it counts as doubling back:
+// a road following a shore or a valley bends back a little between stops in order.
+export const DOUBLE_BACK_MILES = 1;
+
 // Which legs head away from where the drive is going: leg i runs from point i
-// to point i+1, and doubles back when it moves against the direction from the
-// first point to the last. A round trip has no such direction, and a leg with
-// an unresolved end can't be judged, so neither is flagged.
+// to point i+1, and doubles back when it moves more than DOUBLE_BACK_MILES
+// against the direction from the first point to the last. A round trip has no
+// such direction, and a leg with an unresolved end can't be judged, so neither
+// is flagged.
 export function doublingBack(points: (Coordinates | null)[]): boolean[] {
   const none = points.slice(1).map(() => false);
   const first = points[0];
@@ -151,13 +156,18 @@ export function doublingBack(points: (Coordinates | null)[]): boolean[] {
   const a = toWorld(first);
   const b = toWorld(last);
   const axis = { x: b.x - a.x, y: b.y - a.y };
+  const axisSquared = axis.x ** 2 + axis.y ** 2;
+  if (axisSquared === 0) return none;
+  // Miles per world unit along the drive, to turn a projection into miles.
+  const milesPerUnit = straightMiles(first, last) / Math.sqrt(axisSquared);
   return none.map((_, i) => {
     const from = points[i];
     const to = points[i + 1];
     if (!from || !to) return false;
     const p = toWorld(from);
     const q = toWorld(to);
-    return (q.x - p.x) * axis.x + (q.y - p.y) * axis.y < 0;
+    const along = ((q.x - p.x) * axis.x + (q.y - p.y) * axis.y) / Math.sqrt(axisSquared);
+    return -along * milesPerUnit > DOUBLE_BACK_MILES;
   });
 }
 

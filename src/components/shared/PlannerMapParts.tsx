@@ -3,7 +3,7 @@ import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import { alpha, useTheme } from '@mui/material/styles';
 import { AdvancedMarker, useMap } from '@vis.gl/react-google-maps';
-import { type Ref, useEffect, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useState } from 'react';
 
 import type { Coordinates } from '../../model/placeCoordinates';
 import { materialIcon } from './materialIcon';
@@ -12,6 +12,7 @@ import { VISUALLY_HIDDEN } from './visuallyHidden';
 // The pieces the route planner's map and the day map share, so the two look alike.
 
 const AddIcon = materialIcon('add');
+const CloseIcon = materialIcon('close');
 const FitScreenIcon = materialIcon('fit_screen');
 const RemoveIcon = materialIcon('remove');
 
@@ -19,6 +20,11 @@ const RemoveIcon = materialIcon('remove');
 const PREVIEW_ZOOM = 9;
 
 const RING = 22;
+
+// The height of a callout's pointer, in pixels.
+const CALLOUT_ARROW = 8;
+// Room a callout keeps from the map's edges when it pans itself into view.
+const CALLOUT_MARGIN = 12;
 
 // A ring on a point, in a line's color: filled for an end or the stop a preview is
 // at, an open ring for a via. `glyph` is what is inside it. Its name shows beside it
@@ -110,6 +116,100 @@ export function RingMarker({
             {glyph ? `${glyph} · ${name}` : name}
           </Paper>
         )}
+      </Box>
+    </AdvancedMarker>
+  );
+}
+
+// A small card pinned to a point on the map, pointing down at it, with a close button.
+export function MapCallout({
+  position,
+  onClose,
+  children,
+}: {
+  position: Coordinates;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const map = useMap();
+  const [card, setCard] = useState<HTMLElement | null>(null);
+  // Pan just enough to bring the whole card into view, as Google's own popups do:
+  // a place clicked near the edge would otherwise open half off the map. Where the
+  // point is comes from the map's projection; the card's own box is not placed yet.
+  useEffect(() => {
+    if (!map || !card) return;
+    const fit = () => {
+      const projection = map.getProjection();
+      const bounds = map.getBounds();
+      const zoom = map.getZoom();
+      const { offsetWidth: width, offsetHeight: height } = card;
+      if (!projection || !bounds || zoom === undefined || width === 0) return false;
+      const scale = 2 ** zoom;
+      const topLeft = projection.fromLatLngToPoint({
+        lat: bounds.getNorthEast().lat(),
+        lng: bounds.getSouthWest().lng(),
+      });
+      const at = projection.fromLatLngToPoint(position);
+      if (!topLeft || !at) return false;
+      const x = (at.x - topLeft.x) * scale;
+      const y = (at.y - topLeft.y) * scale;
+      const { clientWidth, clientHeight } = map.getDiv();
+      // How far to move the view so [lo, hi] sits inside [m, size - m], the low edge first.
+      const reach = (lo: number, hi: number, size: number) => {
+        const m = CALLOUT_MARGIN;
+        return lo < m ? lo - m : hi > size - m ? Math.min(hi - (size - m), lo - m) : 0;
+      };
+      const dx = reach(x - width / 2, x + width / 2, clientWidth);
+      const dy = reach(y - height, y, clientHeight);
+      if (dx || dy) map.panBy(dx, dy);
+      return true;
+    };
+    // The card has no size until the marker has put it on the page: wait for it.
+    if (fit()) return;
+    const observer = new ResizeObserver(() => {
+      if (fit()) observer.disconnect();
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [map, card, position]);
+  return (
+    // clickable: otherwise the marker turns pointer events off for its content
+    <AdvancedMarker position={position} zIndex={10} clickable>
+      {/* a marker sits on its point by its bottom edge: the arrow's tip */}
+      <Box ref={setCard} sx={{ pb: `${CALLOUT_ARROW}px` }}>
+        <Paper
+          elevation={3}
+          sx={{
+            position: 'relative',
+            // the arrow paints over the card's background but under its content
+            isolation: 'isolate',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            py: 0.5,
+            pl: 2,
+            pr: 0.5,
+          }}
+        >
+          {/* a square turned on its corner, half under the card; it inherits the card's
+              background, dark mode's lighter overlay included */}
+          <Box
+            sx={{
+              position: 'absolute',
+              zIndex: -1,
+              left: '50%',
+              bottom: 0,
+              width: CALLOUT_ARROW * Math.SQRT2,
+              height: CALLOUT_ARROW * Math.SQRT2,
+              transform: 'translate(-50%, 50%) rotate(45deg)',
+              background: 'inherit',
+            }}
+          />
+          {children}
+          <IconButton size="small" aria-label="Dismiss" onClick={onClose}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Paper>
       </Box>
     </AdvancedMarker>
   );

@@ -4,6 +4,7 @@ import {
   arrivalMinutes,
   boundsOf,
   boundsOverlap,
+  DOUBLE_BACK_MILES,
   doublingBack,
   draftVariantId,
   exampleClock,
@@ -205,6 +206,20 @@ describe('doublingBack', () => {
   });
   it('skips a leg whose own end is unresolved', () => {
     expect(doublingBack([at(-150), null, at(-148)])).toEqual([false, false]);
+  });
+  it(`lets a leg run back up to ${DOUBLE_BACK_MILES} mile, as a road bending along a shore does`, () => {
+    // At 61°N a degree of longitude is about 33.5 miles.
+    const back = (miles: number) => -149 - miles / 33.5;
+    expect(doublingBack([at(-150), at(-149), at(back(0.5)), at(-148)])).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(doublingBack([at(-150), at(-149), at(back(1.5)), at(-148)])).toEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 });
 

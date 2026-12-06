@@ -12,6 +12,7 @@ import {
 import { useMemo, useState } from 'react';
 
 import { GOOGLE_MAPS_MAP_ID } from '../../config/places';
+import { useFrameKey } from '../../hooks/useFrameKey';
 import { usePlaceCoordinates } from '../../hooks/usePlaceCoordinates';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
 import {
@@ -21,12 +22,7 @@ import {
   numberedMapStops,
   pinLabel,
 } from '../../model/dayMap';
-import {
-  type DriveInfo,
-  type LatLngPoint,
-  lookupRoutePath,
-  lookupTravelInfo,
-} from '../../model/directions';
+import { type DriveInfo, lookupRoutePath, lookupTravelInfo } from '../../model/directions';
 import { resolveTravelMode } from '../../model/editForms';
 import { portCallRowLabel } from '../../model/entityDetails';
 import { firstImage, formatTravel, STAGE_KIND_LABEL } from '../../model/formatting';
@@ -192,10 +188,10 @@ function segmentResultKey(segment: RouteSegment): string {
 // simply absent from the returned map — DayMapSidebarContent falls back to
 // that segment's own straight fromPoint→toPoint line meanwhile, the same
 // progressive-reveal treatment usePlaceCoordinates already gives markers.
-function useRoutePaths(segments: RouteSegment[]): Map<string, LatLngPoint[]> {
+function useRoutePaths(segments: RouteSegment[]) {
   return useSegmentLookup(segments, segmentCacheKey, segmentResultKey, (s) =>
     lookupRoutePath(s.fromPlaceId, s.toPlaceId, s.mode),
-  ).value;
+  );
 }
 
 // Per-segment drive time/distance (Routes API), fetched for exactly the same
@@ -378,19 +374,21 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
     () => buildRouteSegments(routeNodes, coords, overrides ?? [], dayLegs(day.rows, day.date)),
     [routeNodes, coords, overrides, day.rows, day.date],
   );
-  const routePaths = useRoutePaths(segments);
+  const { value: routePaths, loading: roadsLoading } = useRoutePaths(segments);
   const segmentTravelInfo = useSegmentTravelInfo(segments);
   // Numbered along every row of the plan, so a number does not change as the
   // coordinates of the others arrive.
   const shownStops = numberedStops.filter(({ stop }) => coords.has(stop.place.id as string));
   const points = shownStops.map(({ stop }) => coords.get(stop.place.id as string) as Coordinates);
-  const pointsKey = shownStops
-    .map(({ stop }) => stop.place.id)
-    .sort()
-    .join(',');
   // Frame the roads as well as the pins: a road can bend far outside the box its
-  // two ends make. Refit as each road arrives.
+  // two ends make. A day's plan is framed once its roads have loaded, then left to
+  // the reader, as the route planner's map does.
   const fitPoints = [...points, ...segments.flatMap((s) => routePaths.get(s.key) ?? [])];
+  const fitKey = useFrameKey(
+    `${day.date}:${picked?._id ?? ''}`,
+    !roadsLoading && segments.every((s) => routePaths.has(s.key)),
+    fitPoints.length,
+  );
   const legInto = useMemo(() => new Map(segments.map((s) => [s.fromIndex + 1, s])), [segments]);
   const driveMinutes = useMemo(
     () => new Map([...segmentTravelInfo].map(([key, info]) => [key, info.minutes])),
@@ -458,7 +456,7 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
           // clear of the Preview day button along the bottom
           padding={FIT_PADDING}
           points={fitPoints}
-          pointsKey={`${pointsKey}:${routePaths.size}${preview.following ? ':preview' : ''}`}
+          pointsKey={fitKey}
         />
         {segments.map((segment) => (
           <Polyline

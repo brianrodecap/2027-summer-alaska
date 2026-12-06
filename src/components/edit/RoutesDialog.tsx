@@ -29,6 +29,7 @@ import { APIProvider } from '@vis.gl/react-google-maps';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { getGoogleApiKey, hasGoogleApiKey } from '../../config/apiKeys';
+import { useKeptEntries } from '../../hooks/useKeptEntries';
 import { usePlaceCoordinates } from '../../hooks/usePlaceCoordinates';
 import { usePlayback } from '../../hooks/usePlayback';
 import { resolveRouteProposal } from '../../model/askAIDrafts';
@@ -84,6 +85,7 @@ import {
 import type { Place, Route, RouteEndpoint, RoutePlaceEntry, RouteVariant } from '../../model/types';
 import { useTripData } from '../../state/useTripData';
 import { materialIcon } from '../shared/materialIcon';
+import { MapCallout } from '../shared/PlannerMapParts';
 import { PreviewBar } from '../shared/PreviewBar';
 import { PREVIEW_NEEDS_PLACES } from '../shared/previewText';
 import { WarningBadge } from '../shared/WarningBadge';
@@ -100,7 +102,6 @@ import { VariantEditor } from './VariantEditor';
 const AddIcon = materialIcon('add');
 const AutoAwesomeIcon = materialIcon('auto_awesome');
 const AutoFixHighIcon = materialIcon('auto_fix_high');
-const CloseIcon = materialIcon('close');
 const DeleteIcon = materialIcon('delete');
 const EditIcon = materialIcon('edit');
 const FilterListIcon = materialIcon('filter_list');
@@ -267,7 +268,8 @@ function RoutesPlanner({
     () => [...new Set([...shown, ...(aiDraft ? [aiDraft.route] : [])].flatMap(routePlaceIds))],
     [shown, aiDraft],
   );
-  const coords = usePlaceCoordinates(placeIds);
+  // Coordinates already known stay known while a changed set of places loads.
+  const coords = useKeptEntries(usePlaceCoordinates(placeIds));
   const selected = shown.find((r) => r._id === selectedId) ?? null;
   const activeVariant = selected ? Math.max(0, Math.min(variant, selected.variants.length - 1)) : 0;
   const select = (id: string, index = 0) => {
@@ -896,7 +898,29 @@ function RoutesPlanner({
                 hidden={hidden}
                 backdrop={backdrop}
                 activeStop={pending ? null : previewStop}
-              />
+              >
+                {pickedHere && current && (
+                  <MapCallout position={pickedHere.at} onClose={() => setPicked(null)}>
+                    <Typography variant="body2" noWrap sx={{ maxWidth: 220, mr: 1 }}>
+                      {pickedHere.place.label}
+                    </Typography>
+                    <Button
+                      size="small"
+                      disabled={pending !== null}
+                      onClick={() => addPicked('waypoint')}
+                    >
+                      Add waypoint
+                    </Button>
+                    <Button
+                      size="small"
+                      disabled={pending !== null || current.tone === DEFAULT_ROUTE_TONE}
+                      onClick={() => addPicked('via')}
+                    >
+                      Add via
+                    </Button>
+                  </MapCallout>
+                )}
+              </RoutePlannerMap>
             </APIProvider>
           ) : (
             <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
@@ -966,41 +990,6 @@ function RoutesPlanner({
                 }}
               />
             </Box>
-          )}
-          {pickedHere && current && (
-            <Paper
-              elevation={3}
-              sx={{
-                position: 'absolute',
-                top: 12,
-                left: '50%',
-                transform: 'translateX(-50%)',
-                zIndex: 2,
-                p: 1,
-                display: 'flex',
-                gap: 1,
-                alignItems: 'center',
-              }}
-            >
-              <Typography variant="body2">{pickedHere.place.label}</Typography>
-              <Button
-                size="small"
-                disabled={pending !== null}
-                onClick={() => addPicked('waypoint')}
-              >
-                Add waypoint
-              </Button>
-              <Button
-                size="small"
-                disabled={pending !== null || current.tone === DEFAULT_ROUTE_TONE}
-                onClick={() => addPicked('via')}
-              >
-                Add via
-              </Button>
-              <IconButton size="small" aria-label="Dismiss" onClick={() => setPicked(null)}>
-                <CloseIcon fontSize="small" />
-              </IconButton>
-            </Paper>
           )}
         </Box>
 

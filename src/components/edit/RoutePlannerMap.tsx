@@ -1,8 +1,10 @@
 import { useTheme } from '@mui/material/styles';
 import { Map as GoogleMap, Polyline, useMap } from '@vis.gl/react-google-maps';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { GOOGLE_MAPS_MAP_ID } from '../../config/places';
+import { useFrameKey } from '../../hooks/useFrameKey';
+import { useKeptEntries } from '../../hooks/useKeptEntries';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
 import { type LatLngPoint, lookupRoutePath } from '../../model/directions';
 import type { Coordinates } from '../../model/placeCoordinates';
@@ -98,7 +100,10 @@ interface PlannerMapProps {
 // Every route as a faint real road, and the selected one in full: each variant a
 // road path in its own color, nudged sideways so variants sharing a road sit side
 // by side, with its stops labeled.
-export function RoutePlannerMap(props: PlannerMapProps) {
+export function RoutePlannerMap({
+  children,
+  ...props
+}: PlannerMapProps & { children?: ReactNode }) {
   const { palette } = useTheme();
   return (
     <GoogleMap
@@ -117,6 +122,7 @@ export function RoutePlannerMap(props: PlannerMapProps) {
       }}
     >
       <Layers {...props} />
+      {children}
     </GoogleMap>
   );
 }
@@ -142,46 +148,46 @@ function Layers({
     () => selected?.variants.map((v) => variantStops(selected, v, coords)) ?? [],
     [selected, coords],
   );
-  // The other routes' direct variants, which are drawn faintly behind the selected one.
-  const others = useMemo(
+  // Every route's direct variant. Its road is looked up whatever the viewport, so a
+  // zoom or pan that changes the list never reloads the roads the map is framed on.
+  const directs = useMemo(
     () =>
-      routes
-        .filter((r) => r._id !== selectedId && backdrop.has(r._id))
-        .map((route) => {
-          const direct = route.variants.find((v) => v.tone === DEFAULT_ROUTE_TONE);
-          return {
-            id: route._id,
-            stops: direct ? variantStops(route, direct, coords) : [],
-          };
-        }),
-    [routes, coords, selectedId, backdrop],
+      routes.map((route) => {
+        const direct = route.variants.find((v) => v.tone === DEFAULT_ROUTE_TONE);
+        return { id: route._id, stops: direct ? variantStops(route, direct, coords) : [] };
+      }),
+    [routes, coords],
   );
   const legs = useMemo(() => {
     const byKey = new Map<string, [Stop, Stop]>();
-    for (const stops of [...variants, ...others.map((o) => o.stops)])
+    for (const stops of [...variants, ...directs.map((d) => d.stops)])
       stops.slice(1).forEach((to, i) => {
         if (stops[i].id !== to.id) byKey.set(legKey(stops[i], to), [stops[i], to]);
       });
     return [...byKey.entries()];
-  }, [variants, others]);
-  const paths = useSegmentLookup(
+  }, [variants, directs]);
+  const { value: lookedUp, loading: roadsLoading } = useSegmentLookup(
     legs,
     ([key]) => key,
     ([key]) => key,
     ([, [a, b]]) => lookupRoutePath(a.id, b.id, 'DRIVE'),
-  ).value;
+  );
+  // Roads already drawn stay drawn while a changed set of legs loads.
+  const paths = useKeptEntries(lookedUp);
   // A route's road, or nothing until every leg of it has loaded: a straight line
   // across the country while the roads arrive is worse than a moment of nothing.
-  const otherRoads = useMemo(
+  const directRoads = useMemo(
     () =>
-      others.map(({ id, stops }) => {
+      directs.map(({ id, stops }) => {
         const roads = roadOf(stops, paths);
         const loaded =
           stops.length > 1 && stops.slice(1).every((to, k) => paths.has(legKey(stops[k], to)));
         return { id, path: loaded ? roads : ([] as LatLngPoint[]) };
       }),
-    [others, paths],
+    [directs, paths],
   );
+  // The other routes in the list, drawn faintly behind the selected one.
+  const otherRoads = directRoads.filter(({ id }) => id !== selectedId && backdrop.has(id));
   // Each variant's road, nudged sideways; rebuilt when they or the zoom change, not
   // on every preview frame.
   const variantLines = useMemo(
@@ -198,40 +204,49 @@ function Layers({
     [variants, paths, zoom],
   );
   // The active variant's road, leg by leg, in the direction a preview runs: worked out
-  // when the roads or the direction change, not on every frame.
+  // when the roads or the direction change, not on every frame. One leg per pair of
+  // places, as the preview counts them; a leg with an end not yet placed is empty.
   const reversed = preview?.reversed ?? false;
   const previewing = !!preview;
+  const shownVariant = selected?.variants[activeVariant];
   const previewLegs = useMemo(() => {
-    const stops = variants[activeVariant];
-    if (!previewing || !stops) return [];
-    const legs = stops
-      .slice(1)
-      .map((to, k) => paths.get(legKey(stops[k], to)) ?? [stops[k].point, to.point]);
+    if (!previewing || !selected || !shownVariant) return [];
+    const stops = variantPlaceIds(selected, shownVariant).map((id) => {
+      const point = id ? coords.get(id) : undefined;
+      return id && point ? { id, point } : null;
+    });
+    const legs = stops.slice(1).map((to, k) => {
+      const from = stops[k];
+      if (!from || !to) return [];
+      return paths.get(legKey(from, to)) ?? [from.point, to.point];
+    });
     return reversed ? legs.reverse().map((leg) => [...leg].reverse()) : legs;
-  }, [previewing, reversed, variants, activeVariant, paths]);
+  }, [previewing, reversed, selected, shownVariant, coords, paths]);
+  const previewLeg = preview ? previewLegs[preview.leg] : undefined;
   const previewAt =
-    preview && previewLegs[preview.leg]
-      ? pointOnPath(previewLegs[preview.leg], preview.fraction)
-      : null;
+    preview && previewLeg?.length ? pointOnPath(previewLeg, preview.fraction) : null;
   // Frame the drawn roads as well as the places: a road can bend far outside the box
-  // its places make. The key below counts these points, so it refits as roads arrive.
+  // its places make.
   const fitPoints = useMemo(
     () =>
       selected
         ? [...routePoints(selected, coords), ...variants.flatMap((stops) => roadOf(stops, paths))]
         : [
             ...routes.flatMap((r) => routePoints(r, coords)),
-            ...otherRoads.flatMap(({ path }) => path),
+            ...directRoads.flatMap(({ path }) => path),
           ],
-    [selected, variants, paths, routes, coords, otherRoads],
+    [selected, variants, paths, routes, coords, directRoads],
   );
+  // A route (or the overview) is framed once every road it is framed on has loaded,
+  // then left to the reader. A road that failed (offline, say) keeps it refitting.
+  const roadsIn = (selected ? variants : directs.map((d) => d.stops)).every((stops) =>
+    stops.slice(1).every((to, k) => stops[k].id === to.id || paths.has(legKey(stops[k], to))),
+  );
+  const fitKey = useFrameKey(selectedId ?? 'all', !roadsLoading && roadsIn, fitPoints.length);
 
   return (
     <>
-      <FitBoundsToPoints
-        points={fitPoints}
-        pointsKey={`${selectedId ?? 'all'}:${fitPoints.length}:${preview ? 'preview' : ''}`}
-      />
+      <FitBoundsToPoints points={fitPoints} pointsKey={fitKey} />
       <ReportBounds onBounds={onBounds} />
       {otherRoads.map(({ id, path }) =>
         path.length ? (
