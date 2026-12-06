@@ -216,13 +216,13 @@
           {
             "kind": "waypoint",
             "place": {
-              "id": "ChIJd8zQE4t3yFYR6ON3mmwv0mw",
-              "label": "Turnagain Pass",
+              "id": "ChIJvS7VtdN9yFYRihoVRRSHoIM",
+              "label": "Bird Point",
               "timeZone": "America/Anchorage",
               "images": [
                 {
                   "placePhoto": {
-                    "placeId": "ChIJd8zQE4t3yFYR6ON3mmwv0mw"
+                    "placeId": "ChIJvS7VtdN9yFYRihoVRRSHoIM"
                   },
                   "credit": null,
                   "caption": null
@@ -230,14 +230,119 @@
               ]
             },
             "travel": {
-              "minutes": 42,
-              "miles": 40.2
+              "minutes": 17,
+              "miles": 14.1
+            }
+          },
+          {
+            "kind": "waypoint",
+            "place": {
+              "id": "ChIJN6QCZ-x9yFYRoia1FtjWC2c",
+              "label": "Bore Tide & Beluga Viewing Spot - Turnout 1",
+              "timeZone": "America/Anchorage",
+              "images": [
+                {
+                  "placePhoto": {
+                    "placeId": "ChIJN6QCZ-x9yFYRoia1FtjWC2c"
+                  },
+                  "credit": null,
+                  "caption": null
+                }
+              ]
+            },
+            "travel": {
+              "minutes": 3,
+              "miles": 1.6
+            }
+          },
+          {
+            "kind": "waypoint",
+            "place": {
+              "id": "ChIJVVI--8h3yFYRxeASbl8ZZlE",
+              "label": "Kenai Welcome Sign",
+              "timeZone": "America/Anchorage",
+              "images": [
+                {
+                  "placePhoto": {
+                    "placeId": "ChIJVVI--8h3yFYRxeASbl8ZZlE"
+                  },
+                  "credit": null,
+                  "caption": null
+                }
+              ]
+            },
+            "travel": {
+              "minutes": 21,
+              "miles": 20.4
+            }
+          },
+          {
+            "kind": "waypoint",
+            "place": {
+              "id": "ChIJF1IWRIJ3yFYRtBLnpDM2tu8",
+              "label": "Seward Hwy Falls",
+              "timeZone": "America/Anchorage",
+              "images": [
+                {
+                  "placePhoto": {
+                    "placeId": "ChIJF1IWRIJ3yFYRtBLnpDM2tu8"
+                  },
+                  "credit": null,
+                  "caption": null
+                }
+              ]
+            },
+            "travel": {
+              "minutes": 4,
+              "miles": 3.7
+            }
+          },
+          {
+            "kind": "waypoint",
+            "place": {
+              "id": "ChIJw25sHwnHx1YRZ8ugiWh_BwE",
+              "label": "Tern Lake Pullover",
+              "timeZone": "America/Anchorage",
+              "images": [
+                {
+                  "placePhoto": {
+                    "placeId": "ChIJw25sHwnHx1YRZ8ugiWh_BwE"
+                  },
+                  "credit": null,
+                  "caption": null
+                }
+              ]
+            },
+            "travel": {
+              "minutes": 34,
+              "miles": 33.9
+            }
+          },
+          {
+            "kind": "waypoint",
+            "place": {
+              "id": "ChIJyZF24Ca_x1YRLpX8hQ0x_n8",
+              "label": "Views of Kenai Lake",
+              "timeZone": "America/Anchorage",
+              "images": [
+                {
+                  "placePhoto": {
+                    "placeId": "ChIJyZF24Ca_x1YRLpX8hQ0x_n8"
+                  },
+                  "credit": null,
+                  "caption": null
+                }
+              ]
+            },
+            "travel": {
+              "minutes": 18,
+              "miles": 14.2
             }
           }
         ],
         "finalTravel": {
-          "minutes": 73,
-          "miles": 68.4
+          "minutes": 26,
+          "miles": 22
         }
       }
     ],
