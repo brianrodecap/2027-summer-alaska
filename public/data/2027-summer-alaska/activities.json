@@ -1068,9 +1068,9 @@
     "_id": "act_jun30_alt_6",
     "legId": "leg_parks",
     "scenarioId": "scenario_jun30_alt",
-    "startAt": "2027-06-30T11:15",
+    "startAt": null,
     "durationMinutes": null,
-    "timeLabel": null,
+    "timeLabel": "Midday",
     "text": "Packed lunch on the drive back to Coldfoot",
     "place": null,
     "bookingId": null,
@@ -1085,7 +1085,8 @@
         "credit": "Photo by Mison / CC BY-SA 3.0",
         "caption": "Dalton Highway with pipeline near Finger Mountain"
       }
-    ]
+    ],
+    "date": "2027-06-30"
   },
   {
     "_id": "act_jun30_alt_7",
@@ -1149,19 +1150,7 @@
     "durationMinutes": null,
     "timeLabel": "Evening",
     "text": "One more check with Coyote Air before calling it a night",
-    "place": {
-      "id": "ChIJ_0I_bsnBKFERI4b1NuS8eVM",
-      "label": "Coyote Air",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJ_0I_bsnBKFERI4b1NuS8eVM"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
+    "place": null,
     "bookingId": null,
     "mealType": null,
     "diningFormat": null,
@@ -1253,36 +1242,27 @@
     "_id": "act_jul1_alt_1",
     "legId": "leg_parks",
     "scenarioId": "scenario_jul1_alt",
-    "startAt": "2027-07-01T07:00",
+    "startAt": "2027-07-01T08:00",
     "durationMinutes": null,
     "timeLabel": null,
     "text": "Check with Coyote Air first thing",
-    "place": {
-      "id": "ChIJ_0I_bsnBKFERI4b1NuS8eVM",
-      "label": "Coyote Air",
-      "images": [
-        {
-          "uri": "https://flycoyote.com/wp-content/uploads/2021/03/coyote-air-22022557-1024x569.jpg",
-          "credit": "Courtesy of Coyote Air",
-          "caption": "Coyote Air bush flying operation, Coldfoot Airport"
-        }
-      ]
-    },
+    "place": null,
     "bookingId": null,
     "mealType": null,
     "diningFormat": null,
     "includedIn": null,
     "options": null,
     "travelers": null,
-    "images": []
+    "images": [],
+    "date": null
   },
   {
     "_id": "act_jul1_alt_2",
     "legId": "leg_parks",
     "scenarioId": "scenario_jul1_alt_flew",
-    "startAt": "2027-07-01T07:30",
-    "durationMinutes": 120,
-    "timeLabel": null,
+    "startAt": null,
+    "durationMinutes": null,
+    "timeLabel": "Morning",
     "text": "Gates of the Continental Divide Tour",
     "place": {
       "id": "ChIJ_0I_bsnBKFERI4b1NuS8eVM",
@@ -1312,7 +1292,7 @@
         "caption": "Aerial view of the Brooks Range, Gates of the Arctic"
       }
     ],
-    "date": null
+    "date": "2027-07-01"
   },
   {
     "_id": "act_jul1_alt_lunch_flew",
@@ -4080,23 +4060,11 @@
     "_id": "act_jun29_11",
     "legId": "leg_parks",
     "scenarioId": null,
-    "startAt": "2027-06-29T14:00",
-    "durationMinutes": 15,
-    "timeLabel": null,
+    "startAt": null,
+    "durationMinutes": null,
+    "timeLabel": "Afternoon",
     "text": "Check in with Coyote Air about tomorrow’s flight",
-    "place": {
-      "id": "ChIJ_0I_bsnBKFERI4b1NuS8eVM",
-      "label": "Coyote Air",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJ_0I_bsnBKFERI4b1NuS8eVM"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
+    "place": null,
     "bookingId": null,
     "mealType": null,
     "diningFormat": null,
@@ -4104,7 +4072,7 @@
     "options": null,
     "travelers": null,
     "images": [],
-    "date": null
+    "date": "2027-06-29"
   },
   {
     "_id": "act_jun30_alt_1",
@@ -4148,21 +4116,7 @@
     "durationMinutes": null,
     "timeLabel": null,
     "text": "Check in at the Coyote Air office, Coldfoot Airport",
-    "place": {
-      "id": "ChIJ_0I_bsnBKFERI4b1NuS8eVM",
-      "label": "Coyote Air",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJ_0I_bsnBKFERI4b1NuS8eVM"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ],
-      "timeZone": "America/Anchorage",
-      "showWeather": true
-    },
+    "place": null,
     "bookingId": null,
     "mealType": null,
     "diningFormat": null,

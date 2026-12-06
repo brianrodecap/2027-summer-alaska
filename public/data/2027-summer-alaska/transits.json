@@ -463,7 +463,7 @@
         }
       ]
     },
-    "departsAt": "2027-07-01T07:30",
+    "departsAt": "2027-07-01T08:00",
     "arrivesAt": null,
     "routeId": "route_dalton_highway",
     "routeVariant": "direct",
