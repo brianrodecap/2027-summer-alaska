@@ -3,7 +3,7 @@ import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Collapse from '@mui/material/Collapse';
-import { memo, useState } from 'react';
+import { memo, useContext, useState } from 'react';
 
 import type { Day } from '../../model/types';
 import { useNoteEdit } from '../../state/useNoteEdit';
@@ -16,6 +16,8 @@ import { DAY_SCROLL_GAP, dayElementId, DAYS_APP_BAR_HEIGHT } from './dayLayout';
 import { DayPoster } from './DayPoster';
 import { DayStrip } from './DayStrip';
 import { DayTimeline } from './DayTimeline';
+import { PlanStrip } from './PlanStrip';
+import { TripDayContext } from './tripDayContext';
 
 // One of the two buttons under a day's timeline — lets a day that's
 // missing something (a meal, a leg of a drive, a place to sleep, a
@@ -76,6 +78,7 @@ export const DayBlock = memo(function DayBlock({
   // Shows the day's poster above it: the trip's first date, for the poster's day number.
   poster?: { tripStart: string | null };
 }) {
+  const trip = useContext(TripDayContext);
   const [open, setExpanded] = useState(true);
   // The wide layout shows one day at a time, under its poster: nothing to collapse.
   const collapsible = !poster;
@@ -120,6 +123,7 @@ export const DayBlock = memo(function DayBlock({
       )}
       <div ref={setHeader}>
         {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
+        {trip && <PlanStrip day={day} />}
         <DayAlertsBanner day={day} />
         <DayHeader
           day={day}

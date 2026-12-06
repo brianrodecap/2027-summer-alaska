@@ -8,6 +8,7 @@ import { AssistantSheet } from '../components/assistant/AssistantSheet';
 import { useAssistant } from '../components/assistant/useAssistant';
 import { DAY_LIST_WIDTH } from '../components/day/dayLayout';
 import { DayMapPanel } from '../components/day/DayMapPanel';
+import { TripDayContext } from '../components/day/tripDayContext';
 import { useActiveDayDate } from '../components/day/useActiveDayDate';
 import { AddToDayDialog } from '../components/daysview/AddToDayDialog';
 import { DayList } from '../components/daysview/DayList';
@@ -145,12 +146,14 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                   onManageScenarios={() => dialogs.open('scenarios')}
                   onAskAI={assistant.open}
                 />
-                <DayList
-                  days={listedDays}
-                  onOpenMap={mapDialog.openMap}
-                  onAddEvent={setAddWizardDay}
-                  poster={poster}
-                />
+                <TripDayContext.Provider value={trip}>
+                  <DayList
+                    days={listedDays}
+                    onOpenMap={mapDialog.openMap}
+                    onAddEvent={setAddWizardDay}
+                    poster={poster}
+                  />
+                </TripDayContext.Provider>
               </Box>
             </Box>
             <DayMapPanel {...mapDialog.panelProps} />

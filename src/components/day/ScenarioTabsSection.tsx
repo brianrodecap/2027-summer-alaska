@@ -1,24 +1,22 @@
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Stack from '@mui/material/Stack';
-import { alpha } from '@mui/material/styles';
-import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 
 import { planSummary } from '../../model/planSummary';
 import { activeTrackOf } from '../../model/tripModel';
 import type { Day, ScenarioTrack } from '../../model/types';
 import { useLiveDays } from '../../state/useLiveDays';
-import { useScenarioSelection } from '../../state/useTripSelections';
-import { renderMaterialIcon } from '../shared/materialIcon';
 import { NotesCluster } from '../shared/Notes';
 import { nestedPull } from './dayLayout';
 import { DayTimeline } from './DayTimeline';
+import { PlanCard } from './PlanCard';
+import { TripDayContext } from './tripDayContext';
 
-// A branching day's scenarios each become one chip; the chip group picks
-// which branch's own timeline shows below. Each scenario's notes render once
-// at the top of that scenario's panel, not repeated per activity. See
-// scenarioGroups.ts for the follows/requires resolution this wires up to.
+// A branching day's scenarios each become one card; the cards pick which
+// branch's own timeline shows below. In Trip mode the day's PlanStrip offers
+// them instead. Each scenario's notes render once at the top of that
+// scenario's panel, not repeated per activity. See scenarioGroups.ts for the
+// requires resolution this wires up to.
 export function ScenarioTabsSection({
   day,
   tracks,
@@ -31,7 +29,7 @@ export function ScenarioTabsSection({
   // Forwarded to the active track's own nested DayTimeline: see its note there.
   leadingTravel?: ReactNode;
 }) {
-  const { selectScenario } = useScenarioSelection();
+  const trip = useContext(TripDayContext);
   const { activitiesById, transitsById, staysById } = useLiveDays();
 
   const activeTrack = activeTrackOf(tracks);
@@ -39,58 +37,22 @@ export function ScenarioTabsSection({
 
   return (
     <Box sx={{ mb: 1 }}>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        {tracks.map((t) => {
-          const active = t === activeTrack;
-          const color = t.scenario.tone === 'ideal' ? 'primary' : 'error';
-          return (
-            <ButtonBase
+      {!trip && (
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 1.5 }}>
+          {tracks.map((t) => (
+            <PlanCard
               key={t.scenario._id}
-              data-testid={`scenario-chip-${t.scenario._id}`}
-              aria-pressed={active}
-              onClick={() => selectScenario(t.groupKey, t.scenario._id)}
-              sx={(theme) => ({
-                flex: '1 1 9rem',
-                minWidth: 0,
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                gap: 0.25,
-                p: 1.25,
-                borderRadius: 2,
-                textAlign: 'left',
-                bgcolor: alpha(theme.palette[color].main, active ? 0.2 : 0.08),
-                outline: active ? `2px solid ${theme.palette[color].main}` : 'none',
+              track={t}
+              summary={planSummary(t.scenario._id, t.members, {
+                activities: activitiesById,
+                transits: transitsById,
+                stays: staysById,
               })}
-            >
-              <Typography
-                variant="caption"
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 0.5,
-                  color: `${color}.main`,
-                  fontWeight: 900,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                {renderMaterialIcon(t.scenario.icon, { fontSize: 'small' })}
-                {t.scenario.label}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">
-                {planSummary(t.scenario._id, t.members, {
-                  activities: activitiesById,
-                  transits: transitsById,
-                  stays: staysById,
-                })}
-              </Typography>
-            </ButtonBase>
-          );
-        })}
-      </Stack>
-      <Box sx={{ mt: 1.5 }}>
-        <NotesCluster notes={activeTrack.notes} />
-      </Box>
+            />
+          ))}
+        </Stack>
+      )}
+      <NotesCluster notes={activeTrack.notes} />
       {/* pulled back toward this section's own line, so each level indents less; its
           drag handles stay to the right of that line */}
       <Box sx={(theme) => ({ mt: 1.5, ml: `calc(-1 * ${nestedPull(theme)})` })}>
