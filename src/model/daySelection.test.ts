@@ -135,6 +135,7 @@ describe('what "move this day" takes', () => {
       pricing: null,
       confirmationNumber: null,
     });
+    data.activities[0].place = { id: 'p_walk', label: 'Trailhead' };
     data.activities[0].bookingId = 'b';
     const rows = daySelectionRows(dayOf(data), new Set(['booking:needs']));
     const ids = rows.flatMap((r) => r.members.activityIds);

@@ -744,7 +744,11 @@ describe('a batch of changes', () => {
     const pat = { id: 'trav_pat', name: 'Pat' };
     const change = {
       ...add('Kayak'),
-      changes: { ...add('Kayak').changes, travelers: ['trav_pat'] },
+      changes: {
+        ...add('Kayak').changes,
+        place: { label: 'Dock', placeId: 'p_dock' },
+        travelers: ['trav_pat'],
+      },
     };
     const data = trip([]);
     expect('error' in applyBatch(data, [change])).toBe(true);

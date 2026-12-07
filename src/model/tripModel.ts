@@ -1766,6 +1766,31 @@ export function transitPhaseOnMap(
   return phase === 'stage' || !transit.routeId || Boolean(transit.showEndpointsOnMap);
 }
 
+// A row the map doesn't number is a flat line, and a flat line never opens, so it can't
+// hold what only an open card shows: a booking, packages, or a traveler list. Flat are a
+// routed drive without showEndpointsOnMap, an activity with no place and no candidates,
+// and a meal candidate with no place. The one check every way of saving an entry
+// (edit forms, import, chat edit, day plans) goes through; null when it's fine.
+export function flatRowProblem(entry: Activity | Transit): string | null {
+  const ways = ' Remove them, or give the row a place on the map.';
+  const holds = (e: Pick<Activity, 'bookingId' | 'packages' | 'travelers'>) =>
+    Boolean(e.bookingId || e.packages?.length || e.travelers?.length);
+  if ('departsAt' in entry) {
+    return !transitPhaseOnMap(entry, 'depart') && holds(entry)
+      ? `${entry._id} is a routed drive shown as a flat row, which can't hold a booking, packages or travelers. Remove them, or turn on showEndpointsOnMap so its ends sit on the map.`
+      : null;
+  }
+  if (entry.options?.length) {
+    const bare = entry.options.find((o) => !o.place && o.bookingId);
+    return bare
+      ? `${entry._id}: a meal option with no place is a flat row, which can't hold a booking.${ways}`
+      : null;
+  }
+  return !entry.place && holds(entry)
+    ? `${entry._id} has no place, so it's a flat row, which can't hold a booking, packages or travelers.${ways}`
+    : null;
+}
+
 // The real-world place a transit row's own stop names: a Depart's from, an
 // Arrive's to, or a route stage's own Place. A stage's Place (stage.place) is
 // built once, in stageTimesForVariant, alongside the stage itself — so it's

@@ -28,6 +28,7 @@ import {
   departure,
   directVariantProblem,
   entityLabel,
+  flatRowProblem,
   hasDirectVariant,
   isNonNegativeNumber,
   mealOptionLabel,
@@ -781,7 +782,7 @@ export function applyActivityForm(activity: Activity, form: ActivityFormState): 
   // A rough time has no clock time to state on another clock.
   const zone = clockAfterChange(activity.clockZone, stated, placeBefore, activity.place);
   setClockZone(activity, activity.startAt ? zone : null);
-  return null;
+  return flatRowProblem(activity);
 }
 
 // A form's booking clock: its canonical IANA name (canonicalZone, as an AI
@@ -1161,7 +1162,7 @@ export function applyTransitForm(transit: Transit, form: TransitFormState): stri
   else delete transit.seats;
   transit.bookingId = bookingIdFromForm(form.booking);
   setPackages(transit, form.packages);
-  return null;
+  return flatRowProblem(transit);
 }
 
 // A Transit's or Activity's packages are optional — dropped rather than

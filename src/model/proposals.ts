@@ -40,6 +40,7 @@ import {
   canonicalZone,
   clockAfterChange,
   dateOnly,
+  flatRowProblem,
   resolveActivityDate,
   SEARCH_FOR_ZONES,
   setClockZone,
@@ -1400,6 +1401,10 @@ function validateAsSaved(
     // moving the cruise can leave the stored ones outside it.
     const restate = c.portCalls ? '' : ' Restate portCalls for the new dates.';
     errors.push(...stayTimingProblems(s, restate));
+  }
+  if (p.kind === 'activity' || p.kind === 'transit') {
+    const flat = flatRowProblem(entry as Activity | Transit);
+    if (flat) errors.push(flat);
   }
   errors.push(...packageRequirementErrors(p, state, entry, referableOnce));
   if (p.kind === 'activity' && !base)

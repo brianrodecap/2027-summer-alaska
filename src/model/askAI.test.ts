@@ -714,14 +714,16 @@ describe('add_traveler in the chat', () => {
       ),
       fakeMessage([{ type: 'text', text: 'Proposed.' }], 'end_turn'),
     );
-    const after = await turn(stream, startConversation(tripData()), 'Pat Guest is coming kayaking');
+    const data = tripData();
+    data.activities[0].place = { id: 'p_dock', label: 'Dock' };
+    const after = await turn(stream, startConversation(data), 'Pat Guest is coming kayaking', data);
     const [proposal] = after.messages.at(-1)?.proposals ?? [];
     expect(proposal).toMatchObject({
       type: 'edit',
       edit: { newTravelers: [{ id: 'trav_pat_guest', name: 'Pat Guest' }] },
     });
     if (proposal?.type !== 'edit') throw new Error('expected an edit');
-    const resolved = resolveProposalDraft(proposal.edit, tripData());
+    const resolved = resolveProposalDraft(proposal.edit, data);
     if ('error' in resolved) throw new Error(resolved.error);
     expect(resolved.travelers).toEqual([{ id: 'trav_pat_guest', name: 'Pat Guest' }]);
   });

@@ -11,6 +11,7 @@ import {
   applyTransitForm,
   applyTripForm,
   blankActivity,
+  blankPackage,
   blankRouteVariant,
   blankStay,
   blankTransit,
@@ -759,5 +760,43 @@ describe('the stay form of an onboard stay', () => {
     expect(applyStayForm(stay, { ...form, onboard: { ...form.onboard!, leaveAt: blank } })).toMatch(
       /where guests get off/,
     );
+  });
+});
+
+describe('a flat row holds nothing an open card shows', () => {
+  const saveActivity = (named: Partial<ReturnType<typeof activityFormFrom>>) => {
+    const activity = blankActivity('leg_t', '2027-07-11');
+    return applyActivityForm(activity, {
+      ...activityFormFrom(activity, NO_BOOKINGS),
+      startsDate: '2027-07-11',
+      startsTime: '10:00',
+      text: 'Walk',
+      ...named,
+    });
+  };
+
+  it('turns down travelers on an activity with no place, and takes them once it has one', () => {
+    expect(saveActivity({ travelerIds: ['t_a'] })).toMatch(/flat row/);
+    expect(saveActivity({ travelerIds: [] })).toBeNull();
+    expect(
+      saveActivity({ travelerIds: ['t_a'], place: { id: 'p_a', label: 'Trailhead' } }),
+    ).toBeNull();
+  });
+
+  it('turns down packages on a routed drive, and takes them once its ends are on the map', () => {
+    const transit = {
+      ...blankTransit('leg_test', '2027-06-01'),
+      routeId: 'route_test',
+      routeVariant: 'direct',
+    };
+    const form = {
+      ...transitFormFrom(transit, NO_BOOKINGS),
+      packages: [{ ...blankPackage(), name: 'Credit' }],
+    };
+    expect(applyTransitForm(structuredClone(transit), form)).toMatch(/flat row/);
+    expect(
+      applyTransitForm(structuredClone(transit), { ...form, showEndpointsOnMap: true }),
+    ).toBeNull();
+    expect(applyTransitForm(structuredClone(transit), { ...form, packages: [] })).toBeNull();
   });
 });

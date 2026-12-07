@@ -54,7 +54,10 @@ function twoLegTrip(): TripData {
     stays: [],
     transits: [],
     activities: [
-      activity('park_hike', 'leg_parks', '2027-06-01T09:00', { bookingId: 'booking_hike' }),
+      activity('park_hike', 'leg_parks', '2027-06-01T09:00', {
+        bookingId: 'booking_hike',
+        place: { id: 'p_hike', label: 'Trailhead' },
+      }),
       activity('park_lunch', 'leg_parks', '2027-06-01T12:00'),
       activity('cruise_show', 'leg_cruise', '2027-06-10T20:00'),
     ],
@@ -113,6 +116,7 @@ describe('filters', () => {
       activity('alt_tour', 'leg_parks', '2027-06-01T10:00', {
         scenarioId: 'alt',
         bookingId: 'booking_hike',
+        place: { id: 'p_tour', label: 'Dock' },
       }),
     ];
     trip.scenarios = ['ideal', 'alt'].map((id) => ({

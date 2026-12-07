@@ -92,7 +92,7 @@ export function RowCard({
   photo,
   menu,
   cardId,
-  details,
+  details: cardDetails,
   selected,
   cardRef,
   children,
@@ -113,9 +113,9 @@ export function RowCard({
   children?: ReactNode;
 }) {
   const inSelectedSection = useContext(SelectedSectionContext);
-  // A row the map doesn't number is a flat line: no card and no photo, until it
-  // opens and has more to say.
+  // A row the map doesn't number is a flat line: no card, no photo, and it never opens.
   const flat = useContext(RowFlatContext);
+  const details = flat ? undefined : cardDetails;
   const trip = useContext(TripDayContext);
   const alertsSlot = useContext(RowAlertsSlotContext);
   const { expanded, toggle } = useExpandedRow(details ? cardId : undefined);
@@ -131,12 +131,9 @@ export function RowCard({
         position: 'relative',
         borderRadius: 2,
         containerType: 'inline-size',
-        border: 1,
-        borderColor: flat && expanded ? 'divider' : 'transparent',
+        border: '1px solid transparent',
         bgcolor: flat
-          ? expanded
-            ? 'background.paper'
-            : 'transparent'
+          ? 'transparent'
           : selected || inSelectedSection
             ? 'primary.container'
             : 'action.hover',
@@ -206,6 +203,7 @@ export function RowCard({
           <NotesCluster notes={mid} expanded />
         </OpenPart>
       )}
+      {flat && <NotesCluster notes={[...mid, ...below]} />}
       {children}
       {open && (
         <OpenPart>

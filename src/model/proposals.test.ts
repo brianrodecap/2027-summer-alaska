@@ -1820,6 +1820,13 @@ describe('entry point parity', () => {
     ['packages that are not a list', { text: 'x', packages: { name: 'p' } }],
     ['a start on another day', { text: 'x', startAt: '2027-07-12T19:00' }],
     ['a covered meal with nothing covering it', { text: 'x', diningFormat: 'included' }],
+    [
+      'packages on an entry with no place',
+      {
+        text: 'x',
+        packages: [{ name: 'Credit', cost: { amount: 5 }, payable: 'paid', requires: 'none' }],
+      },
+    ],
     ['a new place with no placeId', { text: 'x', place: { label: 'Somewhere' } }],
     ['a place with a placeId that is not text', { text: 'x', place: { label: 'x', placeId: 5 } }],
     [

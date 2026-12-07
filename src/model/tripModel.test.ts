@@ -1098,7 +1098,13 @@ describe('a booking several entries share', () => {
       },
     );
     const flight = (id: string, scenarioId: string | null, startAt: string) =>
-      pushMinimalActivity(data, { _id: id, scenarioId, startAt, bookingId: 'booking_window' });
+      pushMinimalActivity(data, {
+        _id: id,
+        scenarioId,
+        startAt,
+        bookingId: 'booking_window',
+        place: { id: 'p_window', label: 'Airport' },
+      });
     flight('act_bad', 'sc_bad', '2027-06-01T08:00');
     flight('act_good', 'sc_good', '2027-06-01T09:00');
     flight('act_next', null, '2027-06-02T09:00');
