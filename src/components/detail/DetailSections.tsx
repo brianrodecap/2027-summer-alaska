@@ -13,7 +13,7 @@ import {
   portCallWhenLabel,
 } from '../../model/entityDetails';
 import { dotted } from '../../model/formatting';
-import type { Package, PortCall, ResolvedRouteInfo } from '../../model/types';
+import type { Package, PortCall } from '../../model/types';
 import { useTravelerNames } from '../../state/useTravelerNames';
 import { BookingStatusChip } from '../shared/BookingChip';
 import { renderMaterialIcon } from '../shared/materialIcon';
@@ -124,29 +124,6 @@ export function PortCallsSection({ calls }: { calls: PortCall[] | null | undefin
           </Box>
         ))}
       </Stack>
-    </DetailSection>
-  );
-}
-
-// The notes written on a routed drive's stops, on its selected variant. The stops
-// themselves are rows of the day.
-export function RouteNotesSection({ routeInfo }: { routeInfo: ResolvedRouteInfo | null }) {
-  const variant = routeInfo?.variants.find((v) => v.id === routeInfo.selectedId);
-  const noted = variant?.stages.filter((stage) => stage.note) ?? [];
-  if (!variant || !noted.length) return null;
-  return (
-    <DetailSection title={`Route notes · ${variant.label}`}>
-      <Box component="ul" sx={{ pl: 2.5, m: 0 }}>
-        {noted.map((stage, i) => (
-          <Typography component="li" variant="body2" key={`${i}:${stage.key}`}>
-            {stage.place.label}
-            <Typography component="span" variant="caption" color="text.secondary">
-              {' · '}
-              {stage.note}
-            </Typography>
-          </Typography>
-        ))}
-      </Box>
     </DetailSection>
   );
 }

@@ -6,7 +6,7 @@ import type { EnrichedTransit } from '../../model/types';
 import { useTravelerNames } from '../../state/useTravelerNames';
 import { BookingDetails } from '../shared/BookingDetails';
 import { CardLine, TravelerList } from './CardParts';
-import { PackagesSection, RouteNotesSection } from './DetailSections';
+import { PackagesSection } from './DetailSections';
 import { FlightStatusSection } from './FlightStatusSection';
 
 // What a transit's Depart card adds when it opens.
@@ -51,7 +51,6 @@ export function TransitExtras({ transit }: { transit: EnrichedTransit }) {
         <BookingDetails booking={transit.booking} date={date} entityId={transit._id} />
       )}
       <PackagesSection packages={transit.packages} date={date} />
-      <RouteNotesSection routeInfo={transit.routeInfo} />
     </>
   );
 }

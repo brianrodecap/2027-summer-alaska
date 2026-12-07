@@ -430,7 +430,6 @@ describe('routes', () => {
             place: { id: 'p_stop', label: 'Stop', images: [photo] },
             travel: { minutes: 40, miles: 30 },
             durationMinutes: 45,
-            note: 'Restrooms',
           },
         ],
         finalTravel: { minutes: 20 },
@@ -529,11 +528,10 @@ describe('routes', () => {
         images: [{ placePhoto: { placeId: 'p_cafe' }, credit: null, caption: null }],
       },
       travel: { minutes: 0 },
-      note: null,
     });
   });
 
-  it("keeps a revised stop's stored place, duration and note, and the endpoints left out", () => {
+  it("keeps a revised stop's stored place and duration, and the endpoints left out", () => {
     const proposal = parse({
       summary: 's',
       routeId: 'route_a',

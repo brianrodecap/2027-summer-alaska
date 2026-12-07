@@ -199,16 +199,6 @@ export function RouteEditForm({
                     }}
                   />
                   <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
-                    <TextField
-                      label="Note (optional)"
-                      size="small"
-                      value={place.note ?? ''}
-                      onChange={(e) => {
-                        const note = e.target.value || null;
-                        updatePlace(vi, variant, pi, (p) => ({ ...p, note }));
-                      }}
-                      fullWidth
-                    />
                     <IconButton
                       aria-label="Remove this stage"
                       onClick={async () => {

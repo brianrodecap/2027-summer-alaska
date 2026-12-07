@@ -292,7 +292,7 @@ describe('withStopKind', () => {
 });
 
 describe('withStopMinutes', () => {
-  const entry = stop(10, 5, { durationMinutes: 20, note: 'Fuel' });
+  const entry = stop(10, 5, { durationMinutes: 20 });
   it('sets the number typed, and leaves the rest alone', () => {
     expect(withStopMinutes(entry, '35')).toEqual({ ...entry, durationMinutes: 35 });
     expect(withStopMinutes(entry, '0').durationMinutes).toBe(0);
@@ -300,7 +300,7 @@ describe('withStopMinutes', () => {
   it('lets a blank field fall back to the default by dropping the stored time', () => {
     const blank = withStopMinutes(entry, '  ');
     expect('durationMinutes' in blank).toBe(false);
-    expect(blank.note).toBe('Fuel');
+    expect(blank.travel).toEqual(entry.travel);
   });
 });
 

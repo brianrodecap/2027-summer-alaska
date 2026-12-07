@@ -1479,10 +1479,8 @@
       places: [ { kind: 'waypoint', place: { id: 'ChIJ...', label: 'Girdwood' },
                travel: { minutes: 40, miles: 37 },  // calculated — drive from the
                                                      // previous place (or Depart)
-               durationMinutes: 30,  // authored stop time; omitted = 15 for a waypoint
-               note: 'photo stop' },
+               durationMinutes: 30 },  // authored stop time; omitted = 15 for a waypoint
              { kind: 'via', place: { id: 'ChIJ...', label: 'Portage Glacier / Whittier junction' },
-               note: 'Anchorage–Whittier drives split off here',
                travel: { minutes: 15, miles: 12 } } ],  // a via never stops
       finalTravel: { minutes: 20, miles: 9 },  // calculated — drive from the last place
                                                 // (or Depart, if none) to this route's
@@ -1597,9 +1595,9 @@
             change, and it's stored only so the timeline can be built without an API call.
             Superseded the earlier <code>waypoints[]</code> idea (a separate list of suggested stops
             with no timing at all): once every place already carries a real duration, a stop worth
-            calling out is just an ordinary waypoint entry with a <code>note</code>, not a second
-            parallel array — <code>kind</code> now carries the "is this really just a stop"
-            distinction that array split used to.
+            calling out is just an ordinary waypoint entry, not a second parallel array —
+            <code>kind</code> now carries the "is this really just a stop" distinction that array
+            split used to.
           </li>
           <li>
             <strong

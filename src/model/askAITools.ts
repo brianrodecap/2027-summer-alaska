@@ -111,10 +111,7 @@ function describeRows(rows: DayRow[], indent: string): string[] {
         const t = row.transit;
         const when = rowTime(row.event.at, row.event.fuzzy);
         if (row.phase === 'stage') {
-          const note = row.stage.note ? ` — ${row.stage.note}` : '';
-          return [
-            `${indent}${when} Route stop (Transit ${t._id})${placeTag(row.stage.place)}${note}`,
-          ];
+          return [`${indent}${when} Route stop (Transit ${t._id})${placeTag(row.stage.place)}`];
         }
         const verb = row.phase === 'depart' ? 'Depart' : 'Arrive';
         return [

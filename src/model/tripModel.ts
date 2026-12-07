@@ -1511,7 +1511,6 @@ function stageTimesForVariant(
     spend(routePlaceStopMinutes(seg));
     stages.push({
       leavesAt: clock.wallAt(clockMs, seg.place?.timeZone).at,
-      note: seg.note ?? null,
       kind: seg.kind,
       key: reached.at,
       zone: reached.zone,

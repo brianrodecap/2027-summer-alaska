@@ -456,7 +456,7 @@ const TransitStageNode = memo(function TransitStageNode({
         overline={`${formatTime(stage.key)}${
           stage.leavesAt === stage.key ? '' : `–${formatTime(stage.leavesAt)}`
         }${clock} ·\u00a0${STAGE_KIND_LABEL[stage.kind] ?? 'Via'}`}
-        title={<span title={stage.note ?? undefined}>{stage.place.label}</span>}
+        title={stage.place.label}
         photo={<AvatarOrDot image={stage.place.images?.[0] ?? null} icon="signpost" />}
       />
     </TimelineRow>

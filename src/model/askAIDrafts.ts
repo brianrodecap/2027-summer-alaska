@@ -484,7 +484,6 @@ interface ProposedRoutePlace {
   placeId: string;
   timeZone?: string; // stamped by parseRoute, like ProposedPlace.timeZone
   durationMinutes?: number;
-  note?: string;
 }
 
 export interface ProposedRouteVariant {
@@ -553,7 +552,6 @@ export const PROPOSE_ROUTE_PROPERTIES = {
                 type: 'number',
                 description: 'Waypoints only: minutes stopped there. Omit for the default.',
               },
-              note: { type: 'string', description: 'Optional short note shown on this stop.' },
             },
             required: ['kind', 'label', 'placeId'],
           },
@@ -652,7 +650,6 @@ function buildVariant(spec: ProposedRouteVariant, existing?: RouteVariant): Rout
       travel: match?.travel ?? { minutes: 0 },
       // A via is a pass-through, so it never carries a stop duration.
       ...(p.kind === 'waypoint' && durationMinutes !== undefined ? { durationMinutes } : {}),
-      note: p.note ?? match?.note ?? null,
     };
   });
   return {

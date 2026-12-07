@@ -590,7 +590,6 @@
               "minutes": 17,
               "miles": 13.8
             },
-            "note": "Christmas-themed town just outside Fairbanks, a quick first stretch break",
             "durationMinutes": 30
           },
           {
@@ -613,7 +612,6 @@
               "minutes": 73,
               "miles": 73.2
             },
-            "note": null,
             "durationMinutes": 15
           },
           {
@@ -635,8 +633,7 @@
             "travel": {
               "minutes": 11,
               "miles": 9.2
-            },
-            "note": "Official end of the Alaska Highway (Milepost 1422 marker)"
+            }
           },
           {
             "kind": "waypoint",
@@ -657,8 +654,7 @@
             "travel": {
               "minutes": 75,
               "miles": 71.3
-            },
-            "note": "Alpine lake at the highway's high point, with views toward Gulkana Glacier"
+            }
           }
         ],
         "finalTravel": {
@@ -816,7 +812,6 @@
                 }
               ]
             },
-            "note": null,
             "travel": {
               "minutes": 83,
               "miles": 61.7
@@ -1132,31 +1127,11 @@
               "minutes": 22,
               "miles": 8.5
             }
-          },
-          {
-            "kind": "waypoint",
-            "place": {
-              "id": "ChIJsYRgs6uYzVYRoIkxAtOU_KE",
-              "label": "Eielson Visitor Center",
-              "images": [
-                {
-                  "placePhoto": {
-                    "placeId": "ChIJsYRgs6uYzVYRoIkxAtOU_KE"
-                  },
-                  "credit": null,
-                  "caption": null
-                }
-              ]
-            },
-            "travel": {
-              "minutes": 11,
-              "miles": 4
-            }
           }
         ],
         "finalTravel": {
-          "minutes": 150,
-          "miles": 65.5
+          "minutes": 139,
+          "miles": 61.4
         }
       }
     ],

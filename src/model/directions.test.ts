@@ -91,10 +91,10 @@ describe('applyTravel', () => {
   it('takes the new travel and keeps what was edited while the lookups ran', () => {
     const computed = timed(route(['a', 'b']), 20);
     const latest = route(['a', 'b'], { label: 'Renamed' });
-    latest.variants[0].places[1].note = 'typed meanwhile';
+    latest.variants[0].places[1].durationMinutes = 7;
     const next = applyTravel(latest, computed);
     expect(next.variants[0].label).toBe('Renamed');
-    expect(next.variants[0].places[1].note).toBe('typed meanwhile');
+    expect(next.variants[0].places[1].durationMinutes).toBe(7);
     expect(next.variants[0].places.map((p) => p.travel.minutes)).toEqual([20, 20]);
     expect(next.variants[0].finalTravel.minutes).toBe(21);
   });

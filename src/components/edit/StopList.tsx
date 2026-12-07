@@ -270,15 +270,6 @@ function StopRow({
                 />
               )}
             </Stack>
-            <CommitField
-              key={place.note ?? ''}
-              label="Note"
-              size="small"
-              fullWidth
-              disabled={disabled}
-              value={place.note ?? ''}
-              onCommit={(note) => onEdit({ ...place, note: note || null })}
-            />
             <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <IconButton
                 size="small"

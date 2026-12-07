@@ -350,7 +350,6 @@ export interface RoutePlaceEntry {
   // Authored time spent stopped here — a waypoint only (a via is a
   // pass-through with no stop). Absent = DEFAULT_WAYPOINT_DURATION_MINUTES.
   durationMinutes?: number;
-  note?: string | null;
 }
 
 export interface RouteVariant {
@@ -586,7 +585,6 @@ export type EnrichedStay = Stay & {
 };
 
 export interface RouteStage {
-  note: string | null;
   kind: RoutePlaceKind;
   key: string;
   zone: string | null; // the zone `key` is on (see stageTimesForVariant)
