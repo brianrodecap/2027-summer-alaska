@@ -84,7 +84,7 @@ export function MealRow({
     ? (includedIn ?? mealOptionLabel(selected))
     : activityHeadline(activity);
   const allNotes = uniqueById([...entryNotes(activity), ...(shown?.notes ?? [])]);
-  const chipLabels = mealChipLabels(options, index);
+  const chipLabels = mealChipLabels(options);
   const formatShown = options.length > 1;
   const card = {
     data,

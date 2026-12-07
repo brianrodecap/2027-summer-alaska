@@ -218,11 +218,20 @@ describe('mealChipLabels', () => {
     candidate('sit-down', 'Bistro'),
   ];
 
-  it('says the kind of meal, and names the others that share one', () => {
-    expect(mealChipLabels(options, 0)).toEqual(['Sit-down', 'Drive-thru', 'Bistro']);
-    expect(mealChipLabels(options, 2)).toEqual(['Alehouse', 'Drive-thru', 'Sit-down']);
-    // none of the pair picked: both need telling apart
-    expect(mealChipLabels(options, 1)).toEqual(['Alehouse', 'Drive-thru', 'Bistro']);
+  it('says the kind of meal, and names every candidate that shares one', () => {
+    expect(mealChipLabels(options)).toEqual(['Alehouse', 'Drive-thru', 'Bistro']);
+  });
+
+  it('tells a placed candidate from a place-less one of the same kind', () => {
+    expect(mealChipLabels([candidate('sit-down', 'Bistro'), candidate('sit-down')])).toEqual([
+      'Bistro',
+      'Sit-down',
+    ]);
+  });
+
+  it('numbers candidates of one kind that have no place to name them', () => {
+    const bare = [candidate('drivethru'), candidate('drivethru'), candidate('sit-down', 'Bistro')];
+    expect(mealChipLabels(bare)).toEqual(['Drive-thru 1', 'Drive-thru 2', 'Sit-down']);
   });
 });
 

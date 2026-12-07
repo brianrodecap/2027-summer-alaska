@@ -150,14 +150,20 @@ export function mealOptionLabel(option: EnrichedMealOption): string {
 }
 
 // What each candidate's chip says: its kind of meal. Where another candidate is the
-// same kind, which that couldn't tell apart, a chip says the candidate's name
-// instead, except the picked one's: the card's title already names it.
-export function mealChipLabels(options: EnrichedMealOption[], picked: number): string[] {
-  return options.map((option, i) => {
+// same kind, which that couldn't tell apart, every chip of the kind says the
+// candidate's name instead, so a chip's text never changes with the pick. Chips still
+// identical (candidates of one kind with no place) are numbered.
+export function mealChipLabels(options: EnrichedMealOption[]): string[] {
+  const labels = options.map((option) => {
     const alike = options.some((o) => o !== option && o.diningFormat === option.diningFormat);
-    return alike && i !== picked
-      ? mealOptionLabel(option)
-      : DINING_FORMAT_LABEL[option.diningFormat];
+    return alike ? mealOptionLabel(option) : DINING_FORMAT_LABEL[option.diningFormat];
+  });
+  const seen = new Map<string, number>();
+  return labels.map((label) => {
+    if (labels.filter((l) => l === label).length === 1) return label;
+    const n = (seen.get(label) ?? 0) + 1;
+    seen.set(label, n);
+    return `${label} ${n}`;
   });
 }
 
