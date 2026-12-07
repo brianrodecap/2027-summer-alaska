@@ -36,7 +36,7 @@ export function ScenarioTabsSection({
   if (!activeTrack) return null;
 
   return (
-    <Box sx={{ mb: 1 }}>
+    <Box sx={{ mb: trip ? 0 : 1 }}>
       {!trip && (
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 1.5 }}>
           {tracks.map((t) => (
@@ -55,7 +55,12 @@ export function ScenarioTabsSection({
       <NotesCluster notes={activeTrack.notes} />
       {/* pulled back toward this section's own line, so each level indents less; its
           drag handles stay to the right of that line */}
-      <Box sx={(theme) => ({ mt: 1.5, ml: `calc(-1 * ${nestedPull(theme)})` })}>
+      <Box
+        sx={(theme) => ({
+          mt: trip ? 0 : 1.5,
+          ml: trip ? 0 : `calc(-1 * ${nestedPull(theme)})`,
+        })}
+      >
         <DayTimeline
           day={day}
           rows={activeTrack.rows}
