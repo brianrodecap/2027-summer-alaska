@@ -725,7 +725,10 @@ export interface DayFrame {
   transits: EnrichedTransit[]; // the transits departing this date
   // Transits that left an earlier day and are still under way on this date, so a
   // check against this day's rows sees them.
-  carryoverTransits: EnrichedTransit[];
+  earlierTransits: EnrichedTransit[];
+  // Transits that leave the next date, so a check against an activity running
+  // past midnight sees them.
+  nextDayTransits: EnrichedTransit[];
   notes: Note[];
 }
 

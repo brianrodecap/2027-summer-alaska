@@ -1962,12 +1962,15 @@ function buildDayFrame(
     stays: stays.filter((s) => legIds.has(s.legId) && stayOverlapsDay(s, dayStart, dayEnd)),
     // A Transit belongs to the single day it departs (transitDepartsOnDay).
     transits: transits.filter((t) => legIds.has(t.legId) && transitDepartsOnDay(t, date)),
-    carryoverTransits: transits.filter(
+    earlierTransits: transits.filter(
       (t) =>
         legIds.has(t.legId) &&
         dateOnly(t.departsAt) < date &&
         !!t.arrivesAt &&
         dateOnly(t.arrivesAt) >= date,
+    ),
+    nextDayTransits: transits.filter(
+      (t) => legIds.has(t.legId) && transitDepartsOnDay(t, addDaysStr(date, 1)),
     ),
     notes: notesForDay(notes, date),
   };

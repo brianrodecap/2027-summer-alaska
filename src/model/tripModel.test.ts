@@ -2178,6 +2178,47 @@ describe('overlap warnings across time zones', () => {
     expect(liveWarnings(activity, day)).toEqual(activity.warnings);
   });
 
+  it('flags it on the live day before a drive that leaves after midnight, as the build does', () => {
+    const data = minimalTripData();
+    // Dinner 23:30 to 00:30 on Jun 28; the drive leaves at 00:10 on Jun 29.
+    pushMinimalActivity(data, { startAt: '2027-06-28T23:30', durationMinutes: 60 });
+    pushMinimalTransit(data, {
+      departsAt: '2027-06-29T00:10',
+      arrivesAt: '2027-06-29T02:00',
+      from: at('p_a', DENVER),
+      to: at('p_b', DENVER),
+    });
+    const view = buildTripView(data, TEST_TODAY);
+    const activity = view.activitiesById.get('test_activity')!;
+    expect(activity.warnings).toEqual(['p_a departs before this ends.']);
+    const { days } = buildLiveDays(view, data, {
+      scenarioPicks: new Map(),
+      routeVariantIds: new Map(),
+      mealOptionPicks: new Map(),
+    });
+    const day = days.find((d) => d.date === '2027-06-28')!;
+    expect(liveWarnings(activity, day)).toEqual(activity.warnings);
+  });
+
+  it('does not count a drive that leaves the day after an activity ends', () => {
+    const data = minimalTripData();
+    pushMinimalActivity(data, { startAt: '2027-06-28T20:00', durationMinutes: 60 });
+    pushMinimalTransit(data, {
+      departsAt: '2027-06-29T00:10',
+      arrivesAt: '2027-06-29T02:00',
+      from: at('p_a', DENVER),
+      to: at('p_b', DENVER),
+    });
+    const view = buildTripView(data, TEST_TODAY);
+    const { days } = buildLiveDays(view, data, {
+      scenarioPicks: new Map(),
+      routeVariantIds: new Map(),
+      mealOptionPicks: new Map(),
+    });
+    const day = days.find((d) => d.date === '2027-06-28')!;
+    expect(liveWarnings(view.activitiesById.get('test_activity')!, day)).toEqual([]);
+  });
+
   it('does not count a drive that already arrived before the day', () => {
     const data = minimalTripData();
     pushMinimalTransit(data, {
@@ -2194,7 +2235,7 @@ describe('overlap warnings across time zones', () => {
       mealOptionPicks: new Map(),
     });
     const day = days.find((d) => d.date === '2027-06-29')!;
-    expect(day.carryoverTransits).toEqual([]);
+    expect(day.earlierTransits).toEqual([]);
   });
 
   it('flags a departure in the middle of an activity on another clock', () => {
