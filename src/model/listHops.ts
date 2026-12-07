@@ -1,8 +1,8 @@
 // What the day list draws between its cards: the travel from each place to the
 // next, or the layover between two flights. Pure, like the rest of src/model.
 import { type CarriedEnd, carriedEnd, rowHop, type ScheduledHop } from './dayMap';
-import { placeFromLodging } from './formatting';
 import { dragIdOf } from './reorder';
+import { stayRowPlace } from './stayPlaces';
 import {
   activeTrackOf,
   addDaysStr,
@@ -30,7 +30,7 @@ function rowCarriedEnd(row: Exclude<DayRow, BoxRow>): CarriedEnd | null {
 
 // The place of a card that isn't a scenario box.
 function cardPlace(row: Exclude<DayRow, BoxRow>): Place | null {
-  if (row.type === 'stay') return placeFromLodging(row.stay.lodging);
+  if (row.type === 'stay') return stayRowPlace(row.stay, row.relation);
   // A still-open meal's is its selected candidate's, resolved with the timeline.
   return row.type === 'transit' ? transitRowPlace(row) : row.event.place;
 }

@@ -21,7 +21,7 @@ export const MAX_PHOTOS = 4;
 // downloading a full-sized photo for each would cost bandwidth on every row. PlacePanel's strip of other photos (120x90
 // shown) asks for `thumbnail`, dialogs and map popups for `photo`, and the
 // full-width trip hero for `hero`.
-const PHOTO_SIZE_PX = { card: 240, thumbnail: 240, photo: 400, hero: 1600 } as const;
+const PHOTO_SIZE_PX = { card: 144, thumbnail: 240, photo: 400, hero: 1600 } as const;
 export type PhotoSize = keyof typeof PHOTO_SIZE_PX;
 
 // Photo Media is fetched directly by the browser as a plain <img src> —

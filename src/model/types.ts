@@ -198,10 +198,7 @@ export interface Lodging {
   roomType?: string | null;
   roomNumber?: string | null;
   campsite?: string | null;
-  // cruise-cabin-only extensions
   bedConfiguration?: string;
-  deckGroup?: string;
-  shipZone?: string;
   // reserved-campsite-only extensions
   partySize?: number;
   equipment?: string;
@@ -223,25 +220,63 @@ export interface Package {
   per?: 'night';
 }
 
-export interface Stay {
+// What every Stay carries, whether it is a room that stays put or a berth that
+// moves.
+interface StayBase {
   _id: string;
   legId: string;
   scenarioId: string | null;
   checkInAt: string;
   checkOutAt: string;
-  lodging: Lodging | null;
   // The IANA zone checkInAt/checkOutAt are stated on when the booking's clock
-  // isn't its lodging's; absent or null reads them on the lodging's (stayZone).
+  // isn't its place's; absent or null reads them on the place's (stayZone).
   clockZone?: string | null;
   bookingId: string | null;
   packages?: Package[] | null;
-  // A cruise cabin's stops between embarking (checkInAt) and disembarking
+  images: Image[];
+}
+
+// A stay at a fixed place: a hotel room, a cabin, a campsite. Where you sleep
+// is where you are, so Check in, Staying and Check out all sit at its place.
+export interface LodgingStay extends StayBase {
+  lodging: Lodging | null;
+  onboard?: undefined;
+  portCalls?: undefined;
+}
+
+// What an onboard stay rides on.
+export type OnboardKind = 'ship' | 'train';
+
+// A berth that travels: a cruise cabin or a sleeper car. The vessel moves, so
+// it has a name, never a Place. Guests get on and off at fixed places, which
+// are where Check in and Check out sit; Staying, in between, has no place.
+export interface Onboard {
+  kind: OnboardKind;
+  vessel: string;
+  boardAt: Place;
+  leaveAt: Place;
+  // When boarding closes (all aboard), on the boarding place's clock: Check in
+  // is a window from checkInAt to here.
+  boardingEndsAt?: string;
+  roomType?: string | null;
+  roomNumber?: string | null;
+  bedConfiguration?: string;
+  // a ship's stateroom
+  deckGroup?: string;
+  shipZone?: string;
+}
+
+export interface OnboardStay extends StayBase {
+  onboard: Onboard;
+  lodging?: undefined;
+  // A cruise's stops between embarking (checkInAt) and disembarking
   // (checkOutAt): each port, or a glacier the ship cruises past, with when
   // the ship arrives and when it leaves — all aboard. Shore plans have to fit
   // inside a port's window (see portCallWarningFor in tripModel.ts).
   portCalls?: PortCall[] | null;
-  images: Image[];
 }
+
+export type Stay = LodgingStay | OnboardStay;
 
 export interface PortCall {
   // 'port': the ship docks or anchors and guests go ashore; 'scenic': it
@@ -543,12 +578,12 @@ export interface EnrichedActivity extends Omit<Activity, 'options' | 'travelers'
   options: EnrichedMealOption[] | null;
 }
 
-export interface EnrichedStay extends Stay {
+export type EnrichedStay = Stay & {
   booking: Booking | null;
   bookingShare?: BookingShare;
   notes: Note[];
   hasWarningNote: boolean;
-}
+};
 
 export interface RouteStage {
   note: string | null;

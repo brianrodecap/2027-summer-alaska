@@ -221,10 +221,9 @@ export type DayWeatherSource = Pick<
   'date' | 'sunrisePlace' | 'sunsetPlace' | 'weatherPlace' | 'aboard'
 >;
 
-// Only a cruise cabin's lodging carries a deck or ship zone, so either one marks
-// a day aboard (Day.aboard).
-export function isAtSea(day: { stays: Pick<Day['stays'][number], 'lodging'>[] }): boolean {
-  return day.stays.some((s) => Boolean(s.lodging?.deckGroup || s.lodging?.shipZone));
+// A day with a stay aboard a ship is a day aboard (Day.aboard).
+export function isAtSea(day: { stays: Pick<Day['stays'][number], 'onboard'>[] }): boolean {
+  return day.stays.some((s) => s.onboard?.kind === 'ship');
 }
 
 // What a weather client fetches and caches with: the app's own Open-Meteo queue,

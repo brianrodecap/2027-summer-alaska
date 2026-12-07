@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import {
   carriedEnd,
@@ -17,7 +18,15 @@ import {
 import { dayLegs, legKeyFinder } from './listHops';
 import { buildLiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
-import type { Activity, Scenario, Stay, Transit, TripData } from './types';
+import type {
+  Activity,
+  LodgingStay,
+  OnboardStay,
+  Scenario,
+  Stay,
+  Transit,
+  TripData,
+} from './types';
 
 // Synthetic fixtures only. Every query here runs on a LIVE day (buildLiveDays):
 // the map, route and travel queries read the day's visits, which are resolved
@@ -82,7 +91,13 @@ const transit = (id: string, from: string, to: string, extra: Partial<Transit> =
   ...extra,
 });
 
-const stay = (id: string, lodge: string, inAt: string, outAt: string, extra: Partial<Stay> = {}) =>
+const stay = (
+  id: string,
+  lodge: string,
+  inAt: string,
+  outAt: string,
+  extra: Partial<LodgingStay> | Partial<OnboardStay> = {},
+) =>
   ({
     _id: id,
     legId: 'leg_test',
@@ -93,7 +108,7 @@ const stay = (id: string, lodge: string, inAt: string, outAt: string, extra: Par
     bookingId: null,
     images: [],
     ...extra,
-  }) satisfies Stay;
+  }) as Stay;
 
 const scenario = (id: string, tone: 'ideal' | 'alternate', extra: Partial<Scenario> = {}) =>
   ({
@@ -607,6 +622,28 @@ describe("a routed drive's own endpoints", () => {
     ]);
   });
 
+  it('number a waypoint but not a via, which stays on the route', () => {
+    const data = routedDay();
+    data.routes[0].variants.push({
+      id: 'scenic',
+      tone: 'scenic',
+      label: 'Scenic',
+      places: [
+        { kind: 'waypoint', place: place('p_View', 'View'), travel: { minutes: 120 } },
+        { kind: 'via', place: place('p_Pass', 'Pass'), travel: { minutes: 30 } },
+      ],
+      finalTravel: { minutes: 120 },
+    });
+    const { visits, nodes } = live(data, '2027-06-02', {
+      routeVariantIds: new Map([['t1', 'scenic']]),
+    });
+    expect(nodes.map((n) => n.split(':').slice(0, 2).join(':'))).toContain('transit-stage:p_Pass');
+    expect(mapPinNumbers(visits).size).toBe(3);
+    const stops = numberedMapStops(visits);
+    expect(stops.find((s) => s.stop.place.label === 'Pass')?.numbers).toEqual([]);
+    expect(stops.find((s) => s.stop.place.label === 'View')?.numbers).toHaveLength(1);
+  });
+
   it('are included when the Transit opts in', () => {
     const { stops, segments } = live(routedDay({ showEndpointsOnMap: true }), '2027-06-02');
     expect(stops).toEqual([['Lodge', 'Anchorage', 'Fairbanks', 'Hotel']]);
@@ -1009,7 +1046,7 @@ describe('a cruise day with two ship calls', () => {
     const data = tripData();
     data.stays.push(
       stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
-        lodging: { place: place(null, 'Ship') },
+        ...shipStay('Ship'),
         portCalls: [
           {
             kind: 'port',
@@ -1075,7 +1112,7 @@ describe('ship-call rows that touch', () => {
     const data = tripData();
     data.stays.push(
       stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
-        lodging: { place: place(null, 'Ship') },
+        ...shipStay('Ship'),
         portCalls: [
           {
             kind: 'scenic',
@@ -1103,7 +1140,7 @@ describe('a ship call in port overnight', () => {
     const data = tripData();
     data.stays.push(
       stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
-        lodging: { place: place(null, 'Ship') },
+        ...shipStay('Ship'),
         portCalls: [
           {
             kind: 'port',
@@ -1152,5 +1189,64 @@ describe('a ship call in port overnight', () => {
       'port-ship-depart-2027-06-03T16:00',
     ]);
     expect(live(overnight(), '2027-06-02').stops).toEqual([['Dock', 'Bistro', 'Dock']]);
+  });
+});
+
+describe('an onboard stay on the map', () => {
+  // Boards at one dock on 06-01, off at another on 06-04. A lodging's check-in and
+  // check-out are the day's edges; boarding and getting off happen when they do.
+  const aboard = (
+    sailing = shipStay('Ship', {
+      boardAt: place('p_Dock', 'Dock'),
+      leaveAt: place('p_Pier', 'Pier'),
+    }),
+  ) => {
+    const data = tripData();
+    data.stays.push(stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', sailing));
+    return data;
+  };
+  const lodged = () => {
+    const data = tripData();
+    data.stays.push(stay('inn', 'Inn', '2027-06-01T15:00', '2027-06-04T08:00'));
+    return data;
+  };
+
+  it('numbers the check in at where it boards, among the day’s plans, not at its end', () => {
+    const onboard = aboard();
+    onboard.activities.push(activity('late', '2027-06-01T18:00', 'Cafe'));
+    const lodging = lodged();
+    lodging.activities.push(activity('late', '2027-06-01T18:00', 'Cafe'));
+    // Boarding at 15:00 comes before the 18:00 café; a lodging's check-in always last.
+    expect(live(onboard, '2027-06-01').nodes.map((n) => n.split(':')[1])).toEqual([
+      'p_Dock',
+      'p_Cafe',
+    ]);
+    expect(live(lodging, '2027-06-01').nodes.map((n) => n.split(':')[1])).toEqual([
+      'p_Cafe',
+      'p_Inn',
+    ]);
+  });
+
+  it('numbers the check out at where it leaves, among the day’s plans, not at the start', () => {
+    const onboard = aboard();
+    onboard.activities.push(activity('early', '2027-06-04T06:00', 'Cafe'));
+    const lodging = lodged();
+    lodging.activities.push(activity('early', '2027-06-04T06:00', 'Cafe'));
+    expect(live(onboard, '2027-06-04').nodes.map((n) => n.split(':')[1])).toEqual([
+      'p_Cafe',
+      'p_Pier',
+    ]);
+    expect(live(lodging, '2027-06-04').nodes.map((n) => n.split(':')[1])).toEqual([
+      'p_Inn',
+      'p_Cafe',
+    ]);
+  });
+
+  it('gives the nights between no place, no pin and no stop', () => {
+    const data = aboard();
+    data.activities.push(activity('deck', '2027-06-02T10:00', 'Fjord'));
+    const { visits, nodes } = live(data, '2027-06-02');
+    expect(nodes.map((n) => n.split(':')[1])).toEqual(['p_Fjord']);
+    expect([...mapPinNumbers(visits).keys()].filter((id) => id.includes('stay'))).toEqual([]);
   });
 });

@@ -17,6 +17,7 @@ import {
   packageCarriersOn,
   selectedMealOptions,
 } from './mealOptions';
+import { stayRowPlace } from './stayPlaces';
 import {
   activityHeadline,
   activityStart,
@@ -162,16 +163,14 @@ export function buildTimeline(
 
   for (const stay of data.stays as Stay[]) {
     if (!scoped(stay.scenarioId)) continue;
-    const place = stay.lodging?.place ?? null;
     const source = { kind: 'stay' as const, id: stay._id };
-    const zone = stayZone(stay);
     push({
       id: `check-in:${stay._id}`,
       kind: 'check-in',
       at: stay.checkInAt,
       source,
-      place,
-      zone,
+      place: stayRowPlace(stay, 'Check in'),
+      zone: stayZone(stay),
       scenarioId: stay.scenarioId,
     });
     push({
@@ -179,8 +178,8 @@ export function buildTimeline(
       kind: 'check-out',
       at: stay.checkOutAt,
       source,
-      place,
-      zone,
+      place: stayRowPlace(stay, 'Check out'),
+      zone: stayZone(stay, 'Check out'),
       scenarioId: stay.scenarioId,
     });
     // Each stop the ship makes, at its own place and on its clock: the end a

@@ -70,6 +70,7 @@ import {
   shapeErrors,
   withStampedZones,
 } from './proposals';
+import { stayName } from './stayPlaces';
 import {
   activityHeadline,
   arrivalProblem,
@@ -236,7 +237,7 @@ export function buildTripContext(data: TripData): string {
     );
     for (const s of stays) {
       lines.push(
-        `  Stay ${s._id}: ${s.lodging?.place.label || '(unnamed)'} — ${s.checkInAt} to ${s.checkOutAt}${clockTag(s)}${bookingTag(data, s)}`,
+        `  Stay ${s._id}: ${stayName(s) || '(unnamed)'} — ${s.checkInAt} to ${s.checkOutAt}${clockTag(s)}${bookingTag(data, s)}`,
       );
     }
     for (const t of transits) {

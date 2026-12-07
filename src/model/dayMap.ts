@@ -21,6 +21,7 @@
 // and its Arrive, rather than ahead of the whole widened Transit.
 import { rowOrder } from './dayLayout';
 import { sameName } from './formatting';
+import { stayRowPlace } from './stayPlaces';
 import type { Timeline, TimelineEvent } from './timeline';
 import {
   activityNodeKey,
@@ -143,7 +144,7 @@ export function indexTimeline(timeline: Timeline): TimelineIndex {
 function rowVisits(row: DayRow): DayVisit[] {
   switch (row.type) {
     case 'stay': {
-      const place = row.stay.lodging?.place;
+      const place = stayRowPlace(row.stay, row.relation);
       if (!place) return [];
       return [
         {
@@ -664,11 +665,16 @@ export function mapRefRowId(ref: DayMapPlaceRef): string {
   return activityNodeKey(ref.entity._id);
 }
 
+// A drive passes through a via: it is on the map's route as a small open ring,
+// but is no stop, so it has no number.
+export const isVia = (ref: DayMapPlaceRef) =>
+  ref.kind === 'transit-stage' && ref.stage.kind === 'via';
+
 // The day's numbered rows, in the day list's order: every map node with a row on
-// this day, plus the morning card of each stay in progress, which opens its own
+// this day, except a via, plus the morning card of each stay in progress, which opens its own
 // list — the day's, or its plan's (the map's route only ends there).
 function pinSequence(visits: DayVisits): { id: string; ref: DayMapPlaceRef }[] {
-  const nodes = mapRouteNodes(visits).filter((node) => !node.offDay);
+  const nodes = mapRouteNodes(visits).filter((node) => !node.offDay && !isVia(node.ref));
   // Morning cards not yet placed, by the plan (or null, the day) whose list they open.
   const mornings = new Map<string | null, { id: string; ref: DayMapPlaceRef }[]>();
   for (const { ref } of nodes) {

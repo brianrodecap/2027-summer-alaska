@@ -1533,7 +1533,7 @@ describe('budget: Stay packages', () => {
       packages: null,
       images: [],
       ...overrides,
-    };
+    } as TripData['stays'][number];
   }
 
   it('counts a package cost in the trip totals, on top of the room rate', () => {

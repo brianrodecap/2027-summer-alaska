@@ -42,7 +42,6 @@ import {
   firstImage,
   formatMinutes,
   formatTravel,
-  placeFromLodging,
   STAGE_KIND_LABEL,
   TRAVEL_MODES,
 } from '../../model/formatting';
@@ -56,6 +55,7 @@ import {
   dropsOnItself,
   rowMembersOf,
 } from '../../model/reorder';
+import { stayName, stayRowPlace } from '../../model/stayPlaces';
 import {
   activeTrackOf,
   activityNodeKey,
@@ -66,6 +66,7 @@ import {
   routeStop,
   rowShows,
   stayRelation,
+  stayZone,
   type ZonedTime,
 } from '../../model/tripModel';
 import type {
@@ -103,7 +104,7 @@ import { ActivityRow } from './ActivityRow';
 import { AvatarOrDot } from './AvatarOrDot';
 import { ClockSuffixContext, useClockSuffix } from './dayClock';
 import { DRAG_HANDLE_PADDING_PX, DRAG_HANDLE_WIDTH, TIMELINE_CONTENT_PAD } from './dayLayout';
-import { DayPinsContext, useDayPin } from './dayPins';
+import { DayPinsContext, RowFlatContext, useDayPin } from './dayPins';
 import { MealRow } from './MealRow';
 import { PlaceConditionsLine } from './PlaceConditionsLine';
 import { RouteVariantTabs } from './RouteVariantTabs';
@@ -219,6 +220,8 @@ function TimelineRow({
   children: ReactNode;
 }) {
   const { first, last } = useContext(RowEndsContext);
+  const { number } = useDayPin(pinId ?? '');
+  const flat = Boolean(pinId) && number === undefined;
   return (
     <>
       {travel && (
@@ -249,7 +252,7 @@ function TimelineRow({
           {!last && <TimelineConnector />}
         </TimelineSeparator>
         <TimelineContent sx={{ py: 0, pr: 0, pl: TIMELINE_CONTENT_PAD, pb: bare ? 0 : 1 }}>
-          {children}
+          <RowFlatContext.Provider value={flat}>{children}</RowFlatContext.Provider>
         </TimelineContent>
       </TimelineItem>
     </>
@@ -273,12 +276,29 @@ const StayNode = memo(function StayNode({
   travel?: ReactNode;
 }) {
   const { stay } = item;
-  const lodgingPlace = placeFromLodging(stay.lodging);
-  const name = lodgingPlace?.label ?? 'Lodging still open';
-  const image = firstImage(stay, lodgingPlace);
+  const place = stayRowPlace(stay, item.relation);
+  const name = place?.label ?? stayName(stay) ?? 'Lodging still open';
+  // A terminal's photo is its own; the vessel's photos belong to the nights aboard.
+  const image = stay.onboard && place ? firstImage(place) : firstImage(stay, place);
   const { openEdit, deleteEntity } = useEdit();
   const { requestMove } = useMoveToDay();
   const { booking, notes } = rowShows(item);
+  // Boarding and getting off are moments in the day, so they carry their time.
+  const relation = stayRelation(stay, date);
+  const leaving = relation === 'Check out';
+  const at = !stay.onboard
+    ? null
+    : leaving
+      ? stay.checkOutAt
+      : relation === 'Check in'
+        ? stay.checkInAt
+        : null;
+  const clock = useClockSuffix(
+    at ? { at, zone: stayZone(stay, leaving ? 'Check out' : 'Check in') } : null,
+  );
+  // Boarding is a window: from check-in until all aboard.
+  const closesAt = relation === 'Check in' ? stay.onboard?.boardingEndsAt : undefined;
+  const closes = closesAt ? `–${formatTime(closesAt)}` : '';
   const rowId = morning ? stayMorningRowId(stay._id) : stayRowId(stay._id, item.key);
   return (
     <TimelineRow dragHandle={dragHandle} travel={travel} pinId={rowId}>
@@ -286,10 +306,10 @@ const StayNode = memo(function StayNode({
         selected={selected}
         notes={notes}
         booking={booking}
-        overline={stayRelation(stay, date)}
+        overline={at ? `${formatTime(at)}${closes}${clock} · ${relation}` : relation}
         name={name}
         title={name}
-        conditions={<PlaceConditionsLine place={lodgingPlace} date={date} />}
+        conditions={<PlaceConditionsLine place={place} date={date} />}
         photo={<AvatarOrDot image={image} icon="hotel" />}
         cardId={cardId(date, rowId)}
         details={{
@@ -297,7 +317,7 @@ const StayNode = memo(function StayNode({
           notes: entryNotes(stay),
           lines: <StayLines stay={stay} />,
           extras: <StayExtras stay={stay} />,
-          google: <StayGoogle stay={stay} />,
+          google: <StayGoogle stay={stay} relation={item.relation} />,
         }}
         menu={
           <RowMenu
@@ -664,11 +684,12 @@ const TravelInfoControl = memo(function TravelInfoControl({
   const showLoading = !inView || loading;
 
   return (
+    // One line; "to X" drops under only when it doesn't fit beside the figures.
     <Stack
-      direction={{ xs: 'column', sm: 'row' }}
-      spacing={{ xs: 0.25, sm: 0.5 }}
+      direction="row"
+      useFlexGap
       ref={ref}
-      sx={{ alignItems: { xs: 'flex-start', sm: 'center' } }}
+      sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.5, rowGap: 0.25 }}
     >
       <Select<TravelMode>
         size="small"

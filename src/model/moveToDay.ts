@@ -93,16 +93,26 @@ const shiftedTransit = (t: Transit, by: number, clock: TripClock): Transit => {
 const movedTransit = (t: Transit, move: MoveMembers, target: MoveTarget, clock: TripClock) =>
   shiftedTransit(placed(t, move, target), daysFor(move, target, dateOnly(t.departsAt)), clock);
 
-const shiftedStay = (s: Stay, by: number): Stay => ({
-  ...s,
-  checkInAt: shiftedDateTime(s.checkInAt, by),
-  checkOutAt: shiftedDateTime(s.checkOutAt, by),
-  portCalls: s.portCalls?.map((call) => ({
-    ...call,
-    arrivesAt: shiftedOrNull(call.arrivesAt, by),
-    departsAt: shiftedOrNull(call.departsAt, by),
-  })),
-});
+const shiftedStay = (s: Stay, by: number): Stay => {
+  const moved = {
+    checkInAt: shiftedDateTime(s.checkInAt, by),
+    checkOutAt: shiftedDateTime(s.checkOutAt, by),
+  };
+  if (!s.onboard) return { ...s, ...moved };
+  const { boardingEndsAt } = s.onboard;
+  return {
+    ...s,
+    ...moved,
+    onboard: boardingEndsAt
+      ? { ...s.onboard, boardingEndsAt: shiftedDateTime(boardingEndsAt, by) }
+      : s.onboard,
+    portCalls: s.portCalls?.map((call) => ({
+      ...call,
+      arrivesAt: shiftedOrNull(call.arrivesAt, by),
+      departsAt: shiftedOrNull(call.departsAt, by),
+    })),
+  };
+};
 
 const movedStay = (s: Stay, move: MoveMembers, target: MoveTarget) =>
   shiftedStay(placed(s, move, target), daysFor(move, target, dateOnly(s.checkInAt)));

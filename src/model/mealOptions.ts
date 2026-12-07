@@ -5,6 +5,7 @@
 // here rather than inside either's own component file.
 import { DINING_FORMAT_LABEL } from './formatting';
 import { allPackages } from './packages';
+import { stayName } from './stayPlaces';
 import {
   activitiesDeep,
   activityHeadline,
@@ -36,7 +37,7 @@ import type {
 } from './types';
 
 type StayForOption = Pick<Stay, '_id' | 'packages' | 'checkInAt' | 'checkOutAt'> &
-  Partial<Pick<Stay, 'lodging' | 'clockZone'>>;
+  Partial<Pick<Stay, 'lodging' | 'onboard' | 'clockZone'>>;
 
 // A Transit or Activity that may hold Packages (see packages.ts), with when it
 // starts (on its own clock): all a meal needs is whether a package ref names
@@ -328,7 +329,7 @@ export function includedInLabel(
   const target = (() => {
     switch (entity) {
       case 'stay':
-        return data.stays.find((s) => s._id === id)?.lodging?.place.label;
+        return stayName(data.stays.find((s) => s._id === id) ?? {});
       case 'activity': {
         const activity = data.activities.find((a) => a._id === id);
         return activity && activityHeadline(activity);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import { buildLiveDays, type LiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
@@ -68,7 +69,7 @@ const cruise: Stay = {
   scenarioId: 'alt',
   checkInAt: `${BEFORE}T16:00`,
   checkOutAt: '2027-07-12T08:00',
-  lodging: { place: { id: null, label: 'Cabin' }, deckGroup: 'Upper' },
+  ...shipStay('Cabin', {}, { deckGroup: 'Upper' }),
   bookingId: null,
   portCalls: [
     {

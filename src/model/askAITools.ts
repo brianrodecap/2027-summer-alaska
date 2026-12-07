@@ -14,6 +14,7 @@ import { TRAVEL_MODES, uniqueById } from './formatting';
 import { isIsoDate } from './isoDate';
 import type { PlaceSearchResult } from './places';
 import type { PlaceSearches } from './proposals';
+import { stayName, stayRowPlace } from './stayPlaces';
 import { activityHeadline, formatMoney, formatTime } from './tripModel';
 import type { Booking, Day, DayRow, Note, Place, TravelMode, TripData, TripView } from './types';
 import { getDayWeather } from './weather';
@@ -103,7 +104,7 @@ function describeRows(rows: DayRow[], indent: string): string[] {
         const s = row.stay;
         const when = row.event ? rowTime(row.event.at, row.event.fuzzy) : 'all day';
         return [
-          `${indent}${when} ${row.relation}: ${s.lodging?.place.label ?? '(unnamed lodging)'} — Stay ${s._id}${placeTag(s.lodging?.place)}${s.clockZone ? ` [clockZone ${s.clockZone}]` : ''}${bookingTag(s)}`,
+          `${indent}${when} ${row.relation}: ${stayName(s) ?? '(unnamed lodging)'} — Stay ${s._id}${placeTag(stayRowPlace(s, row.relation) ?? undefined)}${s.clockZone ? ` [clockZone ${s.clockZone}]` : ''}${bookingTag(s)}`,
         ];
       }
       case 'transit': {

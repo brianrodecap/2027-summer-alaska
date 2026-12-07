@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import { buildFilterGroups, dayHasVisibleContent, filterRows, rowMatches } from './filters';
 import { buildLiveDays } from './liveDays';
@@ -255,7 +256,7 @@ describe('filters and a ship call', () => {
     scenarioId: null,
     checkInAt: '2027-06-09T15:00',
     checkOutAt: '2027-06-11T08:00',
-    lodging: { place: { id: null, label: 'Ship' } },
+    ...shipStay('Ship'),
     bookingId: null,
     portCalls: [
       {

@@ -12,6 +12,7 @@ import type {
   MealOption,
   MealType,
   NoteKind,
+  Onboard,
   Place,
   RoutePlaceKind,
   TravelMode,
@@ -109,19 +110,14 @@ export function dotted(parts: readonly (string | false | null | undefined)[]): s
 export const hasPlaceInfo = (place: Place) =>
   Boolean(place.id || place.phone || place.website || place.email);
 
-// A Stay's own Place, null-safe over a possibly-absent lodging — shared by
-// editForms.ts's stayFormFrom and the day-list's own StayNode and StayCardDetails
-// rather than each repeating the same optional chain.
-export function placeFromLodging(lodging: Lodging | null | undefined): Place | null {
-  return lodging?.place ?? null;
-}
-
 // Whatever is filled in about a stay's lodging, for its open card: "King · Upper
 // deck · Mid-Forward · Party of 4 · Tent · 1 vehicle".
-export function lodgingBits(lodging: Lodging | null | undefined): string[] {
-  if (!lodging) return [];
-  const { roomType, roomNumber, campsite, bedConfiguration } = lodging;
-  const { deckGroup, shipZone, partySize, equipment, vehicleCount } = lodging;
+export function lodgingBits(
+  room: (Partial<Lodging> & Partial<Pick<Onboard, 'deckGroup' | 'shipZone'>>) | null | undefined,
+): string[] {
+  if (!room) return [];
+  const { roomType, roomNumber, campsite, bedConfiguration } = room;
+  const { deckGroup, shipZone, partySize, equipment, vehicleCount } = room;
   return [
     roomType,
     roomNumber && `Room/cabin ${roomNumber}`,

@@ -12,8 +12,9 @@ import {
   withPayable,
 } from './bookingFormValue';
 import { bookingById, bookingReferrers } from './bookings';
-import { DINING_FORMAT_LABEL, placeFromLodging } from './formatting';
+import { DINING_FORMAT_LABEL } from './formatting';
 import { resolveScenarioToneChange } from './scenarioGroups';
+import { stayName, stayRoom, stayRowPlace } from './stayPlaces';
 import {
   activityHeadline,
   activityTimelineStart,
@@ -47,8 +48,10 @@ import type {
   DiningFormat,
   Image,
   Leg,
+  LodgingStay,
   MealOption,
   MealType,
+  OnboardStay,
   Package,
   Place,
   PortCall,
@@ -59,6 +62,7 @@ import type {
   Scenario,
   SeatAssignment,
   Stay,
+  StayRelation,
   TimeLabel,
   Transit,
   Traveler,
@@ -101,7 +105,7 @@ export function blankActivity(
   };
 }
 
-export function blankStay(legId: string, date: string): Stay {
+export function blankStay(legId: string, date: string): LodgingStay {
   return {
     _id: crypto.randomUUID(),
     legId,
@@ -112,6 +116,19 @@ export function blankStay(legId: string, date: string): Stay {
     bookingId: null,
     packages: null,
     images: [],
+  };
+}
+
+export function blankOnboardStay(legId: string, date: string): OnboardStay {
+  const { lodging: _lodging, ...rest } = blankStay(legId, date) as LodgingStay;
+  return {
+    ...rest,
+    onboard: {
+      kind: 'ship',
+      vessel: '',
+      boardAt: { id: null, label: '' },
+      leaveAt: { id: null, label: '' },
+    },
   };
 }
 
@@ -565,7 +582,7 @@ export function includedInOptions(
     for (const stay of stays) {
       options.push({
         value: `stay:${stay._id}`,
-        label: stay.lodging?.place.label ?? stay._id,
+        label: stayName(stay) ?? stay._id,
         date: dateOnly(stay.checkInAt),
         at: { at: stay.checkInAt, zone: stayZone(stay) },
       });
@@ -855,7 +872,14 @@ export function withActivityPlaceImage(
   return activity.place ? { ...activity, place: { ...activity.place, images: [image] } } : activity;
 }
 
-export function withStayPlaceImage(stay: Stay, image: Image): Stay {
+// The photo lands on the place the row is at: the lodging's, or where an onboard
+// stay boards or leaves.
+export function withStayPlaceImage(stay: Stay, image: Image, relation: StayRelation): Stay {
+  if (stay.onboard) {
+    const end = relation === 'Check out' ? 'leaveAt' : 'boardAt';
+    const place = stay.onboard[end];
+    return { ...stay, onboard: { ...stay.onboard, [end]: { ...place, images: [image] } } };
+  }
   return stay.lodging
     ? { ...stay, lodging: { ...stay.lodging, place: { ...stay.lodging.place, images: [image] } } }
     : stay;
@@ -890,8 +914,17 @@ export function blankPackage(): Package {
   };
 }
 
+// An onboard stay's own fields: what it rides on and where guests get on and off.
+export interface OnboardFormState {
+  boardingEndsTime: string | null; // 'HH:mm' on the check-in date: when boarding closes
+  vessel: string;
+  boardAt: Place | null;
+  leaveAt: Place | null;
+}
+
 export interface StayFormState {
-  place: Place | null;
+  place: Place | null; // a lodging stay's own place; null on an onboard stay
+  onboard: OnboardFormState | null;
   checkInDate: string | null;
   checkInTime: string | null;
   checkOutDate: string | null;
@@ -908,21 +941,44 @@ export interface StayFormState {
 }
 
 export function stayFormFrom(stay: Stay, source: BookingSource): StayFormState {
+  const room = stayRoom(stay);
   return {
-    place: placeFromLodging(stay.lodging),
+    place: stayRowPlace(stay, 'Staying'),
+    onboard: stay.onboard
+      ? { ...stay.onboard, boardingEndsTime: stay.onboard.boardingEndsAt?.slice(11, 16) ?? null }
+      : null,
     checkInDate: dateOnly(stay.checkInAt),
     checkInTime: stay.checkInAt.slice(11, 16),
     checkOutDate: dateOnly(stay.checkOutAt),
     checkOutTime: stay.checkOutAt.slice(11, 16),
     clockZone: stay.clockZone ?? '',
     booking: bookingFormFor(source, stay.bookingId),
-    roomType: stay.lodging?.roomType ?? '',
-    bedConfiguration: stay.lodging?.bedConfiguration ?? '',
+    roomType: room?.roomType ?? '',
+    bedConfiguration: room?.bedConfiguration ?? '',
     phone: stay.lodging?.place.phone ?? '',
     email: stay.lodging?.place.email ?? '',
     website: stay.lodging?.place.website ?? '',
     packages: structuredClone(stay.packages ?? []),
     portCalls: structuredClone(stay.portCalls ?? []),
+  };
+}
+
+// An onboard stay's form as stored: the vessel and both ends need a name, or an
+// error to fix.
+function onboardEnds(
+  form: OnboardFormState,
+  checkInDate: string,
+): { vessel: string; boardAt: Place; leaveAt: Place; boardingEndsAt?: string } | string {
+  const vessel = form.vessel.trim();
+  if (!vessel) return 'Name the ship or train.';
+  if (!form.boardAt?.label.trim()) return 'Say where guests get on: Check in sits there.';
+  if (!form.leaveAt?.label.trim()) return 'Say where guests get off: Check out sits there.';
+  const { boardingEndsTime } = form;
+  return {
+    vessel,
+    boardAt: form.boardAt,
+    leaveAt: form.leaveAt,
+    boardingEndsAt: boardingEndsTime ? `${checkInDate}T${boardingEndsTime}` : undefined,
   };
 }
 
@@ -934,12 +990,22 @@ export function applyStayForm(stay: Stay, form: StayFormState): string | null {
   if (!checkInAt || !checkOutAt) return 'Needs both check-in and check-out times.';
   const clock = clockZoneFromForm(form.clockZone);
   if (clock === undefined) return CLOCK_ZONE_ERROR;
-  const lodging = form.place?.label.trim() ? { place: form.place } : stay.lodging;
+  // The stay's own kind never changes in a form: an onboard stay edits its vessel
+  // and its two ends, a lodging its place.
+  const ends =
+    stay.onboard && form.onboard ? onboardEnds(form.onboard, checkInAt.slice(0, 10)) : null;
+  if (typeof ends === 'string') return ends;
+  const lodging = stay.onboard
+    ? undefined
+    : form.place?.label.trim()
+      ? { place: form.place }
+      : stay.lodging;
+  const homeAfter = ends ? ends.boardAt : lodging?.place;
   const zone = clockAfterChange(
     stay.clockZone,
     form.clockZone === (stay.clockZone ?? '') ? undefined : clock,
-    stay.lodging?.place,
-    lodging?.place,
+    stayRowPlace(stay, 'Check in'),
+    homeAfter,
   );
   // A port call with no place and no times is an unfinished row, not a stop; one
   // with times but no place would lose them silently, so it's an error. A named
@@ -954,16 +1020,27 @@ export function applyStayForm(stay: Stay, form: StayFormState): string | null {
     }
   }
   // The same timing rules every AI proposal is held to.
-  const timing = stayTimingProblems({ checkInAt, checkOutAt, lodging, clockZone: zone, portCalls });
+  const timing = stayTimingProblems({
+    checkInAt,
+    checkOutAt,
+    ...(stay.onboard && ends ? { onboard: { ...stay.onboard, ...ends } } : { lodging }),
+    clockZone: zone,
+    portCalls,
+  });
   if (timing.length) return timing[0];
   stay.checkInAt = checkInAt;
   stay.checkOutAt = checkOutAt;
   setClockZone(stay, zone);
+  if (stay.onboard && ends && form.onboard) {
+    Object.assign(stay.onboard, ends);
+    stay.onboard.roomType = form.roomType.trim() || null;
+    stay.onboard.bedConfiguration = form.bedConfiguration.trim() || undefined;
+  }
   const label = form.place?.label.trim();
-  if (label && form.place) {
+  if (!stay.onboard && label && form.place) {
     stay.lodging = { ...stay.lodging, place: { ...form.place, label } };
   }
-  if (stay.lodging) {
+  if (!stay.onboard && stay.lodging) {
     stay.lodging.roomType = form.roomType.trim() || null;
     stay.lodging.bedConfiguration = form.bedConfiguration.trim() || undefined;
     stay.lodging.place = {

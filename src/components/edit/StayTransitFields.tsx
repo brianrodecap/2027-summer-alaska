@@ -1,9 +1,9 @@
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 
-import type { StayFormState, TransitFormState } from '../../model/editForms';
+import type { OnboardFormState, StayFormState, TransitFormState } from '../../model/editForms';
 import { ClockZoneField } from './ClockZoneField';
-import { DateTimeFieldPair } from './DateTimeFieldPair';
+import { DateTimeFieldPair, TimeStringField } from './DateTimeFieldPair';
 import { PlaceConditionsTogglesFor } from './PlaceConditionsToggles';
 import { PlacePickerField } from './PlacePickerField';
 
@@ -25,17 +25,48 @@ export function LodgingField({
   form: StayFormState;
   onChange: (form: StayFormState) => void;
 }) {
+  const { onboard } = form;
+  const setOnboard = (patch: Partial<OnboardFormState>) =>
+    onboard && onChange({ ...form, onboard: { ...onboard, ...patch } });
   return (
     <Stack spacing={2}>
-      <PlacePickerField
-        label="Lodging name"
-        place={form.place}
-        onChange={(place) => onChange({ ...form, place })}
-      />
-      <PlaceConditionsTogglesFor
-        place={form.place}
-        onPlaceChange={(place) => onChange({ ...form, place })}
-      />
+      {onboard ? (
+        <>
+          <TextField
+            label="Ship or train"
+            value={onboard.vessel}
+            onChange={(e) => setOnboard({ vessel: e.target.value })}
+            fullWidth
+          />
+          <PlacePickerField
+            label="Gets on at (Check in)"
+            place={onboard.boardAt}
+            onChange={(boardAt) => setOnboard({ boardAt })}
+          />
+          <PlacePickerField
+            label="Gets off at (Check out)"
+            place={onboard.leaveAt}
+            onChange={(leaveAt) => setOnboard({ leaveAt })}
+          />
+          <TimeStringField
+            label="Boarding closes (all aboard)"
+            value={onboard.boardingEndsTime}
+            onChange={(boardingEndsTime) => setOnboard({ boardingEndsTime })}
+          />
+        </>
+      ) : (
+        <>
+          <PlacePickerField
+            label="Lodging name"
+            place={form.place}
+            onChange={(place) => onChange({ ...form, place })}
+          />
+          <PlaceConditionsTogglesFor
+            place={form.place}
+            onPlaceChange={(place) => onChange({ ...form, place })}
+          />
+        </>
+      )}
       <Stack direction="row" spacing={2}>
         <TextField
           label="Room type"
@@ -52,29 +83,33 @@ export function LodgingField({
           fullWidth
         />
       </Stack>
-      <Stack direction="row" spacing={2}>
-        <TextField
-          label="Phone"
-          placeholder="Only needed until this place has a resolved Google Place id"
-          value={form.phone}
-          onChange={(e) => onChange({ ...form, phone: e.target.value })}
-          fullWidth
-        />
-        <TextField
-          label="Email"
-          placeholder="No Google Places equivalent — always kept"
-          value={form.email}
-          onChange={(e) => onChange({ ...form, email: e.target.value })}
-          fullWidth
-        />
-      </Stack>
-      <TextField
-        label="Website"
-        placeholder="Only needed until this place has a resolved Google Place id"
-        value={form.website}
-        onChange={(e) => onChange({ ...form, website: e.target.value })}
-        fullWidth
-      />
+      {!onboard && (
+        <>
+          <Stack direction="row" spacing={2}>
+            <TextField
+              label="Phone"
+              placeholder="Only needed until this place has a resolved Google Place id"
+              value={form.phone}
+              onChange={(e) => onChange({ ...form, phone: e.target.value })}
+              fullWidth
+            />
+            <TextField
+              label="Email"
+              placeholder="No Google Places equivalent — always kept"
+              value={form.email}
+              onChange={(e) => onChange({ ...form, email: e.target.value })}
+              fullWidth
+            />
+          </Stack>
+          <TextField
+            label="Website"
+            placeholder="Only needed until this place has a resolved Google Place id"
+            value={form.website}
+            onChange={(e) => onChange({ ...form, website: e.target.value })}
+            fullWidth
+          />
+        </>
+      )}
     </Stack>
   );
 }

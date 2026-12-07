@@ -7,6 +7,7 @@
 // all read the same answer.
 import { rowOrder } from './dayLayout';
 import { dragIdOf } from './reorder';
+import { stayRowPlace } from './stayPlaces';
 import {
   clockZoneOf,
   formatTime,
@@ -112,7 +113,7 @@ function placeZone(row: DayRow): string | null {
     return row.activity.place?.timeZone ?? null;
   }
   return row.type === 'stay' && row.stay.clockZone
-    ? (row.stay.lodging?.place.timeZone ?? null)
+    ? (stayRowPlace(row.stay, 'Check in')?.timeZone ?? null)
     : null;
 }
 

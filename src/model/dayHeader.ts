@@ -3,6 +3,7 @@
 // active scenario branches' rows), so it follows what the reader has
 // selected rather than always describing the planned branch.
 import { dayKind } from './dayKind';
+import { stayName, stayRowPlace } from './stayPlaces';
 import { inScope } from './timeline';
 import type { TripClock } from './tripModel';
 import {
@@ -81,8 +82,8 @@ function locationOf(
 ): string {
   const at = (t: EnrichedTransit) => orderInstant(departure(t), clock);
   const [first] = [...transits].sort((a, b) => at(a) - at(b));
-  const places = [primaryStay?.lodging?.place, arriving?.to, first?.from];
-  return places.find((p) => p?.label)?.label ?? leg.name;
+  const names = [primaryStay && stayName(primaryStay), arriving?.to.label, first?.from.label];
+  return names.find((name) => name) ?? leg.name;
 }
 
 // Everything in a day's header except its title (which may borrow a followed
@@ -103,12 +104,12 @@ export function liveHeader(input: LiveHeaderInput): LiveHeader {
   // first/last place with a resolvable id in the day's own rows.
   const dayPlaces = orderedPlaces(rows);
   const sunsetPlace = dayPlaces[dayPlaces.length - 1] ?? null;
-  const lodging = primaryStay?.lodging?.place;
+  const lodging = primaryStay && stayRowPlace(primaryStay, 'Staying');
   return {
     location,
     sunrisePlace: dayPlaces[0] ?? null,
     sunsetPlace,
-    // Where you sleep; a lodging with no real place (a ship's cabin) or no
+    // Where you sleep; a stay with no real place (a ship's cabin) or no
     // stay at all leaves where the day ends.
     weatherPlace: isResolved(lodging) ? lodging : sunsetPlace,
     summary: deriveSummary({

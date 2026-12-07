@@ -2955,36 +2955,6 @@
     "date": "2027-07-17"
   },
   {
-    "_id": "act_jul17_1",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-17T15:30",
-    "durationMinutes": 300,
-    "timeLabel": null,
-    "text": "Board Discovery Princess — departs 8:30pm",
-    "place": {
-      "id": "ChIJmVCAZBYNyFYRgccbPfb2SBI",
-      "label": "Whittier Alaska Cruise Ship Terminal 1",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJmVCAZBYNyFYRgccbPfb2SBI"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [],
-    "date": null
-  },
-  {
     "_id": "act_jul17_dinner",
     "legId": "leg_cruise",
     "scenarioId": null,
@@ -4020,41 +3990,6 @@
     "options": null,
     "travelers": null,
     "images": []
-  },
-  {
-    "_id": "act_jul24_1",
-    "legId": "leg_cruise",
-    "scenarioId": null,
-    "startAt": "2027-07-24T07:30",
-    "durationMinutes": null,
-    "timeLabel": null,
-    "text": "Disembark in Vancouver",
-    "place": {
-      "id": "ChIJA-6x0YJxhlQRGOI1wy_va1g",
-      "label": "Canada Place Cruise Ship Terminal",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJA-6x0YJxhlQRGOI1wy_va1g"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Canada_Place_-_Vancouver_052.jpg",
-        "credit": "Photo by ericnvntr / CC BY 2.0",
-        "caption": "Canada Place cruise terminal in downtown Vancouver"
-      }
-    ]
   },
   {
     "_id": "act_jun29_11",

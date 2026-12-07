@@ -23,7 +23,7 @@ import {
   transitFormFrom,
   tripFormFrom,
 } from './editForms';
-import { findDuplicateMealActivity } from './editForms';
+import { blankOnboardStay, findDuplicateMealActivity } from './editForms';
 import type { Activity, Leg, Package, Route, Scenario, Transit, Trip, TripData } from './types';
 
 // Synthetic fixture only — never the real public/data/routes.json, which is the
@@ -686,5 +686,78 @@ describe('which existing meal a new snack duplicates', () => {
       findDuplicateMealActivity([atPlace], 'snack', '2027-07-02', '15:00', zone, null);
     expect(find('America/Anchorage')?._id).toBe('snack');
     expect(find('Pacific/Honolulu')).toBeNull();
+  });
+});
+
+describe('the stay form of an onboard stay', () => {
+  const ship = () => {
+    const stay = blankOnboardStay('leg_t', '2027-07-17');
+    stay.onboard.vessel = 'Test Ship';
+    stay.onboard.boardAt = { id: 'p_dock', label: 'Dock' };
+    stay.onboard.leaveAt = { id: 'p_pier', label: 'Pier' };
+    stay.onboard.roomNumber = 'L232';
+    return stay;
+  };
+
+  it('reads the vessel and both ends, and no lodging place', () => {
+    const form = stayFormFrom(ship(), NO_BOOKINGS);
+    expect(form.place).toBeNull();
+    expect(form.onboard).toMatchObject({
+      kind: 'ship',
+      vessel: 'Test Ship',
+      boardAt: { id: 'p_dock', label: 'Dock' },
+      leaveAt: { id: 'p_pier', label: 'Pier' },
+    });
+  });
+
+  it('saves a changed vessel and end, keeping the stay onboard', () => {
+    const stay = ship();
+    const form = stayFormFrom(stay, NO_BOOKINGS);
+    const onboard = {
+      ...form.onboard!,
+      vessel: ' Other Ship ',
+      leaveAt: { id: 'p_far', label: 'Far' },
+    };
+    expect(applyStayForm(stay, { ...form, onboard })).toBeNull();
+    expect(stay.onboard).toMatchObject({
+      vessel: 'Other Ship',
+      leaveAt: { id: 'p_far', label: 'Far' },
+      roomNumber: 'L232',
+    });
+    expect(stay.lodging).toBeUndefined();
+  });
+
+  it('saves and clears when boarding closes, on the check-in date', () => {
+    const stay = ship();
+    stay.checkInAt = '2027-07-17T15:00';
+    stay.checkOutAt = '2027-07-24T07:30';
+    const form = stayFormFrom(stay, NO_BOOKINGS);
+    expect(form.onboard?.boardingEndsTime).toBeNull();
+    const set = (boardingEndsTime: string | null) => ({
+      ...form,
+      onboard: { ...form.onboard!, boardingEndsTime },
+    });
+    expect(applyStayForm(stay, set('20:30'))).toBeNull();
+    expect(stay.onboard.boardingEndsAt).toBe('2027-07-17T20:30');
+    expect(stayFormFrom(stay, NO_BOOKINGS).onboard?.boardingEndsTime).toBe('20:30');
+    expect(applyStayForm(stay, set(null))).toBeNull();
+    expect(stay.onboard.boardingEndsAt).toBeUndefined();
+    // Closing before it opens is outside the cruise.
+    expect(applyStayForm(stay, set('14:00'))).toMatch(/Boarding closes .* outside the cruise/);
+  });
+
+  it('turns down a stay with no vessel name or an end with no place', () => {
+    const stay = ship();
+    const form = stayFormFrom(stay, NO_BOOKINGS);
+    const blank = { id: null, label: ' ' };
+    expect(applyStayForm(stay, { ...form, onboard: { ...form.onboard!, vessel: ' ' } })).toMatch(
+      /Name the ship or train/,
+    );
+    expect(applyStayForm(stay, { ...form, onboard: { ...form.onboard!, boardAt: blank } })).toMatch(
+      /where guests get on/,
+    );
+    expect(applyStayForm(stay, { ...form, onboard: { ...form.onboard!, leaveAt: blank } })).toMatch(
+      /where guests get off/,
+    );
   });
 });

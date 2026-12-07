@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import { buildLiveDays } from './liveDays';
 import {
@@ -15,7 +16,7 @@ import {
   wholeDayMove,
 } from './moveToDay';
 import { buildTripView } from './tripModel';
-import type { Activity, Leg, Stay, Transit, TripData } from './types';
+import type { Activity, Leg, LodgingStay, OnboardStay, Stay, Transit, TripData } from './types';
 
 const LEG_A: Leg = {
   _id: 'leg_a',
@@ -83,7 +84,12 @@ function transit(id: string, departsAt: string, arrivesAt: string | null): Trans
   };
 }
 
-function stay(id: string, checkInAt: string, checkOutAt: string, extra: Partial<Stay> = {}): Stay {
+function stay(
+  id: string,
+  checkInAt: string,
+  checkOutAt: string,
+  extra: Partial<LodgingStay> | Partial<OnboardStay> = {},
+): Stay {
   return {
     _id: id,
     legId: 'leg_a',
@@ -94,7 +100,7 @@ function stay(id: string, checkInAt: string, checkOutAt: string, extra: Partial<
     bookingId: null,
     images: [],
     ...extra,
-  };
+  } as Stay;
 }
 
 const plain = (members: Partial<MoveMembers>): MoveMembers[] => [
@@ -176,6 +182,7 @@ describe('moving entries to another day', () => {
     const data = trip();
     data.stays.push(
       stay('ship', '2027-07-17T15:00', '2027-07-24T07:30', {
+        ...shipStay('Ship', {}, { boardingEndsAt: '2027-07-17T20:30' }),
         portCalls: [
           {
             kind: 'port',
@@ -196,6 +203,7 @@ describe('moving entries to another day', () => {
     expect(s.checkInAt).toBe('2027-07-10T15:00');
     expect(s.checkOutAt).toBe('2027-07-17T07:30');
     expect(s.legId).toBe('leg_b');
+    expect(s.onboard?.boardingEndsAt).toBe('2027-07-10T20:30');
     expect(s.portCalls?.[0]).toMatchObject({
       arrivesAt: '2027-07-14T06:30',
       departsAt: '2027-07-14T16:15',
@@ -605,6 +613,7 @@ describe('shifting whole legs', () => {
     data.transits.push({ ...transit('t', '2027-07-06T08:00', '2027-07-06T10:00'), legId: 'leg_b' });
     data.stays.push(
       stay('s', '2027-07-06T15:00', '2027-07-08T11:00', {
+        ...shipStay(),
         legId: 'leg_b',
         portCalls: [
           {

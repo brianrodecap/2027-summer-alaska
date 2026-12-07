@@ -1,7 +1,8 @@
 import { stayWhenLabel } from '../../model/entityDetails';
-import { dotted, hasPlaceInfo, lodgingBits, placeFromLodging } from '../../model/formatting';
+import { dotted, hasPlaceInfo, lodgingBits } from '../../model/formatting';
+import { stayRoom, stayRowPlace } from '../../model/stayPlaces';
 import { dateOnly, stayNights, stayZone } from '../../model/tripModel';
-import type { EnrichedStay, Place } from '../../model/types';
+import type { EnrichedStay, Place, StayRelation } from '../../model/types';
 import { useHeroImageSelect } from '../../state/useHeroImageSelect';
 import { useStayPlaceImagePersist } from '../../state/usePlaceImagePersist';
 import { BookingClockNote } from '../day/BookingClockNote';
@@ -13,21 +14,20 @@ import { PlacePanel } from './PlacePanel';
 // What a stay's card adds when it opens.
 
 export function StayLines({ stay }: { stay: EnrichedStay }) {
-  const place = placeFromLodging(stay.lodging);
-  const bits = dotted(lodgingBits(stay.lodging));
+  const bits = dotted(lodgingBits(stayRoom(stay)));
   return (
     <>
       <CardLine>{stayWhenLabel(stay)}</CardLine>
       <BookingClockNote
         at={stay.checkInAt}
         bookingZone={stayZone(stay)}
-        placeZone={place?.timeZone}
+        placeZone={stayRowPlace(stay, 'Check in')?.timeZone}
         label="Check-in"
       />
       <BookingClockNote
         at={stay.checkOutAt}
-        bookingZone={stayZone(stay)}
-        placeZone={place?.timeZone}
+        bookingZone={stayZone(stay, 'Check out')}
+        placeZone={stayRowPlace(stay, 'Check out')?.timeZone}
         label="Check-out"
       />
       {bits && <CardLine quiet>{bits}</CardLine>}
@@ -46,9 +46,19 @@ export function StayExtras({ stay }: { stay: EnrichedStay }) {
   );
 }
 
-function StayPlace({ stay, place }: { stay: EnrichedStay; place: Place }) {
-  const onSelectImage = useHeroImageSelect('stay', stay._id);
-  const onAutoImage = useStayPlaceImagePersist(stay);
+function StayPlace({
+  stay,
+  place,
+  relation,
+}: {
+  stay: EnrichedStay;
+  place: Place;
+  relation: StayRelation;
+}) {
+  const heroSelect = useHeroImageSelect('stay', stay._id);
+  const onAutoImage = useStayPlaceImagePersist(stay, relation);
+  // An onboard stay's own photos are the vessel's; a terminal's photo is its place's.
+  const onSelectImage = stay.onboard ? onAutoImage : heroSelect;
   return (
     <GoogleBox fromGoogle={Boolean(place.id)}>
       <PlacePanel place={place} onSelectImage={onSelectImage} onAutoImage={onAutoImage} />
@@ -56,7 +66,9 @@ function StayPlace({ stay, place }: { stay: EnrichedStay; place: Place }) {
   );
 }
 
-export function StayGoogle({ stay }: { stay: EnrichedStay }) {
-  const place = placeFromLodging(stay.lodging);
-  return place && hasPlaceInfo(place) ? <StayPlace stay={stay} place={place} /> : null;
+export function StayGoogle({ stay, relation }: { stay: EnrichedStay; relation: StayRelation }) {
+  const place = stayRowPlace(stay, relation);
+  return place && hasPlaceInfo(place) ? (
+    <StayPlace stay={stay} place={place} relation={relation} />
+  ) : null;
 }

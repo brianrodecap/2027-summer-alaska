@@ -17,6 +17,7 @@ import { usePlaceCoordinates } from '../../hooks/usePlaceCoordinates';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
 import {
   isAboardHop,
+  isVia,
   mapRefRowId,
   mapRouteNodes,
   numberedMapStops,
@@ -249,6 +250,7 @@ function PlaceMarker({
         position={coordinates}
         color={color}
         glyph={label}
+        via={stop.refs.every(isVia)}
         name={stop.place.label}
         active={active}
         onClick={() => {

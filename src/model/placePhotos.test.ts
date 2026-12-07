@@ -209,10 +209,10 @@ describe('resolveImage', () => {
 
     // A row re-rendering gets the very same object back, not an equal copy.
     expect(peekImage(first, 'card')).toBe(peekImage(first, 'card'));
-    expect(peekImage(first, 'card')?.src).toMatch(/\/photos\/x\/media\?maxWidthPx=240&/);
+    expect(peekImage(first, 'card')?.src).toMatch(/\/photos\/x\/media\?maxWidthPx=144&/);
     expect(peekImage(first, 'hero')?.src).toMatch(/\/photos\/x\/media\?maxWidthPx=1600&/);
     // Same author and size, told apart only by which of the two it was.
-    expect(peekImage(second, 'card')?.src).toMatch(/\/photos\/y\/media\?maxWidthPx=240&/);
+    expect(peekImage(second, 'card')?.src).toMatch(/\/photos\/y\/media\?maxWidthPx=144&/);
   });
 
   it('draws nothing after a failed lookup, and tries again only after a while', async () => {

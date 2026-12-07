@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import { buildTimeline, type TimelineSelections } from './timeline';
 import { buildTripView } from './tripModel';
-import type { Activity, Stay, Transit, TripData } from './types';
+import type { Activity, LodgingStay, OnboardStay, Stay, Transit, TripData } from './types';
 
 // Synthetic fixtures only — never the real trip JSON.
 function tripData(): TripData {
@@ -66,7 +67,7 @@ function transit(extra: Partial<Transit> = {}): Transit {
   };
 }
 
-function stay(extra: Partial<Stay> = {}): Stay {
+function stay(extra: Partial<LodgingStay> | Partial<OnboardStay> = {}): Stay {
   return {
     _id: 's1',
     legId: 'leg_test',
@@ -77,7 +78,7 @@ function stay(extra: Partial<Stay> = {}): Stay {
     bookingId: null,
     images: [],
     ...extra,
-  };
+  } as Stay;
 }
 
 const none: TimelineSelections = {
@@ -86,6 +87,51 @@ const none: TimelineSelections = {
   mealOptionPicks: new Map(),
 };
 const ids = (events: { id: string }[]) => events.map((e) => e.id);
+
+describe('a stay’s check in and check out events', () => {
+  const place = (id: string, label: string) => ({ id, label });
+
+  it('sit at a lodging’s place', () => {
+    const data = tripData();
+    data.stays.push(stay());
+    const { events } = buildTimeline(data, none);
+    expect(events.map((e) => [e.kind, e.place?.id])).toEqual([
+      ['check-in', 'p_lodge'],
+      ['check-out', 'p_lodge'],
+    ]);
+  });
+
+  it('sit at where an onboard stay boards and where it leaves', () => {
+    const data = tripData();
+    data.stays.push(
+      stay({
+        ...shipStay('Ship', { boardAt: place('p_dock', 'Dock'), leaveAt: place('p_pier', 'Pier') }),
+      }),
+    );
+    const { events } = buildTimeline(data, none);
+    expect(events.map((e) => [e.kind, e.place?.id])).toEqual([
+      ['check-in', 'p_dock'],
+      ['check-out', 'p_pier'],
+    ]);
+  });
+
+  it('read an onboard stay’s check-out on the clock of where it leaves', () => {
+    const data = tripData();
+    data.stays.push(
+      stay({
+        ...shipStay('Ship', {
+          boardAt: { id: 'p_dock', label: 'Dock', timeZone: 'America/Anchorage' },
+          leaveAt: { id: 'p_pier', label: 'Pier', timeZone: 'America/Vancouver' },
+        }),
+      }),
+    );
+    const { events } = buildTimeline(data, none);
+    expect(events.map((e) => [e.kind, e.zone])).toEqual([
+      ['check-in', 'America/Anchorage'],
+      ['check-out', 'America/Vancouver'],
+    ]);
+  });
+});
 
 describe('buildTimeline', () => {
   describe('a booking’s own clock (clockZone)', () => {

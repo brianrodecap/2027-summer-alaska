@@ -105,6 +105,11 @@ export function placeholderData(data: TripData, golden: GoldenDocument): TripDat
       copy.lodging = { place: copy.lodging.place, roomType: null };
       delete copy.portCalls;
     }
+    if ('onboard' in copy && copy.onboard) {
+      const { kind, vessel, boardAt, leaveAt } = copy.onboard;
+      copy.onboard = { kind, vessel, boardAt, leaveAt };
+      delete copy.portCalls;
+    }
     return copy;
   };
   // A booking a Leg shares with a reset entry (a cruise fare on its leg and

@@ -11,6 +11,7 @@ import type {
   EnrichedStay,
   EnrichedTransit,
   Image,
+  StayRelation,
 } from '../model/types';
 import { usePatchEntity } from './useHeroImageSelect';
 
@@ -35,11 +36,11 @@ export function useActivityPlaceImagePersist(
   );
 }
 
-export function useStayPlaceImagePersist(stay: EnrichedStay | null) {
+export function useStayPlaceImagePersist(stay: EnrichedStay | null, relation: StayRelation) {
   const patchEntity = usePatchEntity('stay', stay?._id);
   return useCallback(
-    (image: Image) => patchEntity((e) => withStayPlaceImage(e, image)),
-    [patchEntity],
+    (image: Image) => patchEntity((e) => withStayPlaceImage(e, image, relation)),
+    [patchEntity, relation],
   );
 }
 

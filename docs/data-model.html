@@ -848,7 +848,8 @@
   images: [],
 }</code></pre>
         <p class="schema-label">
-          Booked — cruise cabin (roomType/roomNumber stretched to fit a berth, not a room)
+          Booked — cruise cabin: an <em>onboard</em> stay, with <code>onboard</code> where a lodging
+          has <code>lodging</code>
         </p>
         <pre class="schema"><code>{
   _id: 'stay_cruise',
@@ -856,11 +857,15 @@
   scenarioId: null,
   checkInAt:  '2027-07-17T15:00',
   checkOutAt: '2027-07-24T07:30',
-  lodging: {
-    place: { id: null, label: 'Discovery Princess' },
-    roomType: 'Balcony (Cat. BC)', roomNumber: 'L232', campsite: null,
-    bedConfiguration: 'Convertible twins',   // added: cruise-specific,
-    deckGroup: 'Upper', shipZone: 'Mid-Forward', // no hotel Stay needs these
+  onboard: {                       // a berth that travels; no `lodging`, no Place
+    kind: 'ship',                  // 'ship' | 'train'
+    vessel: 'Discovery Princess',  // it moves, so it is a name, never a Place
+    boardAt: { id: 'ChIJmVCAZBYNyFYRgccbPfb2SBI', label: 'Whittier Alaska Cruise Ship Terminal 1' },
+    leaveAt: { id: 'ChIJA-6x0YJxhlQRGOI1wy_va1g', label: 'Canada Place Cruise Ship Terminal' },
+    boardingEndsAt: '2027-07-17T20:30',      // all aboard: Check in runs checkInAt to here
+    roomType: 'Balcony (Cat. BC)', roomNumber: 'L232',
+    bedConfiguration: 'Convertible twins',
+    deckGroup: 'Upper', shipZone: 'Mid-Forward',   // a ship's stateroom
   },
   bookingId: 'booking_leg_cruise',   // the same document leg_cruise points at — one fare, stored once
   packages: [                    // Package[] | null — optional paid add-ons this
@@ -1025,11 +1030,21 @@
             text stopped being a special case just because it happened to live on a specific field.
           </li>
           <li>
-            <strong>bedConfiguration/deckGroup/shipZone extend <code>lodging</code></strong> for the
-            cruise cabin — the same "type-specific detail a Google Place can't carry" reasoning that
-            already justifies <code>roomType</code>/<code>roomNumber</code>/<code>campsite</code>,
-            just for a berth instead of a hotel room. Populated only on <code>stay_cruise</code>; no
-            hotel or campsite Stay needs them.
+            <strong>A Stay is a lodging or an onboard stay</strong> (<code>lodging</code> xor
+            <code>onboard</code>; <code>Stay</code> is the union of <code>LodgingStay</code> and
+            <code>OnboardStay</code>). A lodging sits at one place for all of it, so Check in,
+            Staying and Check out are all there. An onboard stay (a cruise cabin, a sleeper car)
+            travels: it has a <code>vessel</code> name, not a Place, and guests get on at
+            <code>boardAt</code> and off at <code>leaveAt</code>. Check in sits at
+            <code>boardAt</code> and Check out at <code>leaveAt</code>, each a real, resolvable
+            place with its own map number; Staying, in between, has no place. Boarding and getting
+            off are scheduled moments among the day's plans, not the day's edges, so an onboard
+            Check in is not pinned to the end of the day nor Check out to its start. Boarding is a
+            window: <code>boardingEndsAt</code> is when it closes (all aboard).
+            <code>deckGroup</code>/<code>shipZone</code> and <code>portCalls</code> live on the
+            onboard stay, the bed and room fields on either. This replaces the earlier shape, where
+            the cruise was a lodging named for the ship with no place id and two stand-in activities
+            (board, disembark) stood for its Check in and Check out.
           </li>
           <li>
             <strong>partySize/equipment/vehicleCount extend <code>lodging</code></strong> the same
@@ -1685,15 +1700,14 @@
             this shape. Surfaced by two of this trip's own MealOption candidates: a cruise-ship
             specialty restaurant (Sabatini's, Crown Grill) has no static geolocation to resolve at
             all — the venue's location is relative to the ship, not the earth, the same reason
-            <code>stay_cruise.lodging.place.id</code> is itself <code>null</code> — while a
-            Ketchikan shore restaurant (Alaska Fish House, Annabelle's) has a real, resolvable
-            address that just hasn't been looked up yet. Both read identically as
-            <code>id: null</code>; the presentation tier renders <code>label</code> either way and
-            simply skips the live Places lookup panel when <code>id</code> is absent (see
-            <code>places.js</code>) rather than showing a loading state that can only ever resolve
-            to "unavailable." Distinct from <code>place: null</code> itself, which still means no
-            resolvable venue at all — self-catered, included with no venue to name, or genuinely not
-            yet named.
+            <code>stay_cruise</code> has no place at all — while a Ketchikan shore restaurant
+            (Alaska Fish House, Annabelle's) has a real, resolvable address that just hasn't been
+            looked up yet. Both read identically as <code>id: null</code>; the presentation tier
+            renders <code>label</code> either way and simply skips the live Places lookup panel when
+            <code>id</code> is absent (see <code>places.js</code>) rather than showing a loading
+            state that can only ever resolve to "unavailable." Distinct from
+            <code>place: null</code> itself, which still means no resolvable venue at all —
+            self-catered, included with no venue to name, or genuinely not yet named.
           </li>
         </ul>
       </article>

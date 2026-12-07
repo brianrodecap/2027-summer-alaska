@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { addDaysStr } from './tripModel';
 import { createWeatherClient, isAtSea, onLocalClock } from './weather';
 
-const lodging = (extra: { deckGroup?: string; shipZone?: string }) => ({
-  stays: [{ lodging: { place: { id: null, label: 'Lodging' }, ...extra } }],
+const onboard = (kind: 'ship' | 'train') => ({
+  stays: [shipStay('Vessel', {}, { kind })],
 });
 
 describe('whether a day is spent aboard', () => {
-  it('is when the lodging is a cabin with a deck or a ship zone', () => {
-    expect(isAtSea(lodging({ deckGroup: 'Upper' }))).toBe(true);
-    expect(isAtSea(lodging({ shipZone: 'Aft' }))).toBe(true);
+  it('is when a stay is aboard a ship', () => {
+    expect(isAtSea(onboard('ship'))).toBe(true);
   });
 
-  it('is not for any other lodging, or none', () => {
-    expect(isAtSea(lodging({}))).toBe(false);
+  it('is not for a sleeper train, a lodging, or no stay', () => {
+    expect(isAtSea(onboard('train'))).toBe(false);
+    expect(isAtSea({ stays: [{ onboard: undefined }] })).toBe(false);
     expect(isAtSea({ stays: [] })).toBe(false);
   });
 });

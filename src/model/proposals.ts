@@ -13,6 +13,7 @@ import { isDateTime } from './dateTime';
 import type { QueuedImport } from './documentImport';
 import {
   blankActivity,
+  blankOnboardStay,
   blankPackage,
   blankStay,
   blankTransit,
@@ -30,6 +31,7 @@ import {
 import { DINING_FORMAT_LABEL, MEAL_TYPES, NOTE_KINDS, sameName } from './formatting';
 import { isIsoDate } from './isoDate';
 import { allPackages } from './packages';
+import { stayRowPlace } from './stayPlaces';
 import {
   activityHeadline,
   activityRefId,
@@ -53,6 +55,7 @@ import type {
   MealType,
   Money,
   NoteKind,
+  OnboardKind,
   Package,
   Payable,
   Place,
@@ -110,6 +113,13 @@ export interface ProposedChanges {
   bedConfiguration?: string;
   deckGroup?: string; // a ship's stateroom: its deck group and zone
   shipZone?: string;
+  // An onboard stay (a cruise cabin, a sleeper car) instead of a lodging: what it
+  // rides on, and where guests get on and off. Check in and Check out sit at those.
+  vessel?: string;
+  vesselKind?: OnboardKind;
+  boardAt?: ProposedPlace;
+  leaveAt?: ProposedPlace;
+  boardingEndsAt?: string; // when boarding closes: Check in runs checkInAt to here
   portCalls?: ProposedPortCall[]; // a cruise's stops; replaces the stay's list
   departsAt?: string;
   arrivesAt?: string;
@@ -154,6 +164,11 @@ const FIELDS_BY_KIND: Record<EditKind, ReadonlySet<string>> = {
     'bedConfiguration',
     'deckGroup',
     'shipZone',
+    'vessel',
+    'vesselKind',
+    'boardAt',
+    'leaveAt',
+    'boardingEndsAt',
     'portCalls',
     'clockZone',
     'packages',
@@ -317,6 +332,26 @@ export const PROPOSAL_PROPERTIES = {
         description: "A ship's stateroom deck group, e.g. 'Upper'.",
       },
       shipZone: { type: 'string', description: "A ship's stateroom zone, e.g. 'Mid-Forward'." },
+      vessel: {
+        type: 'string',
+        description:
+          "An onboard stay's ship or train, by name ('Discovery Princess'). Give it with vesselKind, boardAt and leaveAt instead of lodging.",
+      },
+      vesselKind: { type: 'string', enum: ['ship', 'train'] },
+      boardAt: {
+        ...PLACE,
+        description:
+          'Where guests get on: the cruise terminal or station. Check in is here. Onboard stay only.',
+      },
+      leaveAt: {
+        ...PLACE,
+        description: 'Where guests get off. Check out is here. Onboard stay only.',
+      },
+      boardingEndsAt: {
+        type: 'string',
+        description:
+          'Onboard stay only: when boarding closes (all aboard), local date-time on the boarding place’s clock. Check in is the window from checkInAt to here.',
+      },
       portCalls: {
         type: 'array',
         description: "A cruise's stops, in order; replaces the stay's list.",
@@ -535,7 +570,7 @@ export const IMPORT_CONVENTIONS = [
   'A fee the booking’s total leaves out and the party pays at the property (a resort fee, parking) is a package on the stay with payable atProperty; a nightly rate is per night, its amount the rate. Parking requires a car, a pet fee a pet.',
   'A tour sold as flights out and back is those two flights, not also an activity. What its price covers beyond the flights is one package named "Included with your tour" on the outbound, its benefits one line each. A meal it covers is the day’s meal entry, diningFormat included-with-transit, includedWith the outbound, its place where it is served (the destination unless the document says otherwise). When the meal is covered by one named package instead (a package’s own benefit), diningFormat is package and includedWith is that package’s id, or the key given to it in the same or an earlier proposal.',
   'A lodge shuttle included with a room is two transits, in at check-in and out at check-out, between the meeting point and the lodge.',
-  'A cruise’s stops between embarking and disembarking are portCalls on the cabin’s stay — port for one guests go ashore at, scenic for one the ship cruises past — each with its arrival and its all-aboard departure. Embarking and disembarking are the stay’s check-in and check-out.',
+  'A cruise cabin (or a sleeper car) is an onboard stay, not a lodging: vessel is the ship’s name, vesselKind ship or train, boardAt the terminal or station guests get on at and leaveAt where they get off, each with its placeId. Embarking and disembarking are the stay’s check-in and check-out, at those two places; the nights between have no place. A cruise’s stops between them are portCalls on the stay — port for one guests go ashore at, scenic for one the ship cruises past — each with its arrival and its all-aboard departure. The cabin’s deck group and zone are deckGroup and shipZone.',
   'A booking the seller still has to confirm (a request received, payment yet to be processed) has status requested.',
   'A rental car is two activities at the rental office: picking it up, which carries the booking, and dropping it off. The driving itself is the trip’s own drives, not a transit from the office back to it.',
   'A credit the booking gives (onboard credit, a shore excursion credit) is money toward spending, not a cost: a benefit line of the package it comes with, or a note — never a package with a cost.',
@@ -673,6 +708,8 @@ export function proposalState(data: TripData): ProposalState {
 export function entryPlaces(entry: Entity): Place[] {
   const places = [
     'lodging' in entry ? entry.lodging?.place : undefined,
+    'onboard' in entry ? entry.onboard?.boardAt : undefined,
+    'onboard' in entry ? entry.onboard?.leaveAt : undefined,
     ...('portCalls' in entry ? (entry.portCalls ?? []).map((call) => call.place) : []),
     'from' in entry ? entry.from : undefined,
     'to' in entry ? entry.to : undefined,
@@ -687,6 +724,8 @@ export function proposedPlaces({ changes, addOption }: ChangeProposal): Proposed
   const c: Partial<ChangeProposal['changes']> = changes ?? {};
   return [
     c.lodging,
+    c.boardAt,
+    c.leaveAt,
     c.from,
     c.to,
     c.place,
@@ -902,6 +941,7 @@ export function shapeErrors(p: ChangeProposal): string[] {
   });
   for (const key of [
     'text',
+    'vessel',
     'roomType',
     'roomNumber',
     'bedConfiguration',
@@ -915,7 +955,7 @@ export function shapeErrors(p: ChangeProposal): string[] {
   ] as const) {
     if (c[key] !== undefined && typeof c[key] !== 'string') errors.push(`${key} must be text.`);
   }
-  for (const key of ['lodging', 'from', 'to', 'place'] as const) {
+  for (const key of ['lodging', 'from', 'to', 'place', 'boardAt', 'leaveAt'] as const) {
     const place = c[key] as { label?: unknown } | undefined;
     if (place !== undefined && (!isObject(place) || typeof place.label !== 'string')) {
       errors.push(`${key} must be a place with a label.`);
@@ -1129,7 +1169,14 @@ function validateFields(
       );
     }
   }
-  for (const key of ['checkInAt', 'checkOutAt', 'departsAt', 'arrivesAt', 'startAt'] as const) {
+  for (const key of [
+    'checkInAt',
+    'checkOutAt',
+    'boardingEndsAt',
+    'departsAt',
+    'arrivesAt',
+    'startAt',
+  ] as const) {
     if (c[key] !== undefined && !isDateTime(c[key])) {
       errors.push(`${key} must be a local date-time like 2027-07-11T08:00.`);
     }
@@ -1282,6 +1329,49 @@ function validateBooking(p: ChangeProposal, state: ProposalState): string[] {
   return errors;
 }
 
+// A stay is a lodging or an onboard stay, never both: Check in and Check out sit
+// at a lodging's place, or at the terminals an onboard stay boards and leaves at.
+// The one check every path to a Stay goes through (validateAsSaved), so a field
+// of the other kind is refused by name rather than landing where nothing reads it.
+const LODGING_FIELDS = ['roomType', 'roomNumber', 'bedConfiguration'] as const;
+const CABIN_FIELDS = [...LODGING_FIELDS, 'deckGroup', 'shipZone'] as const;
+const ONBOARD_ONLY = [
+  'vessel',
+  'vesselKind',
+  'boardAt',
+  'leaveAt',
+  'boardingEndsAt',
+  'deckGroup',
+  'shipZone',
+] as const;
+const namesOnboard = (c: ProposedChanges) =>
+  c.vessel !== undefined || c.vesselKind !== undefined || !!c.boardAt || !!c.leaveAt;
+
+function stayKindProblems(c: ProposedChanges, base: Stay | undefined): string[] {
+  const onboard = base ? !!base.onboard : namesOnboard(c);
+  if (!onboard) {
+    const wrong = [...ONBOARD_ONLY, 'portCalls' as const].filter((key) => c[key] !== undefined);
+    return wrong.length
+      ? [
+          `${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} for an onboard stay (a cruise cabin, a sleeper car), and this stay is a lodging. An onboard stay is created with vessel, vesselKind, boardAt and leaveAt.`,
+        ]
+      : [];
+  }
+  const problems: string[] = [];
+  if (c.lodging !== undefined) {
+    problems.push(
+      'lodging is for a stay at one place; an onboard stay has a vessel, and its Check in and Check out sit at boardAt and leaveAt.',
+    );
+  }
+  if (!base) {
+    const missing = (['vessel', 'vesselKind', 'boardAt', 'leaveAt'] as const).filter(
+      (key) => !c[key],
+    );
+    if (missing.length) problems.push(`A new onboard stay needs ${missing.join(', ')}.`);
+  }
+  return problems;
+}
+
 // Checks on the entry as it would be saved: its times in order, a cruise's port
 // calls inside it, what its packages require, and where an added option goes.
 function validateAsSaved(
@@ -1305,6 +1395,7 @@ function validateAsSaved(
   }
   if (p.kind === 'stay') {
     const s = entry as Stay;
+    errors.push(...stayKindProblems(c, base as Stay | undefined));
     // Every port call the stay ends up with — restated or already on it, since
     // moving the cruise can leave the stored ones outside it.
     const restate = c.portCalls ? '' : ' Restate portCalls for the new dates.';
@@ -2023,12 +2114,16 @@ function applyChanges(
   };
 
   if (p.kind === 'stay') {
-    const s = base ? (structuredClone(base) as Stay) : blankStay(p.legId ?? '', p.date ?? '');
+    const s = base
+      ? (structuredClone(base) as Stay)
+      : namesOnboard(c)
+        ? blankOnboardStay(p.legId ?? '', p.date ?? '')
+        : blankStay(p.legId ?? '', p.date ?? '');
     if (!base && p.scenarioId) s.scenarioId = p.scenarioId;
     if (c.checkInAt) s.checkInAt = c.checkInAt;
     if (c.checkOutAt) s.checkOutAt = c.checkOutAt;
-    const lodgingBefore = s.lodging?.place;
-    if (c.portCalls) {
+    const homeBefore = stayRowPlace(s, 'Check in');
+    if (c.portCalls && s.onboard) {
       // A restated call keeps what the stay already had for the same port —
       // its resolved place and any times the proposal leaves out.
       const earlier = s.portCalls ?? [];
@@ -2074,20 +2169,30 @@ function applyChanges(
         };
       });
     }
-    const details = [
-      'roomType',
-      'roomNumber',
-      'bedConfiguration',
-      'deckGroup',
-      'shipZone',
-    ] as const;
-    if (c.lodging || details.some((key) => c[key])) {
-      const lodging = s.lodging ?? { place: { id: null, label: '' } };
-      if (c.lodging) lodging.place = restate('lodging', c.lodging, lodging.place);
-      for (const key of details) if (c[key]) lodging[key] = c[key];
-      s.lodging = lodging;
+    // Which kind the stay is was settled by stayKindProblems: a change that
+    // names a vessel or a boarding place is for an onboard stay, whatever the
+    // base is, so the other kind's fields never land on it.
+    if (s.onboard) {
+      const { onboard } = s;
+      if (c.vessel) onboard.vessel = c.vessel;
+      if (c.vesselKind) onboard.kind = c.vesselKind;
+      if (c.boardingEndsAt) onboard.boardingEndsAt = c.boardingEndsAt;
+      if (c.boardAt) onboard.boardAt = restate('boardAt', c.boardAt, onboard.boardAt);
+      if (c.leaveAt) onboard.leaveAt = restate('leaveAt', c.leaveAt, onboard.leaveAt);
+      for (const key of CABIN_FIELDS) if (c[key]) onboard[key] = c[key];
+    } else {
+      const wanted = c.lodging || CABIN_FIELDS.some((key) => c[key]);
+      if (wanted) {
+        const lodging = s.lodging ?? { place: { id: null, label: '' } };
+        if (c.lodging) lodging.place = restate('lodging', c.lodging, lodging.place);
+        for (const key of LODGING_FIELDS) if (c[key]) lodging[key] = c[key];
+        s.lodging = lodging;
+      }
     }
-    setClockZone(s, clockAfterChange(s.clockZone, statedClock(c), lodgingBefore, s.lodging?.place));
+    setClockZone(
+      s,
+      clockAfterChange(s.clockZone, statedClock(c), homeBefore, stayRowPlace(s, 'Check in')),
+    );
     if (bookingId) s.bookingId = bookingId;
     return withPackages(s);
   }

@@ -570,7 +570,7 @@ function enrichedStay(overrides: Partial<EnrichedStay>): EnrichedStay {
     notes: [],
     hasWarningNote: false,
     ...overrides,
-  };
+  } as EnrichedStay;
 }
 
 describe('Stay Check-out/Check-in drop targets', () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { applyBatch } from './askAIDrafts';
 import { isDateTime } from './dateTime';
 import { blankActivity, blankPackage, blankStay, blankTransit } from './editForms';
@@ -18,6 +19,14 @@ import {
   validateProposal,
 } from './proposals';
 import type { Activity, BookingStatus, MealType, Stay, Transit, TripData } from './types';
+
+// The trip with a cruise cabin on the same dates as its hotel: an onboard stay.
+function shipTrip(): TripData {
+  const data = trip();
+  const hotel = data.stays.find((s) => s._id === 'stay_hotel') as Stay;
+  data.stays.push({ ...hotel, _id: 'stay_ship', ...shipStay('Test Ship') } as Stay);
+  return data;
+}
 
 function trip(): TripData {
   const out: Transit = {
@@ -342,9 +351,9 @@ describe('queueFromProposals', () => {
   });
 
   it('writes a stateroom’s details and who a package covers', () => {
-    const state = proposalState(trip());
+    const state = proposalState(shipTrip());
     const cabin: ChangeProposal = {
-      entityId: 'stay_hotel',
+      entityId: 'stay_ship',
       kind: 'stay',
       changes: {
         roomNumber: 'L232',
@@ -357,7 +366,7 @@ describe('queueFromProposals', () => {
     expect(validateProposal(cabin, state)).toEqual([]);
     state.accepted.push(cabin);
     const stay = queueFromProposals(state)[0].entity as Stay;
-    expect(stay.lodging).toMatchObject({
+    expect(stay.onboard).toMatchObject({
       roomNumber: 'L232',
       deckGroup: 'Upper',
       shipZone: 'Mid-Forward',
@@ -366,7 +375,7 @@ describe('queueFromProposals', () => {
   });
 
   it('writes a cruise’s port calls, turning down one outside the sailing', () => {
-    const state = proposalState(trip());
+    const state = proposalState(shipTrip());
     state.placeSearches.placeIds.add('place_port');
     const call = (arrivesAt: string, departsAt: string) => ({
       kind: 'port' as const,
@@ -375,7 +384,7 @@ describe('queueFromProposals', () => {
       departsAt,
     });
     const cruise = (portCalls: ReturnType<typeof call>[]): ChangeProposal => ({
-      entityId: 'stay_hotel',
+      entityId: 'stay_ship',
       kind: 'stay',
       changes: { portCalls },
       why: 'Same sailing',
@@ -394,6 +403,112 @@ describe('queueFromProposals', () => {
         departsAt: '2027-06-27T22:00',
       },
     ]);
+  });
+
+  it('writes when boarding closes, turning down a time outside the sailing or on a lodging', () => {
+    const state = proposalState(shipTrip());
+    const closes = (entityId: string, boardingEndsAt: string): ChangeProposal => ({
+      entityId,
+      kind: 'stay',
+      changes: { boardingEndsAt },
+      why: 'Same sailing',
+    });
+    expect(validateProposal(closes('stay_ship', '2027-06-20T20:30'), state)[0]).toMatch(
+      /Boarding closes .* outside the cruise/,
+    );
+    expect(validateProposal(closes('stay_ship', 'eight thirty'), state)[0]).toMatch(
+      /boardingEndsAt must be a local date-time/,
+    );
+    expect(validateProposal(closes('stay_hotel', '2027-06-27T20:30'), state)[0]).toMatch(
+      /boardingEndsAt is for an onboard stay/,
+    );
+    const ok = closes('stay_ship', '2027-06-27T20:30');
+    expect(validateProposal(ok, state)).toEqual([]);
+    state.accepted.push(ok);
+    expect((queueFromProposals(state)[0].entity as Stay).onboard?.boardingEndsAt).toBe(
+      '2027-06-27T20:30',
+    );
+  });
+
+  describe('a stay is a lodging or an onboard stay, never both', () => {
+    const stayChange = (entityId: string, changes: ChangeProposal['changes']): ChangeProposal => ({
+      entityId,
+      kind: 'stay',
+      changes,
+      why: 'Same booking',
+    });
+
+    it('turns down a cabin or vessel field on a lodging, by name', () => {
+      const state = proposalState(shipTrip());
+      for (const changes of [
+        { deckGroup: 'Upper' },
+        { shipZone: 'Aft' },
+        { vessel: 'Test Ship' },
+        { vesselKind: 'ship' as const },
+        { boardAt: { label: 'Dock' } },
+        { leaveAt: { label: 'Dock' } },
+      ]) {
+        const [problem] = validateProposal(stayChange('stay_hotel', changes), state);
+        expect(problem).toMatch(`${Object.keys(changes)[0]} is for an onboard stay`);
+      }
+    });
+
+    it('turns down a lodging on an onboard stay', () => {
+      const state = proposalState(shipTrip());
+      const [problem] = validateProposal(
+        stayChange('stay_ship', { lodging: { label: 'Test Hotel' } }),
+        state,
+      );
+      expect(problem).toMatch(/lodging is for a stay at one place/);
+    });
+
+    it('lets an onboard stay change its vessel and either end', () => {
+      const state = proposalState(shipTrip());
+      state.placeSearches.placeIds.add('place_dock');
+      const change = stayChange('stay_ship', {
+        vessel: 'Other Ship',
+        vesselKind: 'train',
+        boardAt: { placeId: 'place_dock', label: 'Dock' },
+      });
+      expect(validateProposal(change, state)).toEqual([]);
+      state.accepted.push(change);
+      expect((queueFromProposals(state)[0].entity as Stay).onboard).toMatchObject({
+        vessel: 'Other Ship',
+        kind: 'train',
+        boardAt: { id: 'place_dock', label: 'Dock' },
+      });
+    });
+
+    it('creates an onboard stay only with its vessel, kind and both ends', () => {
+      const state = proposalState(shipTrip());
+      state.placeSearches.placeIds.add('place_dock');
+      const dock = { placeId: 'place_dock', label: 'Dock' };
+      const created = (changes: ChangeProposal['changes']): ChangeProposal => ({
+        kind: 'stay',
+        legId: 'leg_t',
+        date: '2027-07-03',
+        changes,
+        why: 'New sailing',
+      });
+      const when = { checkInAt: '2027-07-03T15:00', checkOutAt: '2027-07-05T07:30' };
+      const [missing] = validateProposal(
+        created({ ...when, vessel: 'Test Ship', boardAt: dock }),
+        state,
+      );
+      expect(missing).toMatch(/A new onboard stay needs vesselKind, leaveAt/);
+      const whole = created({
+        ...when,
+        vessel: 'Test Ship',
+        vesselKind: 'ship',
+        boardAt: dock,
+        leaveAt: dock,
+      });
+      expect(validateProposal(whole, state)).toEqual([]);
+      state.accepted.push(whole);
+      const stay = queueFromProposals(state)[0].entity as Stay;
+      expect(stay.onboard).toMatchObject({ vessel: 'Test Ship', kind: 'ship' });
+      expect(stay.lodging).toBeUndefined();
+    });
   });
 
   it('keeps a booking’s price and confirmation when a proposal only changes its status', () => {
@@ -677,6 +792,7 @@ describe('second code-review fixes', () => {
     const data = trip();
     data.stays = data.stays.map((s) => ({
       ...s,
+      ...shipStay('Test Ship'),
       checkInAt: '2027-06-27T16:00',
       checkOutAt: '2027-07-02T08:00',
       portCalls: [
@@ -714,6 +830,7 @@ describe('second code-review fixes', () => {
       });
       data.stays = data.stays.map((s) => ({
         ...s,
+        ...shipStay('Test Ship'),
         checkInAt: '2027-06-27T16:00',
         checkOutAt: '2027-07-02T08:00',
         portCalls: [call('2027-06-28', ids[0]), call('2027-07-01', ids[1])],
@@ -824,10 +941,9 @@ describe('second code-review fixes', () => {
     });
     // Two resolved places by that name aren't picked between.
     const twice = trip();
-    twice.stays = twice.stays.map((s) => ({
-      ...s,
-      lodging: { place: { id: 'place_lodge_2', label: 'Remote Lodge' } },
-    }));
+    twice.stays = twice.stays.map(
+      (s) => ({ ...s, lodging: { place: { id: 'place_lodge_2', label: 'Remote Lodge' } } }) as Stay,
+    );
     expect(
       validateProposal(newDrive({ label: 'Remote Lodge' }), proposalState(twice)).join(),
     ).toMatch(
@@ -1010,6 +1126,7 @@ describe('second code-review fixes', () => {
     const data = trip();
     data.stays = data.stays.map((s) => ({
       ...s,
+      ...shipStay('Test Ship'),
       checkInAt: '2027-06-27T16:00',
       checkOutAt: '2027-06-30T08:00',
       portCalls: [
@@ -1078,6 +1195,7 @@ describe('second code-review fixes', () => {
     const port = { id: 'place_port', label: 'Test Port' };
     data.stays = data.stays.map((s) => ({
       ...s,
+      ...shipStay('Test Ship'),
       checkInAt: '2027-06-27T16:00',
       checkOutAt: '2027-07-02T08:00',
       portCalls: [
@@ -1124,6 +1242,7 @@ describe('second code-review fixes', () => {
     const data = trip();
     data.stays = data.stays.map((s) => ({
       ...s,
+      ...shipStay('Test Ship'),
       checkInAt: '2027-06-27T16:00',
       checkOutAt: '2027-07-02T08:00',
       portCalls: [
@@ -1297,6 +1416,16 @@ describe('validation of malformed tool input', () => {
     },
     why: 's',
   };
+  const boarding: ChangeProposal = {
+    entityId: 'stay_ship',
+    kind: 'stay',
+    changes: {
+      boardingEndsAt: '2027-06-27T20:30',
+      vessel: 'Test Ship',
+      boardAt: { label: 'Dock' },
+    },
+    why: 's',
+  };
   const meal: ChangeProposal = {
     entityId: 'act_lunch',
     kind: 'activity',
@@ -1329,6 +1458,7 @@ describe('validation of malformed tool input', () => {
   it.each([
     ['flight', flight],
     ['cruise', cruise],
+    ['boarding', boarding],
     ['meal', meal],
     [
       'seated flight',

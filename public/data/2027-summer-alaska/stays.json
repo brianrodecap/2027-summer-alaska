@@ -229,14 +229,43 @@
     "scenarioId": null,
     "checkInAt": "2027-07-17T15:00",
     "checkOutAt": "2027-07-24T07:30",
-    "lodging": {
-      "place": {
-        "id": null,
-        "label": "Discovery Princess"
+    "onboard": {
+      "kind": "ship",
+      "vessel": "Discovery Princess",
+      "boardAt": {
+        "id": "ChIJmVCAZBYNyFYRgccbPfb2SBI",
+        "label": "Whittier Alaska Cruise Ship Terminal 1",
+        "images": [
+          {
+            "placePhoto": {
+              "placeId": "ChIJmVCAZBYNyFYRgccbPfb2SBI"
+            },
+            "credit": null,
+            "caption": null
+          }
+        ]
       },
+      "leaveAt": {
+        "id": "ChIJA-6x0YJxhlQRGOI1wy_va1g",
+        "label": "Canada Place Cruise Ship Terminal",
+        "images": [
+          {
+            "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Canada_Place_-_Vancouver_052.jpg",
+            "credit": "Photo by ericnvntr / CC BY 2.0",
+            "caption": "Canada Place cruise terminal in downtown Vancouver"
+          },
+          {
+            "placePhoto": {
+              "placeId": "ChIJA-6x0YJxhlQRGOI1wy_va1g"
+            },
+            "credit": null,
+            "caption": null
+          }
+        ]
+      },
+      "boardingEndsAt": "2027-07-17T20:30",
       "roomType": "Balcony (Cat. BC)",
       "roomNumber": "L232",
-      "campsite": null,
       "bedConfiguration": "Convertible twins",
       "deckGroup": "Upper",
       "shipZone": "Mid-Forward"

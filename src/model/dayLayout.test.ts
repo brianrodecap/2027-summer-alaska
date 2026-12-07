@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
 import { rowOrder } from './dayLayout';
 import { buildLiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
-import type { Activity, DayRow, Scenario, Stay, Transit, TripData } from './types';
+import type {
+  Activity,
+  DayRow,
+  LodgingStay,
+  OnboardStay,
+  Scenario,
+  Stay,
+  Transit,
+  TripData,
+} from './types';
 
 // Synthetic fixtures only. Each test runs a trip through the real pipeline
 // (picks -> timeline -> layoutDay, via buildLiveDays) and checks the rows one
@@ -78,17 +88,18 @@ const transit = (extra: Partial<Transit> = {}): Transit => ({
   ...extra,
 });
 
-const stay = (extra: Partial<Stay> = {}): Stay => ({
-  _id: 's1',
-  legId: 'leg_test',
-  scenarioId: null,
-  checkInAt: '2027-06-01T15:00',
-  checkOutAt: '2027-06-03T11:00',
-  lodging: { place: { id: 'p_lodge', label: 'Lodge' } },
-  bookingId: null,
-  images: [],
-  ...extra,
-});
+const stay = (extra: Partial<LodgingStay> | Partial<OnboardStay> = {}): Stay =>
+  ({
+    _id: 's1',
+    legId: 'leg_test',
+    scenarioId: null,
+    checkInAt: '2027-06-01T15:00',
+    checkOutAt: '2027-06-03T11:00',
+    lodging: { place: { id: 'p_lodge', label: 'Lodge' } },
+    bookingId: null,
+    images: [],
+    ...extra,
+  }) as Stay;
 
 // A signature of a row list that ignores object identity: one line per row,
 // with a scenario box followed by its ACTIVE branch's rows, indented.
@@ -406,6 +417,7 @@ describe('layoutDay — ship calls', () => {
     const data = tripData();
     data.stays.push(
       stay({
+        ...shipStay(),
         portCalls: [
           {
             kind: 'scenic',
@@ -440,6 +452,7 @@ describe('layoutDay — ship calls', () => {
     const data = tripData();
     data.stays.push(
       stay({
+        ...shipStay(),
         portCalls: [
           {
             kind: 'port',

@@ -9,6 +9,7 @@ import { BookingChip } from '../shared/BookingChip';
 import { splitNotes } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
+import { RowFlatContext } from './dayPins';
 import { SelectedSectionContext } from './selectedSection';
 
 const MENU_WIDTH = 26;
@@ -111,6 +112,9 @@ export function RowCard({
   children?: ReactNode;
 }) {
   const inSelectedSection = useContext(SelectedSectionContext);
+  // A row the map doesn't number is a flat line: no card and no photo, until it
+  // opens and has more to say.
+  const flat = useContext(RowFlatContext);
   const { expanded, toggle } = useExpandedRow(details ? cardId : undefined);
   const open = expanded ? details : undefined;
   const { above, mid, below } = splitNotes(open?.notes ?? notes ?? []);
@@ -121,11 +125,17 @@ export function RowCard({
       data-card={cardId}
       sx={{
         position: 'relative',
-        border: 1,
-        borderColor: 'divider',
         borderRadius: 2,
         containerType: 'inline-size',
-        bgcolor: selected || inSelectedSection ? 'primary.container' : 'background.paper',
+        border: 1,
+        borderColor: flat && expanded ? 'divider' : 'transparent',
+        bgcolor: flat
+          ? expanded
+            ? 'background.paper'
+            : 'transparent'
+          : selected || inSelectedSection
+            ? 'primary.container'
+            : 'action.hover',
         p: `${CARD_PADDING_PX}px`,
         cursor: details ? 'pointer' : 'default',
         ...ABOVE_OPEN_SX,
@@ -175,7 +185,7 @@ export function RowCard({
         >
           {conditions}
         </Box>
-        <Box sx={{ gridArea: 'photo', justifySelf: 'end', ml: GAP }}>{photo}</Box>
+        {!flat && <Box sx={{ gridArea: 'photo', justifySelf: 'end', ml: GAP }}>{photo}</Box>}
         <Box sx={{ gridArea: 'menu', ml: GAP, width: MENU_WIDTH }}>{menu}</Box>
         <Box sx={{ gridArea: 'rest', minWidth: 0 }}>
           {open && <OpenPart>{open.lines}</OpenPart>}

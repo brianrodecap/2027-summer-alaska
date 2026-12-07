@@ -7,6 +7,7 @@ import type { BetaTool } from '@anthropic-ai/sdk/resources/beta/messages/message
 
 import { ToolInputError } from './askAITools';
 import { applyMoveToDay, movedFrom, type MoveMembers, moveNotes, wholeDays } from './moveToDay';
+import { stayName } from './stayPlaces';
 import type { TripData } from './types';
 
 export interface ProposedMove {
@@ -151,7 +152,7 @@ export function describeMove(proposal: ProposedMove, data: TripData): string[] {
     }),
     ...move.stayIds.map((id) => {
       const s = data.stays.find((x) => x._id === id);
-      return s?.lodging?.place?.label ?? 'Stay';
+      return (s && stayName(s)) ?? 'Stay';
     }),
   ];
   return proposal.moves.map((move) => {

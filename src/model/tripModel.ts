@@ -24,6 +24,7 @@ import type { EditKind, Entity } from './editForms';
 import { firstImage, MEAL_TYPE_LABEL, uniqueById } from './formatting';
 import { allPackages, packageHolders } from './packages';
 import { isReverseDrive, reverseVariant } from './routeReverse';
+import { isOnboard, stayName, stayRowPlace } from './stayPlaces';
 import type {
   Activity,
   ActivityRow,
@@ -570,7 +571,7 @@ export function activityHeadline(
 // The one name for an entry wherever a booking or import lists it — the
 // budget's line items and a booking's "Covers …" text read the same.
 export function entityLabel(kind: EditKind, entity: Entity): string {
-  if (kind === 'stay') return (entity as Stay).lodging?.place.label || 'Untitled stay';
+  if (kind === 'stay') return stayName(entity as Stay) || 'Untitled stay';
   if (kind === 'transit') return transitRouteLabel(entity as Transit);
   return activityHeadline(entity as Activity) || 'Untitled activity';
 }
@@ -614,10 +615,12 @@ export function resolveActivityDate(activity: Pick<Activity, 'startAt' | 'date'>
 const bookingZone = (clockZone: string | null | undefined, placeZone: string | null | undefined) =>
   isKnownZone(clockZone ?? null) ? (clockZone as string) : (placeZone ?? null);
 
-// The clock a Stay's check-in and checkout read on: its own clockZone, else its
-// lodging's.
-export const stayZone = (stay: Partial<Pick<Stay, 'lodging' | 'clockZone'>>): string | null =>
-  bookingZone(stay.clockZone, stay.lodging?.place.timeZone);
+// The clock a Stay's check-in or checkout reads on: its own clockZone, else the
+// place it happens at (a lodging's; an onboard stay's boarding or leaving place).
+export const stayZone = (
+  stay: Partial<Pick<Stay, 'lodging' | 'onboard' | 'clockZone'>>,
+  relation: 'Check in' | 'Check out' = 'Check in',
+): string | null => bookingZone(stay.clockZone, stayRowPlace(stay, relation)?.timeZone);
 
 // The clock an Activity's startAt reads on: its own clockZone, else its place's.
 export const activityZone = (activity: Pick<Activity, 'place' | 'clockZone'>): string | null =>
@@ -717,9 +720,11 @@ export function tripClock(data: Pick<TripData, 'stays' | 'transits' | 'activitie
   const at = (time: ZonedTime | null, placeZone: string | null | undefined) =>
     add(time && onPlaceClock(time.at, time.zone, placeZone), placeZone ?? time?.zone);
   for (const s of data.stays) {
-    const lodging = s.lodging?.place.timeZone;
-    at({ at: s.checkInAt, zone: stayZone(s) }, lodging);
-    at({ at: s.checkOutAt, zone: stayZone(s) }, lodging);
+    at({ at: s.checkInAt, zone: stayZone(s) }, stayRowPlace(s, 'Check in')?.timeZone);
+    at(
+      { at: s.checkOutAt, zone: stayZone(s, 'Check out') },
+      stayRowPlace(s, 'Check out')?.timeZone,
+    );
   }
   for (const t of data.transits) {
     add(t.departsAt, t.from.timeZone);
@@ -801,18 +806,27 @@ export function arrivalProblem(
 // What's wrong with a stay's times, for every path that sets them: it checks out
 // after it checks in, and each port call's times are date-times, inside the stay,
 // and leave after they arrive. Leaving after arriving is read on the port's own
-// clock; check-in and check-out on the stay's (stayZone). Inside the stay is by wall
-// clock on the port's, with the stay's times restated there when it states its
-// own clock: a cruise starts and ends at different ports, and only one lodging
-// zone is stored. `outsideHint` follows an outside-the-stay problem.
+// clock; check-in and check-out each on their own place's (stayZone). Inside the
+// stay is by wall clock on the port's, with the stay's times restated there when it
+// states its own clock. `outsideHint` follows an outside-the-stay problem.
 export function stayTimingProblems(
-  stay: Pick<Stay, 'checkInAt' | 'checkOutAt' | 'lodging' | 'clockZone' | 'portCalls'>,
+  stay: Pick<Stay, 'checkInAt' | 'checkOutAt' | 'lodging' | 'onboard' | 'clockZone' | 'portCalls'>,
   outsideHint = '',
 ): string[] {
   const problems: string[] = [];
-  const zone = stayZone(stay);
-  if (!endsAfter({ at: stay.checkInAt, zone }, { at: stay.checkOutAt, zone })) {
+  if (
+    !endsAfter(
+      { at: stay.checkInAt, zone: stayZone(stay) },
+      { at: stay.checkOutAt, zone: stayZone(stay, 'Check out') },
+    )
+  ) {
     problems.push(`Checks out ${stay.checkOutAt}, not after check-in ${stay.checkInAt}.`);
+  }
+  const closes = stay.onboard?.boardingEndsAt;
+  if (closes && (closes < stay.checkInAt || closes > stay.checkOutAt)) {
+    problems.push(
+      `Boarding closes ${closes}, outside the cruise (${stay.checkInAt} to ${stay.checkOutAt}).`,
+    );
   }
   for (const call of stay.portCalls ?? []) {
     const where = call.place?.label || 'A port call';
@@ -1538,7 +1552,7 @@ export function isResolved(place: Place | null | undefined): place is ResolvedPl
 // selected candidate's), or a stay in progress's lodging.
 export function rowPlace(row: DayRow): Place | null {
   if (row.type === 'box') return null;
-  return row.event?.place ?? (row.type === 'stay' ? (row.stay.lodging?.place ?? null) : null);
+  return row.event?.place ?? (row.type === 'stay' ? stayRowPlace(row.stay, row.relation) : null);
 }
 
 // A container's rows as its cards show, top to bottom: the morning card of each
@@ -1573,7 +1587,7 @@ export function deriveSummary(
   const first =
     activitiesOf(day.rows)[0] ?? (activeTrack && activitiesOf(activeTrack.rows)[0]) ?? null;
   if (first) return truncateSummary(activityHeadline(first));
-  if (day.stay) return `Staying at ${day.stay.lodging?.place.label ?? day.location}`;
+  if (day.stay) return `Staying at ${stayName(day.stay) ?? day.location}`;
   return day.location;
 }
 
@@ -1609,7 +1623,13 @@ export function activitiesDeep(rows: DayRow[]): EnrichedActivity[] {
 
 // The one place a Stay relation is classed as a day-edge boundary — shared by
 // DayTimeline's row split and dayMap.ts's visit split so the two can't drift.
-export function stayRelationBoundary(relation: StayRelation): 'checkout' | 'checkin' | null {
+export function stayRowBoundary(
+  row: Pick<StayRow, 'stay' | 'relation'>,
+): 'checkout' | 'checkin' | null {
+  const { relation } = row;
+  // Boarding and getting off are moments among the day's plans, at their own
+  // place; only the nights between are the day's edge.
+  if (isOnboard(row.stay) && relation !== 'Staying') return null;
   if (relation === 'Check out') return 'checkout';
   if (relation === 'Check in' || relation === 'Staying') return 'checkin';
   return null; // 'Overnight'
@@ -1627,7 +1647,7 @@ function uniformBoundary(
 function trackBoundaryKind(track: ScenarioTrack): 'checkout' | 'checkin' | null {
   if (!track.rows.length) return null;
   return uniformBoundary(
-    track.rows.map((row) => (row.type === 'stay' ? stayRelationBoundary(row.relation) : null)),
+    track.rows.map((row) => (row.type === 'stay' ? stayRowBoundary(row) : null)),
   );
 }
 
@@ -1641,7 +1661,7 @@ function scenarioGroupBoundary(box: BoxRow): 'checkout' | 'checkin' | null {
 }
 
 function stayBoundaryKind(row: DayRow): 'checkout' | 'checkin' | null {
-  if (row.type === 'stay') return stayRelationBoundary(row.relation);
+  if (row.type === 'stay') return stayRowBoundary(row);
   if (row.type === 'box') return scenarioGroupBoundary(row);
   return null;
 }
@@ -2292,7 +2312,7 @@ export function portCallWarningFor(
     | 'options'
   >,
   stays: (Pick<Stay, 'portCalls' | 'checkInAt' | 'checkOutAt'> &
-    Partial<Pick<Stay, 'lodging' | 'clockZone'>>)[],
+    Partial<Pick<Stay, 'lodging' | 'onboard' | 'clockZone'>>)[],
   selectedMeals?: ReadonlyMap<string, MealOption>,
 ): string | null {
   const place = activity.place ?? selectedMeals?.get(activity._id)?.place;
