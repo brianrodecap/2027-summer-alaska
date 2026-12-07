@@ -50,10 +50,12 @@ function StayPlace({
   stay,
   place,
   relation,
+  date,
 }: {
   stay: EnrichedStay;
   place: Place;
   relation: StayRelation;
+  date: string;
 }) {
   const heroSelect = useHeroImageSelect('stay', stay._id);
   const onAutoImage = useStayPlaceImagePersist(stay, relation);
@@ -61,14 +63,27 @@ function StayPlace({
   const onSelectImage = stay.onboard ? onAutoImage : heroSelect;
   return (
     <GoogleBox fromGoogle={Boolean(place.id)}>
-      <PlacePanel place={place} onSelectImage={onSelectImage} onAutoImage={onAutoImage} />
+      <PlacePanel
+        place={place}
+        date={date}
+        onSelectImage={onSelectImage}
+        onAutoImage={onAutoImage}
+      />
     </GoogleBox>
   );
 }
 
-export function StayGoogle({ stay, relation }: { stay: EnrichedStay; relation: StayRelation }) {
+export function StayGoogle({
+  stay,
+  relation,
+  date,
+}: {
+  stay: EnrichedStay;
+  relation: StayRelation;
+  date: string;
+}) {
   const place = stayRowPlace(stay, relation);
   return place && hasPlaceInfo(place) ? (
-    <StayPlace stay={stay} place={place} relation={relation} />
+    <StayPlace stay={stay} place={place} relation={relation} date={date} />
   ) : null;
 }

@@ -1,15 +1,10 @@
 import { useCallback } from 'react';
 
-import {
-  withActivityPlaceImage,
-  withStayPlaceImage,
-  withTransitPlaceImage,
-} from '../model/editForms';
+import { withActivityPlaceImage, withStayPlaceImage } from '../model/editForms';
 import type {
   EnrichedActivity,
   EnrichedMealOption,
   EnrichedStay,
-  EnrichedTransit,
   Image,
   StayRelation,
 } from '../model/types';
@@ -41,16 +36,5 @@ export function useStayPlaceImagePersist(stay: EnrichedStay | null, relation: St
   return useCallback(
     (image: Image) => patchEntity((e) => withStayPlaceImage(e, image, relation)),
     [patchEntity, relation],
-  );
-}
-
-export function useTransitPlaceImagePersist(
-  transit: EnrichedTransit | null,
-  endpoint: 'from' | 'to',
-) {
-  const patchEntity = usePatchEntity('transit', transit?._id);
-  return useCallback(
-    (image: Image) => patchEntity((e) => withTransitPlaceImage(e, endpoint, image)),
-    [patchEntity, endpoint],
   );
 }

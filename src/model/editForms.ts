@@ -885,14 +885,6 @@ export function withStayPlaceImage(stay: Stay, image: Image, relation: StayRelat
     : stay;
 }
 
-export function withTransitPlaceImage(
-  transit: Transit,
-  endpoint: 'from' | 'to',
-  image: Image,
-): Transit {
-  return { ...transit, [endpoint]: { ...transit[endpoint], images: [image] } };
-}
-
 // ---------- Stay ----------
 
 // A bare extra-cost line item (a resort fee, a parking fee — anything due

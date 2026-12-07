@@ -69,7 +69,12 @@ function ActivityPlace({ activity, option, place }: Props & { place: Place }) {
   const onAutoImage = useActivityPlaceImagePersist(activity, option);
   return (
     <GoogleBox fromGoogle={Boolean(place.id)}>
-      <PlacePanel place={place} onSelectImage={onSelectImage} onAutoImage={onAutoImage} />
+      <PlacePanel
+        place={place}
+        date={resolveActivityDate(activity) ?? undefined}
+        onSelectImage={onSelectImage}
+        onAutoImage={onAutoImage}
+      />
     </GoogleBox>
   );
 }

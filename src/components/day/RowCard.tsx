@@ -63,7 +63,7 @@ export interface CardDetails {
   notes: Note[];
   lines: ReactNode;
   extras: ReactNode;
-  google: ReactNode;
+  google?: ReactNode;
 }
 
 // An open card's added content takes its own taps, so reading or using it never

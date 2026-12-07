@@ -32,8 +32,8 @@ function subscribe(listener: () => void) {
 }
 
 // The current minute, in epoch milliseconds, when `date` is today on this device;
-// null on any other date, so those days never re-render on a tick.
-export function useNowOn(date: string): number | null {
+// null on any other date (or none), so those days never re-render on a tick.
+export function useNowOn(date: string | undefined): number | null {
   return useSyncExternalStore(subscribe, () => {
     const now = Date.now();
     return todayDateStr(new Date(now)) === date ? Math.floor(now / 60_000) * 60_000 : null;

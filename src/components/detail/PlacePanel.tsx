@@ -5,12 +5,16 @@ import PhoneIcon from '@mui/icons-material/Phone';
 import PlaceIcon from '@mui/icons-material/Place';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import CircularProgress from '@mui/material/CircularProgress';
+import Collapse from '@mui/material/Collapse';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useNowOn } from '../../hooks/useNow';
+import { hoursOn } from '../../model/placeHours';
 import {
   autoPlaceImage,
   MAX_PHOTOS,
@@ -19,7 +23,31 @@ import {
 } from '../../model/placePhotos';
 import type { PlaceAuthorAttribution, PlacePhoto } from '../../model/places';
 import type { Image, Place } from '../../model/types';
+import { TripDayContext } from '../day/tripDayContext';
+import { materialIcon } from '../shared/materialIcon';
 import { usePlaceDetails } from './usePlaceDetails';
+
+const ExpandMoreIcon = materialIcon('expand_more');
+
+// A section that starts folded behind a one-line header, one tap to open.
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Box>
+      <ButtonBase
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        sx={{ gap: 0.5, typography: 'caption', color: 'text.secondary' }}
+      >
+        {title}
+        <ExpandMoreIcon fontSize="small" sx={{ transform: open ? 'rotate(180deg)' : 'none' }} />
+      </ButtonBase>
+      <Collapse in={open} unmountOnExit>
+        {children}
+      </Collapse>
+    </Box>
+  );
+}
 
 // Fallback shown when the API key isn't configured yet or a lookup fails —
 // still gives a working outbound link so the feature degrades rather than
@@ -83,7 +111,7 @@ function PlacePhotoStrip({
   onSelect,
 }: {
   photos: PlacePhoto[];
-  onSelect: (photo: PlacePhoto) => void;
+  onSelect?: (photo: PlacePhoto) => void;
 }) {
   const attributions = useMemo(() => uniqueAttributions(photos), [photos]);
   if (!photos.length) return null;
@@ -98,14 +126,14 @@ function PlacePhotoStrip({
             loading="lazy"
             alt=""
             title={photo.authorAttributions?.[0]?.displayName}
-            onClick={() => onSelect(photo)}
+            onClick={onSelect && (() => onSelect(photo))}
             sx={{
               width: 120,
               height: 90,
               objectFit: 'cover',
               borderRadius: 1,
               flexShrink: 0,
-              cursor: 'pointer',
+              cursor: onSelect ? 'pointer' : 'default',
             }}
           />
         ))}
@@ -139,8 +167,11 @@ export function PlacePanel({
   place,
   onSelectImage,
   onAutoImage,
+  date,
 }: {
   place: Place;
+  // The day the card is on; hours and "Open now" are for that date. Omitted: the moment of viewing.
+  date?: string;
   // Fires when a viewer clicks one thumbnail in the photo strip below,
   // naming it the entity's new hero image (see formatting.ts's
   // withHeroImage — every card writes this into its own top-level
@@ -157,6 +188,10 @@ export function PlacePanel({
   onAutoImage?: (image: Image) => void;
 }) {
   const { details, loading, failed, configured } = usePlaceDetails(place.id);
+  // Choosing a hero photo edits the card, so Trip mode only looks.
+  const trip = useContext(TripDayContext);
+  const now = useNowOn(date);
+  const viewingOtherDay = date !== undefined && now === null;
   const photos = useMemo(() => (details?.photos ?? []).slice(0, MAX_PHOTOS), [details?.photos]);
 
   // Guards against persisting twice for the same place (React StrictMode's
@@ -223,6 +258,15 @@ export function PlacePanel({
     );
   }
 
+  // The day's own hours, with "Open now" only on today's date; the week folds below.
+  const hours = details.regularOpeningHours;
+  const weekLines = hours?.weekdayDescriptions;
+  const dayHours = date ? hoursOn(weekLines, date) : null;
+  const verdict = hours?.openNow ? 'Open now' : 'Closed now';
+  const hoursSummary = viewingOtherDay
+    ? (dayHours ?? 'Hours not listed')
+    : [verdict, dayHours].filter(Boolean).join(' · ');
+
   return (
     <Stack spacing={1.5} sx={{ mt: 1 }}>
       {details.formattedAddress && (
@@ -240,14 +284,16 @@ export function PlacePanel({
         <Stack direction="row" spacing={1}>
           <ScheduleIcon fontSize="small" color="action" />
           <Box>
-            <Typography variant="body2">
-              {details.regularOpeningHours.openNow ? 'Open now' : 'Closed now'}
-            </Typography>
-            {details.regularOpeningHours.weekdayDescriptions?.map((line) => (
-              <Typography key={line} variant="caption" color="text.secondary" component="div">
-                {line}
-              </Typography>
-            ))}
+            <Typography variant="body2">{hoursSummary}</Typography>
+            {weekLines && weekLines.length > 0 && (
+              <Fold title="Hours for the week">
+                {weekLines.map((line) => (
+                  <Typography key={line} variant="caption" color="text.secondary" component="div">
+                    {line}
+                  </Typography>
+                ))}
+              </Fold>
+            )}
           </Box>
         </Stack>
       )}
@@ -273,10 +319,18 @@ export function PlacePanel({
           </Link>
         )}
       </Stack>
-      <PlacePhotoStrip
-        photos={photos}
-        onSelect={(photo) => place.id && onSelectImage(placePhotoImage(place.id, photo, photos))}
-      />
+      {photos.length > 0 && (
+        <Fold title={`Photos (${photos.length})`}>
+          <PlacePhotoStrip
+            photos={photos}
+            onSelect={
+              trip
+                ? undefined
+                : (photo) => place.id && onSelectImage(placePhotoImage(place.id, photo, photos))
+            }
+          />
+        </Fold>
+      )}
     </Stack>
   );
 }

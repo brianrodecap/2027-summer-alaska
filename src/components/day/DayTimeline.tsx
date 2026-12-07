@@ -97,7 +97,7 @@ import {
 } from '../../state/useTripSelections';
 import { movesSelection } from '../daysview/useDayDrag';
 import { StayExtras, StayGoogle, StayLines } from '../detail/StayCardDetails';
-import { TransitExtras, TransitGoogle, TransitLines } from '../detail/TransitCardDetails';
+import { TransitExtras, TransitLines } from '../detail/TransitCardDetails';
 import { InfoLink } from '../shared/InfoLink';
 import { renderMaterialIcon, transitModeIconName, TRAVEL_MODE_ICON } from '../shared/materialIcon';
 import { planColor } from '../shared/planColor';
@@ -351,7 +351,7 @@ const StayNode = memo(function StayNode({
           notes: entryNotes(stay),
           lines: <StayLines stay={stay} />,
           extras: <StayExtras stay={stay} />,
-          google: <StayGoogle stay={stay} relation={item.relation} />,
+          google: <StayGoogle stay={stay} relation={item.relation} date={date} />,
         }}
         menu={
           <RowMenu
@@ -413,7 +413,6 @@ const TransitBoundaryNode = memo(function TransitBoundaryNode({
                 notes: entryNotes(transit),
                 lines: <TransitLines transit={transit} />,
                 extras: <TransitExtras transit={transit} />,
-                google: <TransitGoogle transit={transit} />,
               }
             : undefined
         }
