@@ -1104,6 +1104,19 @@ const TIME_LABEL_ANCHORS: Record<string, string> = {
   Midnight: '23:59',
 };
 
+// Where a part-of-day label's window ends: the next later anchor's time, as
+// 'HH:mm', or null for the last one (it runs to the end of the day). 'All day'
+// has no window.
+export function timeLabelWindowEnd(label: string): string | null {
+  const start = TIME_LABEL_ANCHORS[label];
+  if (!start || label === 'All day') return null;
+  const later = Object.entries(TIME_LABEL_ANCHORS)
+    .filter(([name, time]) => name !== 'All day' && time > start)
+    .map(([, time]) => time)
+    .sort();
+  return later[0] ?? null;
+}
+
 // Every Activity must resolve to both a real sort position and a real date:
 // startAt, or a `date` paired with a timeLabel drawn from TIME_LABEL_ANCHORS
 // above. A timeLabel outside that closed vocabulary (a one-off conditional

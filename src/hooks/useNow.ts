@@ -1,0 +1,41 @@
+import { useSyncExternalStore } from 'react';
+
+import { todayDateStr } from '../model/tripModel';
+
+// The one clock the now-line reads: a ticking minute, shared by every reader, so
+// the line moves while a page stays open. Ticks only while someone is subscribed,
+// and looks again when the page comes back into view (a sleeping phone misses timers).
+const TICK_MS = 30_000;
+const listeners = new Set<() => void>();
+let timer: ReturnType<typeof setInterval> | undefined;
+
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function onVisible() {
+  if (document.visibilityState === 'visible') notify();
+}
+
+function subscribe(listener: () => void) {
+  if (!listeners.size) {
+    timer = setInterval(notify, TICK_MS);
+    document.addEventListener('visibilitychange', onVisible);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size) return;
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}
+
+// The current minute, in epoch milliseconds, when `date` is today on this device;
+// null on any other date, so those days never re-render on a tick.
+export function useNowOn(date: string): number | null {
+  return useSyncExternalStore(subscribe, () => {
+    const now = Date.now();
+    return todayDateStr(new Date(now)) === date ? Math.floor(now / 60_000) * 60_000 : null;
+  });
+}

@@ -20,3 +20,6 @@ export function useDayPin(pinId: string): { number: number | undefined; color: s
 // level with the row's name. A card drawn outside a timeline row has no slot and
 // keeps its alerts inside itself.
 export const RowAlertsSlotContext = createContext<HTMLElement | null>(null);
+
+// Whether the row being drawn is above the now-line: it steps back.
+export const RowFinishedContext = createContext(false);
