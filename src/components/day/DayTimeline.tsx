@@ -124,6 +124,7 @@ import { RowMenu } from './RowMenu';
 import { tracksByGroup } from './scenarioSelection';
 import { ScenarioTabsSection } from './ScenarioTabsSection';
 import { SelectedSectionContext } from './selectedSection';
+import { TripDayContext } from './tripDayContext';
 import { useInViewport } from './useInViewport';
 
 // Applied uniformly to every row (Stay/Transit/Activity alike) so the cards
@@ -163,8 +164,10 @@ const LEADING_GUTTER_SX = {
   pt: `${CARD_PADDING_PX}px`,
 } as const;
 
+// Trip mode has no drag handle, so no gutter for one.
 function LeadingGutter({ dragHandle }: { dragHandle?: ReactNode }) {
-  return <Box sx={LEADING_GUTTER_SX}>{dragHandle}</Box>;
+  const trip = useContext(TripDayContext);
+  return trip ? null : <Box sx={LEADING_GUTTER_SX}>{dragHandle}</Box>;
 }
 
 // Whether a row opens or closes its own list, where the timeline's line starts and
@@ -569,20 +572,27 @@ const ScenarioTabsNode = memo(function ScenarioTabsNode({
   // row — otherwise an empty row renders.
   // A plan inside a selected section moves with it, so it reads as selected too.
   const inSelectedSection = useContext(SelectedSectionContext);
+  const trip = useContext(TripDayContext);
   const groups = tracksByGroup(tracks).filter((group) => activeTrackOf(group));
   if (!groups.length) return null;
+  const sections = (
+    <SelectedSectionContext.Provider value={inSelectedSection || Boolean(selected)}>
+      {groups.map((group, i) => (
+        <ScenarioTabsSection
+          key={group[0].groupKey}
+          day={day}
+          tracks={group}
+          leadingTravel={i === 0 ? travel : undefined}
+        />
+      ))}
+    </SelectedSectionContext.Provider>
+  );
+  // Trip mode's plan strip picks the plan, so the chosen plan's rows sit on the day's
+  // one line, with no fork row of their own.
+  if (trip) return sections;
   return (
     <TimelineRow dragHandle={dragHandle} icon="alt_route" bare>
-      <SelectedSectionContext.Provider value={inSelectedSection || Boolean(selected)}>
-        {groups.map((group, i) => (
-          <ScenarioTabsSection
-            key={group[0].groupKey}
-            day={day}
-            tracks={group}
-            leadingTravel={i === 0 ? travel : undefined}
-          />
-        ))}
-      </SelectedSectionContext.Provider>
+      {sections}
     </TimelineRow>
   );
 });
@@ -705,6 +715,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
   destination: Place;
 }) {
   const { data, setData } = useTripData();
+  const trip = useContext(TripDayContext);
   const mode = resolveTravelMode(data?.travelModeOverrides ?? [], segKey);
   const { ref, inView } = useInViewport<HTMLDivElement>();
   const { value: allInfo, loading } = useAllTravelInfo(
@@ -722,45 +733,49 @@ const TravelInfoControl = memo(function TravelInfoControl({
       ref={ref}
       sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.5, rowGap: 0.25 }}
     >
-      <Select<TravelMode>
-        size="small"
-        variant="standard"
-        value={mode}
-        onChange={(e: SelectChangeEvent<TravelMode>) => {
-          const nextMode = e.target.value as TravelMode;
-          setData((prev) => ({
-            ...prev,
-            travelModeOverrides: applyTravelModeSelection(
-              prev.travelModeOverrides,
-              segKey,
-              nextMode,
-            ),
-          }));
-        }}
-        renderValue={(value) => (
-          <TravelModeSummary mode={value} info={allInfo?.[value]} loading={showLoading} />
-        )}
-        sx={{
-          '&::before': { display: 'none' },
-          '&::after': { display: 'none' },
-          '& .MuiSelect-select': {
-            display: 'flex',
-            alignItems: 'center',
-            py: 0,
-            minHeight: 'auto',
-          },
-        }}
-      >
-        {TRAVEL_MODES.map((optionMode) => (
-          <MenuItem key={optionMode} value={optionMode}>
-            <TravelModeSummary
-              mode={optionMode}
-              info={allInfo?.[optionMode]}
-              loading={showLoading}
-            />
-          </MenuItem>
-        ))}
-      </Select>
+      {trip ? (
+        <TravelModeSummary mode={mode} info={allInfo?.[mode]} loading={showLoading} />
+      ) : (
+        <Select<TravelMode>
+          size="small"
+          variant="standard"
+          value={mode}
+          onChange={(e: SelectChangeEvent<TravelMode>) => {
+            const nextMode = e.target.value as TravelMode;
+            setData((prev) => ({
+              ...prev,
+              travelModeOverrides: applyTravelModeSelection(
+                prev.travelModeOverrides,
+                segKey,
+                nextMode,
+              ),
+            }));
+          }}
+          renderValue={(value) => (
+            <TravelModeSummary mode={value} info={allInfo?.[value]} loading={showLoading} />
+          )}
+          sx={{
+            '&::before': { display: 'none' },
+            '&::after': { display: 'none' },
+            '& .MuiSelect-select': {
+              display: 'flex',
+              alignItems: 'center',
+              py: 0,
+              minHeight: 'auto',
+            },
+          }}
+        >
+          {TRAVEL_MODES.map((optionMode) => (
+            <MenuItem key={optionMode} value={optionMode}>
+              <TravelModeSummary
+                mode={optionMode}
+                info={allInfo?.[optionMode]}
+                loading={showLoading}
+              />
+            </MenuItem>
+          ))}
+        </Select>
+      )}
       <DirectionsLink origin={origin} destination={destination} mode={mode} />
     </Stack>
   );
@@ -952,6 +967,12 @@ export const DayTimeline = memo(function DayTimeline({
     [rows, day, activeFilterTokens],
   );
   const { selection, toggleRowSelection } = useRowSelection();
+  const trip = useContext(TripDayContext);
+  // In Trip mode a plan's list has no fork row of its own, so its line continues the
+  // day's: it starts and stops only where the section does.
+  const outerEnds = useContext(RowEndsContext);
+  const inheritFirst = trip && scenarioId !== null ? outerEnds.first : true;
+  const inheritLast = trip && scenarioId !== null ? outerEnds.last : true;
   // Safe to run unconditionally at every level — a scenario track whose own
   // branch carries no scenario-scoped Stay has nothing for this to touch, so
   // it's a no-op there, same as the top-level day.rows case; a branch
@@ -1280,7 +1301,10 @@ export const DayTimeline = memo(function DayTimeline({
                 // note in TripSelectionsContextObject.ts.
                 const rowMembers: RowSelectionMembers | null = meta ? rowMembersOf(meta) : null;
                 const travel = travelBefore.get(node.key);
-                const ends = ROW_ENDS[Number(i === firstRow)][Number(i === allNodes.length - 1)];
+                const ends =
+                  ROW_ENDS[Number(i === firstRow && inheritFirst)][
+                    Number(i === allNodes.length - 1 && inheritLast)
+                  ];
                 return (
                   <RowFinishedContext.Provider
                     key={node.key}
@@ -1291,54 +1315,57 @@ export const DayTimeline = memo(function DayTimeline({
                       {node.dragId ? (
                         <SortableRow
                           dragId={node.dragId}
-                          disabled={!node.draggable}
+                          disabled={!node.draggable || trip}
                           droppable={node.droppable}
                           dragMeta={meta}
                         >
                           {(dragHandleProps, isOver) =>
                             node.render({
                               travel,
-                              dragHandle: dragHandleProps ? (
-                                <Tooltip
-                                  title={
-                                    isSelected ? 'Selected — drag to move group' : 'Drag to reorder'
-                                  }
-                                >
-                                  <IconButton
-                                    className={DRAG_HANDLE_HOVER_CLASS}
-                                    size="small"
-                                    aria-label={
-                                      isSelected ? 'Selected, drag to move group' : 'Reorder'
+                              dragHandle:
+                                dragHandleProps && !trip ? (
+                                  <Tooltip
+                                    title={
+                                      isSelected
+                                        ? 'Selected — drag to move group'
+                                        : 'Drag to reorder'
                                     }
-                                    color={isSelected ? 'primary' : 'default'}
-                                    onClick={
-                                      meta && rowMembers
-                                        ? (event) => {
-                                            event.stopPropagation();
-                                            toggleRowSelection(
-                                              meta.id,
-                                              containerId,
-                                              rowMembers,
-                                              meta.source?.kind === 'scenario-group',
-                                            );
-                                          }
-                                        : undefined
-                                    }
-                                    sx={{
-                                      flexShrink: 0,
-                                      cursor: 'grab',
-                                      touchAction: 'none',
-                                      opacity: isSelected ? 1 : 0,
-                                      transition: 'opacity 0.15s',
-                                      p: `${DRAG_HANDLE_PADDING_PX}px`,
-                                    }}
-                                    {...dragHandleProps.attributes}
-                                    {...dragHandleProps.listeners}
                                   >
-                                    <DragIndicatorIcon fontSize="small" />
-                                  </IconButton>
-                                </Tooltip>
-                              ) : undefined,
+                                    <IconButton
+                                      className={DRAG_HANDLE_HOVER_CLASS}
+                                      size="small"
+                                      aria-label={
+                                        isSelected ? 'Selected, drag to move group' : 'Reorder'
+                                      }
+                                      color={isSelected ? 'primary' : 'default'}
+                                      onClick={
+                                        meta && rowMembers
+                                          ? (event) => {
+                                              event.stopPropagation();
+                                              toggleRowSelection(
+                                                meta.id,
+                                                containerId,
+                                                rowMembers,
+                                                meta.source?.kind === 'scenario-group',
+                                              );
+                                            }
+                                          : undefined
+                                      }
+                                      sx={{
+                                        flexShrink: 0,
+                                        cursor: 'grab',
+                                        touchAction: 'none',
+                                        opacity: isSelected ? 1 : 0,
+                                        transition: 'opacity 0.15s',
+                                        p: `${DRAG_HANDLE_PADDING_PX}px`,
+                                      }}
+                                      {...dragHandleProps.attributes}
+                                      {...dragHandleProps.listeners}
+                                    >
+                                      <DragIndicatorIcon fontSize="small" />
+                                    </IconButton>
+                                  </Tooltip>
+                                ) : undefined,
                               selected: isSelected,
                               isOver,
                             })

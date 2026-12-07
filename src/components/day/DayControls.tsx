@@ -1,10 +1,12 @@
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
+import { useContext } from 'react';
 
 import type { Day } from '../../model/types';
 import { materialIcon } from '../shared/materialIcon';
 import { TOUCH_TARGET_SX } from './dayLayout';
 import { DayMenu } from './DayMenu';
+import { TripDayContext } from './tripDayContext';
 
 const ExpandMoreIcon = materialIcon('expand_more');
 
@@ -20,9 +22,10 @@ export function DayControls({
   // None where the day can't be collapsed.
   onToggle?: () => void;
 }) {
+  const trip = useContext(TripDayContext);
   return (
     <Box sx={{ display: 'flex', flexShrink: 0 }}>
-      <DayMenu day={day} />
+      {!trip && <DayMenu day={day} />}
       {onToggle && (
         <IconButton
           color="inherit"

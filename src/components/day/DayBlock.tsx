@@ -137,10 +137,12 @@ export const DayBlock = memo(function DayBlock({
           <NotesCluster notes={day.notes} />
           <DayTimeline day={day} rows={day.rows} containerId={day.date} />
         </Box>
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, p: 1 }}>
-          <AddNoteButton date={day.date} dateLabel={day.dateLabel} />
-          <AddToDayButton day={day} onAdd={onAddEvent} />
-        </Box>
+        {!trip && (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, p: 1 }}>
+            <AddNoteButton date={day.date} dateLabel={day.dateLabel} />
+            <AddToDayButton day={day} onAdd={onAddEvent} />
+          </Box>
+        )}
       </Collapse>
     </Box>
   );

@@ -159,7 +159,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
             <DayMapPanel {...mapDialog.panelProps} />
             <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} mode={mode} />
             <AddToDayDialog day={addWizardDay} onClose={() => setAddWizardDay(null)} />
-            <SelectionBar />
+            {!trip && <SelectionBar />}
             <AssistantSheet
               open={assistant.sheetOpen}
               onClose={assistant.closeSheet}

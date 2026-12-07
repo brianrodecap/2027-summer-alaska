@@ -101,21 +101,23 @@ export function DaysAppBar({
             <DayModeSwitch mode={mode} activeDate={activeDate} />
           )}
         </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-          <IconButton aria-label="Manage routes" onClick={onManageRoutes}>
-            <RouteIcon />
-          </IconButton>
-          <Tooltip title={problemLabel(scenarioProblemCount)}>
-            <IconButton aria-label="Manage scenarios" onClick={onManageScenarios}>
-              <Badge color="error" variant="dot" invisible={scenarioProblemCount === 0}>
-                <AltRouteIcon />
-              </Badge>
+        {mode !== 'trip' && (
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            <IconButton aria-label="Manage routes" onClick={onManageRoutes}>
+              <RouteIcon />
             </IconButton>
-          </Tooltip>
-          <IconButton edge="end" aria-label="Ask AI" onClick={onAskAI}>
-            <AutoAwesomeIcon />
-          </IconButton>
-        </Box>
+            <Tooltip title={problemLabel(scenarioProblemCount)}>
+              <IconButton aria-label="Manage scenarios" onClick={onManageScenarios}>
+                <Badge color="error" variant="dot" invisible={scenarioProblemCount === 0}>
+                  <AltRouteIcon />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+            <IconButton edge="end" aria-label="Ask AI" onClick={onAskAI}>
+              <AutoAwesomeIcon />
+            </IconButton>
+          </Box>
+        )}
       </Box>
     </>
   );

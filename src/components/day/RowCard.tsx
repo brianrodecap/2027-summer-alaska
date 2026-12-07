@@ -12,6 +12,7 @@ import { NotesCluster } from '../shared/Notes';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
 import { RowAlertsSlotContext, RowFlatContext } from './dayPins';
 import { SelectedSectionContext } from './selectedSection';
+import { TripDayContext } from './tripDayContext';
 
 const MENU_WIDTH = 26;
 const GAP = { xs: 0.75, sm: 1 } as const;
@@ -115,6 +116,7 @@ export function RowCard({
   // A row the map doesn't number is a flat line: no card and no photo, until it
   // opens and has more to say.
   const flat = useContext(RowFlatContext);
+  const trip = useContext(TripDayContext);
   const alertsSlot = useContext(RowAlertsSlotContext);
   const { expanded, toggle } = useExpandedRow(details ? cardId : undefined);
   const open = expanded ? details : undefined;
@@ -188,7 +190,7 @@ export function RowCard({
           {conditions}
         </Box>
         {!flat && <Box sx={{ gridArea: 'photo', justifySelf: 'end', ml: GAP }}>{photo}</Box>}
-        <Box sx={{ gridArea: 'menu', ml: GAP, width: MENU_WIDTH }}>{menu}</Box>
+        {!trip && <Box sx={{ gridArea: 'menu', ml: GAP, width: MENU_WIDTH }}>{menu}</Box>}
         <Box sx={{ gridArea: 'rest', minWidth: 0 }}>
           {open && <OpenPart>{open.lines}</OpenPart>}
           {chip && (

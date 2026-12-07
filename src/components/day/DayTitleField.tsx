@@ -2,7 +2,7 @@ import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 
 import { titleTarget, withTitle } from '../../model/dayTitles';
 import type { Day } from '../../model/types';
@@ -10,6 +10,7 @@ import { useTripData } from '../../state/useTripData';
 import { materialIcon } from '../shared/materialIcon';
 import { POSTER_CREAM } from './art/posterColors';
 import { TOUCH_TARGET_SX } from './dayLayout';
+import { TripDayContext } from './tripDayContext';
 
 const EditIcon = materialIcon('edit');
 
@@ -24,6 +25,7 @@ export function DayTitleField({ day, onPoster = false }: { day: Day; onPoster?: 
   const { setData } = useTripData();
   const [text, setText] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const trip = useContext(TripDayContext);
 
   const finish = () => {
     if (text === null || cancelled.current) return;
@@ -41,20 +43,22 @@ export function DayTitleField({ day, onPoster = false }: { day: Day; onPoster?: 
         >
           {day.title}
         </Typography>
-        <IconButton
-          aria-label={`Edit the title of ${day.dateLabel}`}
-          onClick={() => {
-            cancelled.current = false;
-            setText(day.title);
-          }}
-          sx={{
-            ...TOUCH_TARGET_SX,
-            color: onPoster ? POSTER_CREAM : 'text.secondary',
-            flexShrink: 0,
-          }}
-        >
-          <EditIcon fontSize="small" />
-        </IconButton>
+        {!trip && (
+          <IconButton
+            aria-label={`Edit the title of ${day.dateLabel}`}
+            onClick={() => {
+              cancelled.current = false;
+              setText(day.title);
+            }}
+            sx={{
+              ...TOUCH_TARGET_SX,
+              color: onPoster ? POSTER_CREAM : 'text.secondary',
+              flexShrink: 0,
+            }}
+          >
+            <EditIcon fontSize="small" />
+          </IconButton>
+        )}
       </Box>
     );
   }
