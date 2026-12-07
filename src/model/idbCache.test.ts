@@ -1,6 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { describe, expect, it } from 'vitest';
 
+import { fakeClock } from '../test/fakeClock';
 import { MemoryStorage } from '../test/memoryStorage';
 import { createIdbCache } from './idbCache';
 
@@ -10,13 +11,13 @@ function cacheOver({
   storage = new MemoryStorage(),
   indexedDB = new IDBFactory() as IDBFactory | null,
 } = {}) {
-  let time = 1_000_000;
+  const clock = fakeClock(1_000_000);
   const cache = createIdbCache({
     indexedDB: () => indexedDB ?? undefined,
     storage: () => storage,
-    now: () => time,
+    now: clock.now,
   });
-  return { ...cache, advance: (ms: number) => (time += ms) };
+  return { ...cache, advance: clock.advance };
 }
 
 // A compute that answers `value` and counts its calls.
@@ -91,6 +92,26 @@ describe('persisted', () => {
     await savesSettled();
     await persisted('k', Infinity, compute);
     expect(calls.count).toBe(1);
+  });
+
+  it('lets another tab upgrade the database, then reopens it', async () => {
+    const indexedDB = new IDBFactory();
+    const { persisted, savesSettled } = cacheOver({ indexedDB });
+    await persisted('k', Infinity, async () => 'v');
+    await savesSettled();
+
+    // Another tab opens a newer version: it is blocked unless this tab lets go.
+    const otherTab = await new Promise<{ outcome: string; db?: IDBDatabase }>((resolve) => {
+      const request = indexedDB.open('itinerary-cache', 2);
+      request.onblocked = () => resolve({ outcome: 'blocked' });
+      request.onsuccess = () => resolve({ outcome: 'upgraded', db: request.result });
+    });
+    expect(otherTab.outcome).toBe('upgraded');
+    otherTab.db?.close();
+
+    const { calls, compute } = computing('recomputed');
+    expect(await persisted('k', Infinity, compute)).toBe('v');
+    expect(calls.count).toBe(0);
   });
 
   it('still answers, uncached, when IndexedDB is unavailable', async () => {

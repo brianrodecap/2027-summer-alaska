@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { fakeClock } from '../test/fakeClock';
 import { withHeroImage } from './formatting';
 import {
   autoPlaceImage,
@@ -161,7 +162,7 @@ function stubSource(
   key = 'K',
 ) {
   const asked: string[] = [];
-  let time = 0;
+  const clock = fakeClock();
   const resolver = createPhotoResolver({
     photosOnly: (placeId) => {
       asked.push(placeId);
@@ -169,9 +170,9 @@ function stubSource(
     },
     startedLookup: started,
     key: () => key,
-    now: () => time,
+    now: clock.now,
   });
-  return { asked, advance: (ms: number) => (time += ms), ...resolver };
+  return { asked, advance: clock.advance, ...resolver };
 }
 const found = (photos: PlacePhoto[]) => async () => ({ photos });
 

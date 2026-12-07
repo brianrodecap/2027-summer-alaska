@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { entry } from '../test/aviationstackFixtures';
+import { fakeClock } from '../test/fakeClock';
 import { airlabs } from './airlabsFlights';
 import { aviationstack, matchFlight } from './aviationstackFlights';
 import {
@@ -116,7 +117,7 @@ describe('getFlightStatus', () => {
   // A client on a fixed clock whose AviationStack answers `body`; every request
   // is recorded.
   function client(nowIso: string, body: unknown, key = 'as-key') {
-    let clock = at(nowIso);
+    const clock = fakeClock(at(nowIso));
     let currentKey = key;
     let reply = body;
     // An answer an earlier visit kept, which the cache hands back instead of asking.
@@ -129,13 +130,13 @@ describe('getFlightStatus', () => {
         return new Response(JSON.stringify(reply), { status: 200 });
       },
       providers: [{ ...aviationstack, key: () => currentKey }],
-      now: () => clock,
+      now: clock.now,
       cached: async (_key, ttl, compute) => {
         ttls.push(ttl as (value: unknown) => number);
         return (
           (kept as { value: Awaited<ReturnType<typeof compute>>; savedAt: number } | null) ?? {
             value: await compute(),
-            savedAt: clock,
+            savedAt: clock.now(),
           }
         );
       },
@@ -143,7 +144,7 @@ describe('getFlightStatus', () => {
     return {
       getFlightStatus,
       urls,
-      advance: (ms: number) => (clock += ms),
+      advance: clock.advance,
       setKey: (next: string) => (currentKey = next),
       setReply: (next: unknown) => (reply = next),
       ttls,
@@ -542,14 +543,14 @@ describe('watchFlightStatus', () => {
     let visible = true;
     const onVisible: (() => void)[] = [];
     let asked = 0;
-    let elapsed = 0;
+    const clock = fakeClock(NOW);
     const stop = watchFlightStatus(flight, (state) => shown.push(state), {
       getFlightStatus: async () => {
         const answer = answers[Math.min(asked++, answers.length - 1)];
         if (answer instanceof Error) throw answer;
         return answer;
       },
-      now: () => NOW + elapsed,
+      now: clock.now,
       setTimeout: (run, ms) => timers.push({ run, ms }),
       clearTimeout: () => timers.splice(0),
       visible: () => visible,
@@ -567,7 +568,7 @@ describe('watchFlightStatus', () => {
         timers.shift()?.run();
         await flush();
       },
-      advance: (ms: number) => (elapsed += ms),
+      advance: clock.advance,
       hide: () => (visible = false),
       show: async () => {
         visible = true;

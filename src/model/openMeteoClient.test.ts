@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { fakeClock } from '../test/fakeClock';
 import { createOpenMeteoClient } from './openMeteoClient';
 
 // A client on a fake clock: `sleep` advances it instead of waiting, and each
 // request gets the next of `bodies` back.
 function fakeClient(bodies: unknown[], start = Date.UTC(2027, 6, 1, 12, 30)) {
-  let clock = start;
+  const clock = fakeClock(start);
   const urls: string[] = [];
   const slept: number[] = [];
   const client = createOpenMeteoClient({
@@ -13,13 +14,13 @@ function fakeClient(bodies: unknown[], start = Date.UTC(2027, 6, 1, 12, 30)) {
       urls.push(String(url));
       return new Response(JSON.stringify(bodies.shift() ?? {}), { status: 200 });
     },
-    now: () => clock,
+    now: clock.now,
     sleep: async (ms) => {
       slept.push(ms);
-      clock += ms;
+      await clock.sleep(ms);
     },
   });
-  return { ...client, urls, slept, advance: (ms: number) => (clock += ms) };
+  return { ...client, urls, slept, advance: clock.advance };
 }
 
 describe('openMeteoClient', () => {
