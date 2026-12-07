@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, type Ref, useContext } from 'react';
+import { createPortal } from 'react-dom';
 
 import type { Booking, Note } from '../../model/types';
 import { useExpandedRow } from '../../state/useExpandedRow';
@@ -9,7 +10,7 @@ import { BookingChip } from '../shared/BookingChip';
 import { splitNotes } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
-import { RowFlatContext } from './dayPins';
+import { RowAlertsSlotContext, RowFlatContext } from './dayPins';
 import { SelectedSectionContext } from './selectedSection';
 
 const MENU_WIDTH = 26;
@@ -70,12 +71,11 @@ function OpenPart({ children }: { children: ReactNode }) {
   return <Box sx={{ position: 'relative', zIndex: 1, cursor: 'auto' }}>{children}</Box>;
 }
 
-// One day-list row, beside its dot on the timeline: the alerts among its notes, then
-// the time and name, the place's conditions and the small photo, the booking chip,
-// and then what else the reader acts on (`children`: warnings,
-// choices). Its menu
-// sits in the top corner, after the photo; a card without one keeps that space, so
-// every photo lines up.
+// One day-list row, beside its dot on the timeline: the time and name, the place's
+// conditions and the small photo, the booking chip, and then what else the reader acts
+// on (`children`: warnings, choices). Its alerts show in the row's alerts slot above
+// the dot, else at the top of the card. Its menu sits in the top corner, after the
+// photo; a card without one keeps that space, so every photo lines up.
 //
 // A card with `details` opens in place. What it adds goes between the lines already
 // there, which keep their order: row details under the name; travelers, booking
@@ -115,10 +115,12 @@ export function RowCard({
   // A row the map doesn't number is a flat line: no card and no photo, until it
   // opens and has more to say.
   const flat = useContext(RowFlatContext);
+  const alertsSlot = useContext(RowAlertsSlotContext);
   const { expanded, toggle } = useExpandedRow(details ? cardId : undefined);
   const open = expanded ? details : undefined;
   const { above, mid, below } = splitNotes(open?.notes ?? notes ?? []);
   const chip = open ? open.booking : booking;
+  const alerts = <NotesCluster notes={above} expanded={expanded} />;
   return (
     <Box
       ref={cardRef}
@@ -158,7 +160,7 @@ export function RowCard({
           }}
         />
       )}
-      <NotesCluster notes={above} expanded={expanded} />
+      {alertsSlot ? createPortal(alerts, alertsSlot) : alerts}
       <Box sx={open ? OPEN_TOP_SX : CLOSED_TOP_SX}>
         <Box sx={{ gridArea: 'name', minWidth: 0 }}>
           {/* flush with the top of the number and photo, without a line's leading */}

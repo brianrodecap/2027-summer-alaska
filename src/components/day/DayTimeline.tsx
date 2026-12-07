@@ -23,6 +23,7 @@ import {
   type ReactNode,
   useContext,
   useMemo,
+  useState,
 } from 'react';
 
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
@@ -104,7 +105,7 @@ import { ActivityRow } from './ActivityRow';
 import { AvatarOrDot } from './AvatarOrDot';
 import { ClockSuffixContext, useClockSuffix } from './dayClock';
 import { DRAG_HANDLE_PADDING_PX, DRAG_HANDLE_WIDTH, TIMELINE_CONTENT_PAD } from './dayLayout';
-import { DayPinsContext, RowFlatContext, useDayPin } from './dayPins';
+import { DayPinsContext, RowAlertsSlotContext, RowFlatContext, useDayPin } from './dayPins';
 import { MealRow } from './MealRow';
 import { PlaceConditionsLine } from './PlaceConditionsLine';
 import { RouteVariantTabs } from './RouteVariantTabs';
@@ -222,6 +223,7 @@ function TimelineRow({
   const { first, last } = useContext(RowEndsContext);
   const { number } = useDayPin(pinId ?? '');
   const flat = Boolean(pinId) && number === undefined;
+  const [alertsSlot, setAlertsSlot] = useState<HTMLElement | null>(null);
   return (
     <>
       {travel && (
@@ -238,6 +240,16 @@ function TimelineRow({
           </TimelineContent>
         </TimelineItem>
       )}
+      {/* the row's alerts, above its dot; no item while there are none */}
+      <TimelineItem sx={{ ...ITEM_SX, '&:has([data-alerts-slot]:empty)': { display: 'none' } }}>
+        <LeadingGutter />
+        <TimelineSeparator sx={SEPARATOR_SX}>
+          <TimelineConnector sx={{ visibility: first && !travel ? 'hidden' : 'visible' }} />
+        </TimelineSeparator>
+        <TimelineContent sx={{ py: 0, pr: 0, pl: TIMELINE_CONTENT_PAD }}>
+          <div data-alerts-slot ref={setAlertsSlot} />
+        </TimelineContent>
+      </TimelineItem>
       <TimelineItem sx={dragHandle ? { ...ITEM_SX, ...ACTIVITY_HOVER_SX } : ITEM_SX}>
         <LeadingGutter dragHandle={dragHandle} />
         <TimelineSeparator sx={SEPARATOR_SX}>
@@ -252,7 +264,9 @@ function TimelineRow({
           {!last && <TimelineConnector />}
         </TimelineSeparator>
         <TimelineContent sx={{ py: 0, pr: 0, pl: TIMELINE_CONTENT_PAD, pb: bare ? 0 : 1 }}>
-          <RowFlatContext.Provider value={flat}>{children}</RowFlatContext.Provider>
+          <RowAlertsSlotContext.Provider value={alertsSlot}>
+            <RowFlatContext.Provider value={flat}>{children}</RowFlatContext.Provider>
+          </RowAlertsSlotContext.Provider>
         </TimelineContent>
       </TimelineItem>
     </>

@@ -15,3 +15,8 @@ export function useDayPin(pinId: string): { number: number | undefined; color: s
   const { numbers, color } = useContext(DayPinsContext);
   return { number: numbers.get(pinId), color };
 }
+
+// Where a row's alerts go: an item of their own above the row's dot, so the dot stays
+// level with the row's name. A card drawn outside a timeline row has no slot and
+// keeps its alerts inside itself.
+export const RowAlertsSlotContext = createContext<HTMLElement | null>(null);
