@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import { msUntilNextMidnight, todayDateStr } from '../model/tripModel';
 
-// The one place the UI reads today's date. Every reader shares one clock that
+// The one place the UI reads the device's date ("today" on a day or place card is the
+// trip's date instead, see tripDateAt). Every reader shares one clock that
 // turns over at local midnight, and looks again whenever the page comes back
 // into view: a sleeping laptop or a phone with the tab in the background can
 // miss the midnight timer.

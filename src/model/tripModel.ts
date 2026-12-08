@@ -2607,8 +2607,8 @@ export function resolveTransitRoute(
 // pricing plus, for the spent/pending split, each price line's own payable
 // (see data-model.html).
 
-// The reader's local calendar date. Model code takes `today` as an argument;
-// only the app's edges call this.
+// The reader's local calendar date. Model code takes `today` as an argument; the app's
+// edges call this, and isTodayOn for a trip with no zones.
 export function todayDateStr(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

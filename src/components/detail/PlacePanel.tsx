@@ -23,6 +23,7 @@ import {
 } from '../../model/placePhotos';
 import type { PlaceAuthorAttribution, PlacePhoto } from '../../model/places';
 import type { Image, Place } from '../../model/types';
+import { useTripData } from '../../state/useTripData';
 import { TripDayContext } from '../day/tripDayContext';
 import { materialIcon } from '../shared/materialIcon';
 import { usePlaceDetails } from './usePlaceDetails';
@@ -190,7 +191,8 @@ export function PlacePanel({
   const { details, loading, failed, configured } = usePlaceDetails(place.id);
   // Choosing a hero photo edits the card, so Trip mode only looks.
   const trip = useContext(TripDayContext);
-  const now = useNowOn(date);
+  const { view } = useTripData();
+  const now = useNowOn(date, view?.clock);
   const viewingOtherDay = date !== undefined && now === null;
   const photos = useMemo(() => (details?.photos ?? []).slice(0, MAX_PHOTOS), [details?.photos]);
 

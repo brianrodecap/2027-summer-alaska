@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-import { todayDateStr } from '../model/tripModel';
+import { isTodayOn } from '../model/nowLine';
+import type { TripClock } from '../model/tripModel';
 
 // The one clock the now-line reads: a ticking minute, shared by every reader, so
 // the line moves while a page stays open. Ticks only while someone is subscribed,
@@ -31,11 +32,11 @@ function subscribe(listener: () => void) {
   };
 }
 
-// The current minute, in epoch milliseconds, when `date` is today on this device;
+// The current minute, in epoch milliseconds, when `date` is today where the trip is;
 // null on any other date (or none), so those days never re-render on a tick.
-export function useNowOn(date: string | undefined): number | null {
+export function useNowOn(date: string | undefined, clock: TripClock | undefined): number | null {
   return useSyncExternalStore(subscribe, () => {
     const now = Date.now();
-    return todayDateStr(new Date(now)) === date ? Math.floor(now / 60_000) * 60_000 : null;
+    return date && clock && isTodayOn(date, now, clock) ? Math.floor(now / 60_000) * 60_000 : null;
   });
 }

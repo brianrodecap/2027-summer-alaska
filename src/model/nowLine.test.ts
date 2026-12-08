@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeClock } from '../test/fakeClock';
 import { TEST_TODAY } from '../test/today';
 import { buildLiveDays } from './liveDays';
-import { nowLine } from './nowLine';
+import { isTodayOn, nowLine } from './nowLine';
 import { activityNodeKey, buildTripView, instantOf, timeLabelWindowEnd } from './tripModel';
 import type { Activity, Day, Place, TripData } from './types';
 
@@ -50,7 +50,10 @@ function activity(id: string, over: Partial<Activity>): Activity {
 const DATE = '2027-07-01';
 
 function dayWith(...activities: Activity[]): Day {
-  const data = trip();
+  return dayOf(trip(), ...activities);
+}
+
+function dayOf(data: TripData, ...activities: Activity[]): Day {
   data.activities.push(...activities);
   const view = buildTripView(data, TEST_TODAY);
   const { days } = buildLiveDays(view, data, {
@@ -211,5 +214,53 @@ describe('finished rows among part-of-day and all-day rows', () => {
     expect([...at('09:00').finished]).toEqual([id('a_all')]);
     expect([...at('12:00').finished]).toEqual([id('a_all'), id('a_walk')]);
     expect([...at('20:00').finished]).toEqual([id('a_all'), id('a_walk'), id('a_pm')]);
+  });
+});
+
+describe('a check-out, listed first whatever its time', () => {
+  const day = () => {
+    const data = trip();
+    data.stays.push({
+      _id: 'stay_t',
+      legId: 'leg_t',
+      scenarioId: null,
+      checkInAt: '2027-06-30T15:00',
+      checkOutAt: `${DATE}T11:00`,
+      bookingId: null,
+      images: [],
+      lodging: { place: ANCHORAGE },
+    } as unknown as TripData['stays'][number]);
+    return dayOf(
+      data,
+      activity('a_breakfast', { startAt: `${DATE}T06:15`, durationMinutes: 15 }),
+      activity('a_walk', { startAt: `${DATE}T09:30`, durationMinutes: 30 }),
+    );
+  };
+
+  it('holds the line while nothing below it has ended', () => {
+    const d = day();
+    const line = nowLine(d.rows, DATE, clockAt('06:00').now(), d.clock)!;
+    expect(line.beforeId).toContain('stay_t');
+    expect([...line.finished]).toEqual([]);
+  });
+
+  it('is passed over, and fades, once a row below it has ended', () => {
+    const d = day();
+    const line = nowLine(d.rows, DATE, clockAt('09:00').now(), d.clock)!;
+    expect(line.beforeId).toBe(id('a_walk'));
+    expect([...line.finished]).toEqual([expect.stringContaining('stay_t'), id('a_breakfast')]);
+  });
+});
+
+describe('which day is today', () => {
+  const clock = { at: ['2027-07-01T00:00'], zone: ['America/Anchorage'] };
+  // Anchorage is UTC-8 in July.
+  const utc = (day: number, hour: number) => Date.UTC(2027, 6, day, hour);
+
+  it('runs midnight to midnight where the trip is, not where the reader is', () => {
+    expect(isTodayOn(DATE, utc(1, 8) - 1, clock)).toBe(false);
+    expect(isTodayOn(DATE, utc(1, 8), clock)).toBe(true);
+    expect(isTodayOn(DATE, utc(2, 8) - 1, clock)).toBe(true);
+    expect(isTodayOn(DATE, utc(2, 8), clock)).toBe(false);
   });
 });

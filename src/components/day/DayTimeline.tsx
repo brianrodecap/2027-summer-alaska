@@ -12,7 +12,7 @@ import IconButton from '@mui/material/IconButton';
 import MenuItem from '@mui/material/MenuItem';
 import Select, { type SelectChangeEvent } from '@mui/material/Select';
 import Stack from '@mui/material/Stack';
-import { useTheme } from '@mui/material/styles';
+import { type Theme, useTheme } from '@mui/material/styles';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import {
@@ -145,9 +145,13 @@ const ACTIVITY_HOVER_SX = {
 // A row is as tall as its content, not MUI's minimum item height.
 const ITEM_SX = { minHeight: 0 } as const;
 
-// A row above the now-line: everything on it, number circle and rail included, at
-// half strength, photos grey. Size and position are untouched.
-const FINISHED_SX = { opacity: 0.5, '& img': { filter: 'grayscale(1)' } } as const;
+// A row above the now-line: everything on it, number circle and rail included, faded
+// (less in light mode, where half strength is hard to read), photos grey. Size and
+// position are untouched.
+const FINISHED_SX = {
+  opacity: (theme: Theme) => (theme.palette.mode === 'light' ? 0.65 : 0.5),
+  '& img': { filter: 'grayscale(1)' },
+} as const;
 
 // Static — hoisted so LeadingGutter doesn't reallocate an sx object on every
 // row's every render.
@@ -984,7 +988,7 @@ export const DayTimeline = memo(function DayTimeline({
   // Stay boundary already there.
   const flattened = useMemo(() => flattenStayBoundaries(filtered), [filtered]);
   // The day's list measures the line; the lists inside its plan tabs draw it where the row is.
-  const now = useNowOn(day.date);
+  const now = useNowOn(day.date, day.clock);
   const inheritedLine = useContext(NowLineContext);
   const ownLine = useMemo(
     () =>

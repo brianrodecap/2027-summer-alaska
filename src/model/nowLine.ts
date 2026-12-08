@@ -3,14 +3,19 @@
 // duration), a part-of-day row ('Afternoon') when its window ends (see
 // timeLabelWindowEnd), and any other row at the instant it happens. Rows with
 // no time of their own, an all-day Activity and the stay in progress, are
-// skipped. A scenario box counts as its open tab's rows.
+// skipped. A check-out, listed first whatever its time, is skipped too once a row
+// below it has ended. A scenario box counts as its open tab's rows.
 import { dragIdOf } from './reorder';
 import {
+  clockZoneOf,
   flattenStayBoundaries,
   formatTime,
   orderInstant,
+  stayRowBoundary,
   timeLabelWindowEnd,
+  todayDateStr,
   type TripClock,
+  wallClockAt,
 } from './tripModel';
 import type { DayRow } from './types';
 
@@ -29,6 +34,7 @@ interface Span {
   end: number;
   // What the label says once the row has started.
   until: string | null;
+  checkOut: boolean;
 }
 
 // A row's own span, or null for one the line ignores.
@@ -37,23 +43,23 @@ function spanOf(row: DayRow, date: string, clock: TripClock): Span | null {
   const { event } = row;
   const id = dragIdOf(row, date);
   const at = (wall: string) => orderInstant({ at: wall, zone: event.zone }, clock);
+  const base = {
+    id,
+    start: event.instant,
+    checkOut: row.type === 'stay' && stayRowBoundary(row) === 'checkout',
+  };
   if (row.type === 'activity' && event.fuzzy && row.activity.timeLabel) {
     const label = row.activity.timeLabel;
     if (label === 'All day') return null;
     const day = event.at.slice(0, 10);
     const windowEnd = timeLabelWindowEnd(label);
     const end = windowEnd ? at(`${day}T${windowEnd}`) : at(`${day}T23:59`) + 60_000;
-    return { id, start: event.instant, end, until: label.toLowerCase() };
+    return { ...base, end, until: label.toLowerCase() };
   }
   if (event.endAt) {
-    return {
-      id,
-      start: event.instant,
-      end: at(event.endAt),
-      until: `until ${formatTime(event.endAt)}`,
-    };
+    return { ...base, end: at(event.endAt), until: `until ${formatTime(event.endAt)}` };
   }
-  return { id, start: event.instant, end: event.instant, until: null };
+  return { ...base, end: event.instant, until: null };
 }
 
 type Entry = { span: Span } | { skipped: string };
@@ -72,6 +78,17 @@ function entriesOf(rows: DayRow[], date: string, clock: TripClock): Entry[] {
 
 const idOf = (entry: Entry) => ('span' in entry ? entry.span.id : entry.skipped);
 
+// The date where the trip is at `now`, on the trip's clock, whatever zone the reader's
+// device is on. A trip with no zones at all reads the device's date.
+export function tripDateAt(now: number, clock: TripClock): string {
+  const device = todayDateStr(new Date(now));
+  if (!clockZoneOf({ at: `${device}T00:00`, zone: null }, clock)) return device;
+  return wallClockAt(now, null, clock).slice(0, 10);
+}
+
+export const isTodayOn = (date: string, now: number, clock: TripClock) =>
+  tripDateAt(now, clock) === date;
+
 // `now` is epoch milliseconds. Null when the day has no row the line can measure.
 export function nowLine(
   rows: DayRow[],
@@ -80,7 +97,13 @@ export function nowLine(
   clock: TripClock,
 ): NowLine | null {
   const entries = entriesOf(rows, date, clock);
-  const next = entries.findIndex((entry) => 'span' in entry && entry.span.end > now);
+  const ended = (entry: Entry) => 'span' in entry && entry.span.end <= now;
+  const next = entries.findIndex(
+    (entry, i) =>
+      'span' in entry &&
+      entry.span.end > now &&
+      !(entry.span.checkOut && entries.slice(i + 1).some(ended)),
+  );
   if (next >= 0) {
     const { span } = entries[next] as { span: Span };
     const started = span.start <= now && span.until;

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { type DayMode, dayModePath, tripOpeningDate } from '../../model/dayMode';
+import { tripDateAt } from '../../model/nowLine';
 import type { TripView } from '../../model/types';
 import { dayElementId } from '../day/dayLayout';
 
@@ -45,7 +46,7 @@ export function useDayListNavigation(
   // Trip always opens on a day: see tripOpeningDate.
   useEffect(() => {
     if (date || !view?.dateRange) return;
-    const { today } = view;
+    const today = tripDateAt(Date.now(), view.clock);
     let opening: string | null = null;
     if (mode === 'trip') {
       opening = tripOpeningDate(
