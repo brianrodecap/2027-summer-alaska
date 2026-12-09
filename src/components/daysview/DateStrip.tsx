@@ -1,17 +1,13 @@
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import { alpha } from '@mui/material/styles';
-import SwipeableDrawer from '@mui/material/SwipeableDrawer';
 import Typography from '@mui/material/Typography';
 import { useCallback, useMemo } from 'react';
 
 import { stripCells } from '../../model/dayPoster';
 import { BRAND_CREAM, BRAND_NAVY } from '../../theme';
 import { POSTER_GOLD } from '../day/art/posterColors';
-import { BOTTOM_NAV_CLEARANCE } from '../day/dayLayout';
-
-// The sheet stops above the phone's bottom bar, which stays in view.
-const ABOVE_NAV = { bottom: BOTTOM_NAV_CLEARANCE };
+import { BottomSheet } from '../shared/BottomSheet';
 
 // How far from the strip's left end the shown day sits when it opens, in px.
 const LEAD_PX = 150;
@@ -41,44 +37,7 @@ export function DateStrip({
   }, []);
 
   return (
-    <SwipeableDrawer
-      anchor="bottom"
-      open={open}
-      onOpen={() => {}}
-      onClose={onClose}
-      disableSwipeToOpen
-      ModalProps={{ keepMounted: false }}
-      // Under the bottom bar, so the sheet slides out from behind it.
-      sx={{ ...ABOVE_NAV, zIndex: (theme) => theme.zIndex.appBar - 1 }}
-      slotProps={{
-        backdrop: { sx: ABOVE_NAV },
-        paper: {
-          'aria-label': 'Pick a day',
-          role: 'dialog',
-          sx: {
-            ...ABOVE_NAV,
-            bgcolor: BRAND_NAVY,
-            backgroundImage: 'none',
-            color: BRAND_CREAM,
-            borderTopLeftRadius: (theme) => theme.shape.borderRadius,
-            borderTopRightRadius: (theme) => theme.shape.borderRadius,
-            pt: 1.25,
-            pb: 1.5,
-          },
-        },
-      }}
-    >
-      <Box
-        aria-hidden
-        sx={{
-          width: 36,
-          height: 4,
-          borderRadius: 2,
-          bgcolor: alpha(BRAND_CREAM, 0.4),
-          mx: 'auto',
-          mb: 1.5,
-        }}
-      />
+    <BottomSheet open={open} label="Pick a day" onClose={onClose}>
       <Box
         ref={bringIntoView}
         sx={{
@@ -153,6 +112,6 @@ export function DateStrip({
           ];
         })}
       </Box>
-    </SwipeableDrawer>
+    </BottomSheet>
   );
 }

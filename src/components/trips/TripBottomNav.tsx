@@ -1,37 +1,53 @@
+import Badge from '@mui/material/Badge';
 import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
-import { useMatch, useNavigate } from 'react-router-dom';
+import { useContext, useMemo } from 'react';
+import { useMatch } from 'react-router-dom';
 
+import { describeScenarioGroupProblems } from '../../model/scenarioGroups';
 import { useOpenDayMode } from '../../state/useDayMode';
-import { useTripSection, useTripSlug } from '../../state/useTripSlug';
+import { useTripData } from '../../state/useTripData';
+import { useTripSection } from '../../state/useTripSlug';
 import { BOTTOM_NAV_CLEARANCE, BOTTOM_NAV_HEIGHT } from '../day/dayLayout';
 import { renderMaterialIcon } from '../shared/materialIcon';
+import { MoreSheet } from './MoreSheet';
+import { MoreSheetContext } from './moreSheetContext';
 
 const TABS = [
-  { value: 'trip', label: 'Today', icon: 'today' },
-  { value: 'days', label: 'Days', icon: 'calendar_month' },
-  { value: 'budget', label: 'Budget', icon: 'paid' },
+  { value: 'days', label: 'Plan', icon: 'calendar_month' },
+  { value: 'trip', label: 'Trip', icon: 'today' },
+  { value: 'more', label: 'More', icon: 'menu' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
-// A phone's trip sections. Today opens Trip on its own day; Days opens Plan on the
-// day on screen. Either one is remembered as the reader's pick. Hidden from `sm` up,
-// where the day toolbar's Plan | Trip switch does the job.
+// A phone's trip sections. Trip opens on its own day; Plan opens on the day on
+// screen. Either one is remembered as the reader's pick. More raises the sheet that
+// reaches everything else, marked while edits wait to be exported or, in Plan, a
+// scenario group needs attention. Hidden from `sm`
+// up, where the header and the day toolbar do these jobs.
 export function TripBottomNav() {
-  const slug = useTripSlug();
-  const navigate = useNavigate();
+  const { open, toggle, close } = useContext(MoreSheetContext);
+  const { data, dirtyCollections, saveError } = useTripData();
+  const unsaved = dirtyCollections.size > 0 || saveError !== null;
   const openDayMode = useOpenDayMode();
   const section = useTripSection();
+  // Scenario groups are Plan's to fix, so only Plan marks them.
+  const groupProblem = useMemo(
+    () => section === 'days' && !!data && describeScenarioGroupProblems(data).length > 0,
+    [section, data],
+  );
   // Trip's URL day is the day on screen: it shows one day at a time.
   const tripDay = useMatch('/:slug/trip/:date')?.params.date;
-  const value = TABS.some((tab) => tab.value === section) ? section : null;
+  // Every section but the days is reached through More.
+  const value = open || (section !== 'days' && section !== 'trip') ? 'more' : section;
 
   const select = (tab: Tab) => {
+    if (tab === 'more') return toggle();
+    close();
     if (tab === 'trip') openDayMode('trip');
-    else if (tab === 'days') openDayMode('plan', tripDay);
-    else navigate(`/${slug}/budget`);
+    else openDayMode('plan', tripDay);
   };
 
   // The spacer keeps the page's end clear of the bar.
@@ -69,11 +85,20 @@ export function TripBottomNav() {
               key={tab.value}
               value={tab.value}
               label={tab.label}
-              icon={renderMaterialIcon(tab.icon)}
+              icon={
+                <Badge
+                  variant="dot"
+                  color="warning"
+                  invisible={tab.value !== 'more' || !(unsaved || groupProblem)}
+                >
+                  {renderMaterialIcon(tab.icon)}
+                </Badge>
+              }
             />
           ))}
         </BottomNavigation>
       </Paper>
+      <MoreSheet />
     </>
   );
 }

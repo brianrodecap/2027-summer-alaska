@@ -1,9 +1,9 @@
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { getStoredDayMode, setStoredDayMode } from '../config/dayModePreference';
 import { type DayMode, dayModePath } from '../model/dayMode';
+import { usePhone } from './usePhone';
 import { useTripSlug } from './useTripSlug';
 
 // One stored pick shared by every reader, so a pick in the bottom bar re-links the
@@ -32,7 +32,7 @@ function chooseDayMode(mode: DayMode) {
 // The mode a link to "the days" opens: the reader's last pick on this device,
 // else Trip on a phone and Plan on anything wider.
 export function useDayMode() {
-  const phone = useMediaQuery((theme) => theme.breakpoints.down('sm'), { noSsr: true });
+  const phone = usePhone();
   const pick = useSyncExternalStore(subscribe, () => getStoredDayMode());
   return pick ?? (phone ? 'trip' : 'plan');
 }

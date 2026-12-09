@@ -6,12 +6,12 @@ import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
 import IconButton from '@mui/material/IconButton';
 import Tooltip from '@mui/material/Tooltip';
-import useMediaQuery from '@mui/material/useMediaQuery';
 import useScrollTrigger from '@mui/material/useScrollTrigger';
 
 import { MARK_SRC } from '../../config/brand';
 import type { DayMode } from '../../model/dayMode';
 import type { LegSummary } from '../../model/types';
+import { usePhone } from '../../state/usePhone';
 import { DAYS_APP_BAR_HEIGHT } from '../day/dayLayout';
 import { FilterMenu } from '../day/FilterMenu';
 import { DayModeSwitch } from './DayModeSwitch';
@@ -20,10 +20,10 @@ import { useLogoFadeOnScroll } from './useLogoFadeOnScroll';
 const problemLabel = (count: number) =>
   count ? `${count} scenario group${count === 1 ? '' : 's'} need attention` : '';
 
-// The day list's sticky bar: jump-to-day and filters on the left, the Plan | Trip
+// The day list's sticky bar: jump-to-day and filters on the left; the Plan | Trip
 // switch in the middle (on a phone, where the bottom bar switches, the trip mark,
-// faded in once the hero scrolls away), and the routes / scenarios / Ask AI buttons
-// on the right.
+// faded in once the hero scrolls away); and, from `sm` up, the routes / scenarios /
+// Ask AI buttons on the right (a phone reaches them through More).
 export function DaysAppBar({
   mode,
   activeDate,
@@ -52,7 +52,7 @@ export function DaysAppBar({
   // has scrolled in underneath it — the M3 app-bar spec's own elevation rule.
   const elevated = useScrollTrigger({ disableHysteresis: true, threshold: 1 });
   const { sentinelRef, logoRef } = useLogoFadeOnScroll();
-  const phone = useMediaQuery((theme) => theme.breakpoints.down('sm'), { noSsr: true });
+  const phone = usePhone();
 
   return (
     <>
@@ -101,7 +101,7 @@ export function DaysAppBar({
             <DayModeSwitch mode={mode} activeDate={activeDate} />
           )}
         </Box>
-        {mode !== 'trip' && (
+        {mode !== 'trip' && !phone && (
           <Box sx={{ display: 'flex', alignItems: 'center' }}>
             <IconButton aria-label="Manage routes" onClick={onManageRoutes}>
               <RouteIcon />

@@ -1,8 +1,9 @@
-import useMediaQuery from '@mui/material/useMediaQuery';
 import { type ComponentProps, useMemo, useState } from 'react';
 
 import { tripDateAt } from '../../model/nowLine';
 import type { TripClock } from '../../model/tripModel';
+import { useOpenFor } from '../../state/useOpenFor';
+import { usePhone } from '../../state/usePhone';
 import type { DateStrip } from './DateStrip';
 
 // The date strip a phone's Trip mode opens from the day number: what opens it, and
@@ -13,43 +14,43 @@ export function useDateStrip({
   shownDate,
   clock,
   openDay,
+  covered,
 }: {
+  // Another sheet is up, which closes the strip.
+  covered: boolean;
   enabled: boolean;
   dates: string[];
   shownDate: string | null;
   clock: TripClock | undefined;
   openDay: (date: string) => void;
 }) {
-  const phone = useMediaQuery((theme) => theme.breakpoints.down('sm'), { noSsr: true });
-  // The day it is open for, and today as of that opening, kept while it closes.
-  const [openFor, setOpenFor] = useState<string | null>(null);
-  const [today, setToday] = useState('');
+  const phone = usePhone();
   const available = enabled && phone && clock !== undefined && shownDate !== null;
-  // It is open for one day: moving to another by any route closes it, and so does
-  // leaving the width that has a strip.
-  if (openFor && (!available || openFor !== shownDate)) setOpenFor(null);
+  const { open, show, close } = useOpenFor(available && !covered ? shownDate : null);
+  // Today as of the opening, kept while the strip closes.
+  const [today, setToday] = useState('');
 
   const onPickDay = useMemo(
     () =>
       available
         ? () => {
             setToday(tripDateAt(Date.now(), clock));
-            setOpenFor(shownDate);
+            show();
           }
         : undefined,
-    [available, shownDate, clock],
+    [available, clock, show],
   );
   const stripProps: ComponentProps<typeof DateStrip> | undefined = available
     ? {
-        open: openFor !== null,
+        open,
         dates,
         shownDate,
         today,
         onSelect: (date) => {
-          setOpenFor(null);
+          close();
           openDay(date);
         },
-        onClose: () => setOpenFor(null),
+        onClose: close,
       }
     : undefined;
 

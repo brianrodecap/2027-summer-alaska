@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { AssistantChatProvider } from '../components/assistant/AssistantChatProvider';
@@ -24,6 +24,8 @@ import { useDayListNavigation } from '../components/daysview/useDayListNavigatio
 import { useDayMapDialog } from '../components/daysview/useDayMapDialog';
 import { useDaysDialogs } from '../components/daysview/useDaysDialogs';
 import { useDaySwipe } from '../components/daysview/useDaySwipe';
+import { MoreSheetContext } from '../components/trips/moreSheetContext';
+import { PlanMoreRows } from '../components/trips/PlanMoreRows';
 import type { DayMode } from '../model/dayMode';
 import { dayHasVisibleContent } from '../model/filters';
 import { describeScenarioGroupProblems } from '../model/scenarioGroups';
@@ -96,6 +98,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
     shownDate: selectedDate,
     clock: view?.clock,
     openDay: jumpToDay,
+    covered: useContext(MoreSheetContext).open,
   });
   const poster = useMemo(
     () => (single ? { tripStart, onPickDay } : undefined),
@@ -186,6 +189,14 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                 </TripDayContext.Provider>
               </Box>
             </Box>
+            {!trip && (
+              <PlanMoreRows
+                scenarioProblemCount={groupProblems.length}
+                onManageRoutes={() => dialogs.open('routes')}
+                onManageScenarios={() => dialogs.open('scenarios')}
+                onAskAI={assistant.open}
+              />
+            )}
             {stripProps && <DateStrip {...stripProps} />}
             <DayMapPanel {...mapDialog.panelProps} />
             <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} mode={mode} />

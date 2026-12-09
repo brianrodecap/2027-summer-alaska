@@ -21,6 +21,7 @@ import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
 import DirectionsBusIcon from '@mui/icons-material/DirectionsBus';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
 import DirectionsWalkIcon from '@mui/icons-material/DirectionsWalk';
+import DownloadIcon from '@mui/icons-material/Download';
 import DragIndicatorIcon from '@mui/icons-material/DragIndicator';
 import EditIcon from '@mui/icons-material/Edit';
 import EventIcon from '@mui/icons-material/Event';
@@ -46,6 +47,9 @@ import LocalCafeIcon from '@mui/icons-material/LocalCafe';
 import LocalGasStationIcon from '@mui/icons-material/LocalGasStation';
 import LocalGroceryStoreIcon from '@mui/icons-material/LocalGroceryStore';
 import LocalOfferIcon from '@mui/icons-material/LocalOffer';
+import LuggageIcon from '@mui/icons-material/Luggage';
+import MapIcon from '@mui/icons-material/Map';
+import MenuIcon from '@mui/icons-material/Menu';
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import MuseumIcon from '@mui/icons-material/Museum';
 import NearMeIcon from '@mui/icons-material/NearMe';
@@ -65,6 +69,7 @@ import RouteIcon from '@mui/icons-material/Route';
 import RvHookupIcon from '@mui/icons-material/RvHookup';
 import ScheduleIcon from '@mui/icons-material/Schedule';
 import SearchIcon from '@mui/icons-material/Search';
+import SettingsIcon from '@mui/icons-material/Settings';
 import SignpostIcon from '@mui/icons-material/Signpost';
 import SportsBarIcon from '@mui/icons-material/SportsBar';
 import StarIcon from '@mui/icons-material/Star';
@@ -75,6 +80,7 @@ import TerrainIcon from '@mui/icons-material/Terrain';
 import ThermostatIcon from '@mui/icons-material/Thermostat';
 import TodayIcon from '@mui/icons-material/Today';
 import TrendingFlatIcon from '@mui/icons-material/TrendingFlat';
+import UndoIcon from '@mui/icons-material/Undo';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import WarningIcon from '@mui/icons-material/Warning';
@@ -177,6 +183,12 @@ const ICONS: Record<string, IconComponent> = {
   drag_indicator: DragIndicatorIcon,
   auto_fix_high: AutoFixHighIcon,
   today: TodayIcon,
+  undo: UndoIcon,
+  download: DownloadIcon,
+  luggage: LuggageIcon,
+  map: MapIcon,
+  settings: SettingsIcon,
+  menu: MenuIcon,
 };
 
 export function materialIcon(name: string | null | undefined): IconComponent {

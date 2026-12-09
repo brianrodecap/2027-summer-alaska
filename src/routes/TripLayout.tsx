@@ -13,8 +13,10 @@ import Typography from '@mui/material/Typography';
 import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router-dom';
 
+import { SaveErrorAlert } from '../components/shared/SaveErrorAlert';
 import { useDrawableImage } from '../components/shared/useResolvedImage';
 import { Wordmark } from '../components/shared/Wordmark';
+import { MoreSheetProvider } from '../components/trips/MoreSheetProvider';
 import { TravelersDialog } from '../components/trips/TravelersDialog';
 import { TripBottomNav } from '../components/trips/TripBottomNav';
 import { dayModePath } from '../model/dayMode';
@@ -31,7 +33,7 @@ import { useTripData } from '../state/useTripData';
 import { useTripSection, useTripSlug } from '../state/useTripSlug';
 import { THEMES } from '../theme';
 
-const SECTION_LABELS: Record<string, string> = { days: 'Days', trip: 'Trip', budget: 'Budget' };
+const SECTION_LABELS: Record<string, string> = { days: 'Plan', trip: 'Trip', budget: 'Budget' };
 
 type Crumb = { label: string; to?: string };
 
@@ -207,12 +209,7 @@ function TripHero() {
         )}
         <Wordmark />
       </Stack>
-      {saveError && (
-        <Alert severity="warning" sx={{ mb: 1.5 }}>
-          Your last change couldn't be saved in this browser, so it will be lost on reload. Export
-          edits to keep it. ({saveError.message})
-        </Alert>
-      )}
+      {saveError && <SaveErrorAlert error={saveError} sx={{ mb: 1.5 }} />}
       <Typography variant="h4" sx={{ mb: 1.5 }}>
         {trip.name}
       </Typography>
@@ -259,17 +256,19 @@ export function TripLayout() {
         <LiveDaysProvider>
           <EditProvider>
             <NoteEditProvider>
-              <TripHero />
-              <Suspense
-                fallback={
-                  <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-                    <CircularProgress />
-                  </Box>
-                }
-              >
-                <Outlet />
-              </Suspense>
-              <TripBottomNav />
+              <MoreSheetProvider>
+                <TripHero />
+                <Suspense
+                  fallback={
+                    <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                      <CircularProgress />
+                    </Box>
+                  }
+                >
+                  <Outlet />
+                </Suspense>
+                <TripBottomNav />
+              </MoreSheetProvider>
             </NoteEditProvider>
           </EditProvider>
         </LiveDaysProvider>
