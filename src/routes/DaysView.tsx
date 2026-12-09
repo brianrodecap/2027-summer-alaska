@@ -11,6 +11,7 @@ import { DayMapPanel } from '../components/day/DayMapPanel';
 import { TripDayContext } from '../components/day/tripDayContext';
 import { useActiveDayDate } from '../components/day/useActiveDayDate';
 import { AddToDayDialog } from '../components/daysview/AddToDayDialog';
+import { DateStrip } from '../components/daysview/DateStrip';
 import { DayList } from '../components/daysview/DayList';
 import { DayNavigator } from '../components/daysview/DayNavigator';
 import { DaysAppBar } from '../components/daysview/DaysAppBar';
@@ -18,6 +19,7 @@ import { DaysDialogs } from '../components/daysview/DaysDialogs';
 import { selectedDayDate } from '../components/daysview/selectedDay';
 import { SelectionBar } from '../components/daysview/SelectionBar';
 import { SidebarSlot } from '../components/daysview/SidebarSlot';
+import { useDateStrip } from '../components/daysview/useDateStrip';
 import { useDayListNavigation } from '../components/daysview/useDayListNavigation';
 import { useDayMapDialog } from '../components/daysview/useDayMapDialog';
 import { useDaysDialogs } from '../components/daysview/useDaysDialogs';
@@ -78,7 +80,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   const trip = mode === 'trip';
   const single = wide || trip;
   const assistant = useAssistant(!trip);
-  const visibleDates = visibleDays.map((day) => day.date);
+  const visibleDates = useMemo(() => visibleDays.map((day) => day.date), [visibleDays]);
   const selectedDate = selectedDayDate(visibleDates, date);
   const jumpToDay = useDayListNavigation(view, slug, date, mode, single ? selectedDate : null);
   const { ref: slideRef, ...swipe } = useDaySwipe(visibleDates, selectedDate, jumpToDay);
@@ -88,7 +90,17 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   );
   // The single-day panel opens with the day's poster.
   const tripStart = view?.dateRange?.startDate ?? null;
-  const poster = useMemo(() => (single ? { tripStart } : undefined), [single, tripStart]);
+  const { onPickDay, stripProps } = useDateStrip({
+    enabled: trip,
+    dates: visibleDates,
+    shownDate: selectedDate,
+    clock: view?.clock,
+    openDay: jumpToDay,
+  });
+  const poster = useMemo(
+    () => (single ? { tripStart, onPickDay } : undefined),
+    [single, tripStart, onPickDay],
+  );
   // Drives DayMapSidebar — see that hook's own comment for why this is a
   // single scroll-tracked map rather than one per day. useActiveDayDate keys
   // its own effect on the joined date string, not array identity, so this
@@ -174,6 +186,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                 </TripDayContext.Provider>
               </Box>
             </Box>
+            {stripProps && <DateStrip {...stripProps} />}
             <DayMapPanel {...mapDialog.panelProps} />
             <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} mode={mode} />
             <AddToDayDialog day={addWizardDay} onClose={() => setAddWizardDay(null)} />

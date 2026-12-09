@@ -12,6 +12,8 @@ export const DAYS_APP_BAR_HEIGHT = '4rem';
 
 // A phone's trip bottom bar (TripBottomNav), in px.
 export const BOTTOM_NAV_HEIGHT = 56;
+// The room that bar takes at the foot of the screen, as a CSS length.
+export const BOTTOM_NAV_CLEARANCE = `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`;
 
 // One of these rem lengths in pixels, at the reader's own text size.
 export const remToPx = (length: string): number =>

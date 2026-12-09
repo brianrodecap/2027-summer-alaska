@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { DayKind } from './dayKind';
-import { kindStamp, posterCaption, shortDate } from './dayPoster';
+import { kindStamp, posterCaption, shortDate, stripCells } from './dayPoster';
 
 describe('the caption of a day poster', () => {
   it('names the day of the month, the weekday, the month and the day of the trip', () => {
@@ -51,5 +51,22 @@ describe('the stamp of a kind of day', () => {
 describe('the date in a day’s pinned strip', () => {
   it('is the weekday and the day of the month, with no leading zero', () => {
     expect(shortDate('2027-07-05')).toBe('Mon 5');
+  });
+});
+
+describe('stripCells', () => {
+  const cells = stripCells(['2027-06-29', '2027-06-30', '2027-07-02'], '2027-06-30');
+
+  it('names each month on its first date shown', () => {
+    expect(cells.map((c) => c.month)).toEqual(['Jun', null, 'Jul']);
+  });
+
+  it('marks today, and no date when today is not among them', () => {
+    expect(cells.map((c) => c.today)).toEqual([false, true, false]);
+    expect(stripCells(['2027-06-29'], '2027-07-01').some((c) => c.today)).toBe(false);
+  });
+
+  it('words each date', () => {
+    expect(cells[0]).toMatchObject({ weekday: 'Tue', number: '29', name: 'Tuesday, June 29' });
   });
 });

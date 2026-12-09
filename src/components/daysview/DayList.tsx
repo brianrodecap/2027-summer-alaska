@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography';
 
 import type { Day } from '../../model/types';
 import { DayBlock } from '../day/DayBlock';
+import type { PosterOptions } from '../day/DayPoster';
 import { DayListDnd } from './DayListDnd';
 
 // One block per visible day, inside the drag-and-drop context —
@@ -17,7 +18,7 @@ export function DayList({
   days: Day[];
   onOpenMap: (day: Day) => void;
   onAddEvent: (day: Day) => void;
-  poster?: { tripStart: string | null };
+  poster?: PosterOptions;
 }) {
   if (days.length === 0) {
     return (

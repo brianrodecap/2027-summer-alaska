@@ -13,7 +13,7 @@ import { DayAlertsBanner } from './DayAlertsBanner';
 import { DayControls } from './DayControls';
 import { DayHeader } from './DayHeader';
 import { DAY_SCROLL_GAP, dayElementId, DAYS_APP_BAR_HEIGHT } from './dayLayout';
-import { DayPoster } from './DayPoster';
+import { DayPoster, type PosterOptions } from './DayPoster';
 import { DayStrip } from './DayStrip';
 import { DayTimeline } from './DayTimeline';
 import { PlanStrip } from './PlanStrip';
@@ -75,8 +75,8 @@ export const DayBlock = memo(function DayBlock({
   day: Day;
   onOpenMap: (day: Day) => void;
   onAddEvent: (day: Day) => void;
-  // Shows the day's poster above it: the trip's first date, for the poster's day number.
-  poster?: { tripStart: string | null };
+  // Shows the day's poster above it.
+  poster?: PosterOptions;
 }) {
   const trip = useContext(TripDayContext);
   const [open, setExpanded] = useState(true);
@@ -122,7 +122,14 @@ export const DayBlock = memo(function DayBlock({
         />
       )}
       <div ref={setHeader}>
-        {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
+        {poster && (
+          <DayPoster
+            day={day}
+            tripStart={poster.tripStart}
+            controls={controls}
+            onPickDay={poster.onPickDay}
+          />
+        )}
         {trip && <PlanStrip day={day} />}
         <DayAlertsBanner day={day} />
         <DayHeader

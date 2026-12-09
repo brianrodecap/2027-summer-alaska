@@ -6,7 +6,7 @@ import { useMatch, useNavigate } from 'react-router-dom';
 
 import { useOpenDayMode } from '../../state/useDayMode';
 import { useTripSection, useTripSlug } from '../../state/useTripSlug';
-import { BOTTOM_NAV_HEIGHT } from '../day/dayLayout';
+import { BOTTOM_NAV_CLEARANCE, BOTTOM_NAV_HEIGHT } from '../day/dayLayout';
 import { renderMaterialIcon } from '../shared/materialIcon';
 
 const TABS = [
@@ -41,7 +41,7 @@ export function TripBottomNav() {
         aria-hidden
         sx={{
           display: { xs: 'block', sm: 'none' },
-          height: `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`,
+          height: BOTTOM_NAV_CLEARANCE,
         }}
       />
       <Paper

@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
@@ -10,6 +11,14 @@ import { PosterScene } from './art/PosterScene';
 import { SCENE_FOR_KIND } from './art/sceneFor';
 import { DayTitleField } from './DayTitleField';
 
+// How the single-day panel's posters are set up.
+export interface PosterOptions {
+  // The trip's first date, for the poster's day number.
+  tripStart: string | null;
+  // Makes the day number a button that offers the other days.
+  onPickDay?: () => void;
+}
+
 // A day's poster: the scene for its kind of day, the day of the month in large gold,
 // "Tue · June · Day 4", the title, a stamp naming the kind of day, and the day's
 // controls.
@@ -17,10 +26,13 @@ export function DayPoster({
   day,
   tripStart,
   controls,
+  onPickDay,
 }: {
   day: Day;
   tripStart: string | null;
   controls: ReactNode;
+  // Makes the day number a button that offers the other days.
+  onPickDay?: () => void;
 }) {
   const { kind } = day;
   const caption = posterCaption(day.date, tripStart);
@@ -81,8 +93,16 @@ export function DayPoster({
         }}
       >
         <Typography
-          component="span"
-          sx={{ fontSize: 62, fontWeight: 900, lineHeight: 0.82, color: POSTER_GOLD }}
+          component={onPickDay ? ButtonBase : 'span'}
+          onClick={onPickDay}
+          aria-label={onPickDay ? `${caption.number}, pick a day` : undefined}
+          sx={{
+            fontSize: 62,
+            fontWeight: 900,
+            lineHeight: 0.82,
+            color: POSTER_GOLD,
+            '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 4 },
+          }}
         >
           {caption.number}
         </Typography>

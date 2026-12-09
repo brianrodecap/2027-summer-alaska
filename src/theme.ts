@@ -7,6 +7,11 @@ import {
   type Theme,
 } from '@mui/material/styles';
 
+// The logo's navy and cream: the dark palette's, and the same in light and dark on
+// the date strip.
+export const BRAND_NAVY = '#14263a';
+export const BRAND_CREAM = '#ece2cf';
+
 // Custom dark palette, landed on after exploring several directions: a Dorothy Waugh
 // WPA national-park-poster combination (steel-blue / terracotta / mustard-gold), adapted to
 // a dark ground rather than Waugh's original cream lithograph paper. Replaces the site's
@@ -83,7 +88,7 @@ const DARK_PALETTE: PaletteOptions = {
   primary: {
     main: '#3f6f9e',
     contrastText: '#eaf3fb',
-    container: '#14263a',
+    container: BRAND_NAVY,
     onContainer: '#cfe0f0',
   },
   secondary: DARK_SECONDARY,
@@ -109,7 +114,7 @@ const DARK_PALETTE: PaletteOptions = {
     paper: '#221a10',
   },
   text: {
-    primary: '#ece2cf',
+    primary: BRAND_CREAM,
     secondary: '#a89880',
   },
   divider: '#4a3d28',
