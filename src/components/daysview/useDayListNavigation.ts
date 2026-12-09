@@ -6,14 +6,16 @@ import { tripDateAt } from '../../model/nowLine';
 import type { TripView } from '../../model/types';
 import { dayElementId } from '../day/dayLayout';
 
-// The two ways the URL's date drives the day list: scrolling to it, and — on
-// the bare route — picking a day to open. Returns a function that scrolls to
+// How the URL's date and the day list stay in step: scrolling to it, picking a day
+// to open on the bare route, and naming the day the single-day panel shows. Returns a function that scrolls to
 // a day and puts it in the URL, for pickers beside the list.
 export function useDayListNavigation(
   view: TripView | null,
   slug: string,
   date: string | undefined,
   mode: DayMode,
+  // The day the single-day panel shows; null in the scrolling list.
+  shownDate: string | null,
 ) {
   const navigate = useNavigate();
 
@@ -58,6 +60,13 @@ export function useDayListNavigation(
     }
     if (opening) navigate(dayModePath(slug, mode, opening), { replace: true });
   }, [date, view, slug, mode, navigate]);
+
+  // The URL names the day on screen, even when the filters hide the one it asked for.
+  useEffect(() => {
+    if (date && shownDate && date !== shownDate) {
+      navigate(dayModePath(slug, mode, shownDate), { replace: true });
+    }
+  }, [date, shownDate, slug, mode, navigate]);
 
   return (selected: string) => {
     // A day the list does not show yet (the single-day panel shows one) is scrolled to

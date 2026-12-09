@@ -15,12 +15,13 @@ import { DayList } from '../components/daysview/DayList';
 import { DayNavigator } from '../components/daysview/DayNavigator';
 import { DaysAppBar } from '../components/daysview/DaysAppBar';
 import { DaysDialogs } from '../components/daysview/DaysDialogs';
-import { selectedDayDate } from '../components/daysview/selectedDay';
+import { neighborDate, selectedDayDate } from '../components/daysview/selectedDay';
 import { SelectionBar } from '../components/daysview/SelectionBar';
 import { SidebarSlot } from '../components/daysview/SidebarSlot';
 import { useDayListNavigation } from '../components/daysview/useDayListNavigation';
 import { useDayMapDialog } from '../components/daysview/useDayMapDialog';
 import { useDaysDialogs } from '../components/daysview/useDaysDialogs';
+import { useDaySwipe } from '../components/daysview/useDaySwipe';
 import type { DayMode } from '../model/dayMode';
 import { dayHasVisibleContent } from '../model/filters';
 import { describeScenarioGroupProblems } from '../model/scenarioGroups';
@@ -56,7 +57,6 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   // Groups of alternatives without exactly one Ideal — surfaced on the
   // Manage-scenarios button and inside its dialog.
   const groupProblems = useMemo(() => (data ? describeScenarioGroupProblems(data) : []), [data]);
-  const jumpToDay = useDayListNavigation(view, slug, date, mode);
 
   const visibleDays = useMemo(
     () =>
@@ -78,10 +78,13 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   const trip = mode === 'trip';
   const single = wide || trip;
   const assistant = useAssistant(!trip);
-  const selectedDate = selectedDayDate(
-    visibleDays.map((day) => day.date),
-    date,
-  );
+  const visibleDates = visibleDays.map((day) => day.date);
+  const selectedDate = selectedDayDate(visibleDates, date);
+  const jumpToDay = useDayListNavigation(view, slug, date, mode, single ? selectedDate : null);
+  const swipe = useDaySwipe((step) => {
+    const next = neighborDate(visibleDates, selectedDate, step);
+    if (next) jumpToDay(next);
+  });
   const listedDays = useMemo(
     () => (single ? visibleDays.filter((day) => day.date === selectedDate) : visibleDays),
     [single, visibleDays, selectedDate],
@@ -147,12 +150,19 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                   onAskAI={assistant.open}
                 />
                 <TripDayContext.Provider value={trip}>
-                  <DayList
-                    days={listedDays}
-                    onOpenMap={mapDialog.openMap}
-                    onAddEvent={setAddWizardDay}
-                    poster={poster}
-                  />
+                  {/* Trip changes day on a sideways swipe anywhere on it, below a short
+                    day too. */}
+                  <Box
+                    {...(trip ? swipe : undefined)}
+                    sx={trip ? { minHeight: '100dvh', touchAction: 'pan-y pinch-zoom' } : undefined}
+                  >
+                    <DayList
+                      days={listedDays}
+                      onOpenMap={mapDialog.openMap}
+                      onAddEvent={setAddWizardDay}
+                      poster={poster}
+                    />
+                  </Box>
                 </TripDayContext.Provider>
               </Box>
             </Box>
