@@ -15,7 +15,7 @@ import { DayList } from '../components/daysview/DayList';
 import { DayNavigator } from '../components/daysview/DayNavigator';
 import { DaysAppBar } from '../components/daysview/DaysAppBar';
 import { DaysDialogs } from '../components/daysview/DaysDialogs';
-import { neighborDate, selectedDayDate } from '../components/daysview/selectedDay';
+import { selectedDayDate } from '../components/daysview/selectedDay';
 import { SelectionBar } from '../components/daysview/SelectionBar';
 import { SidebarSlot } from '../components/daysview/SidebarSlot';
 import { useDayListNavigation } from '../components/daysview/useDayListNavigation';
@@ -81,10 +81,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   const visibleDates = visibleDays.map((day) => day.date);
   const selectedDate = selectedDayDate(visibleDates, date);
   const jumpToDay = useDayListNavigation(view, slug, date, mode, single ? selectedDate : null);
-  const swipe = useDaySwipe((step) => {
-    const next = neighborDate(visibleDates, selectedDate, step);
-    if (next) jumpToDay(next);
-  });
+  const { ref: slideRef, ...swipe } = useDaySwipe(visibleDates, selectedDate, jumpToDay);
   const listedDays = useMemo(
     () => (single ? visibleDays.filter((day) => day.date === selectedDate) : visibleDays),
     [single, visibleDays, selectedDate],
@@ -150,18 +147,29 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                   onAskAI={assistant.open}
                 />
                 <TripDayContext.Provider value={trip}>
-                  {/* Trip changes day on a sideways swipe anywhere on it, below a short
-                    day too. */}
+                  {/* Trip changes day on a sideways swipe anywhere here, below a short day
+                    too. This box stays put, so a swipe during a slide still lands, and
+                    keeps the sliding day from widening the page. */}
                   <Box
                     {...(trip ? swipe : undefined)}
-                    sx={trip ? { minHeight: '100dvh', touchAction: 'pan-y pinch-zoom' } : undefined}
+                    sx={
+                      trip
+                        ? {
+                            minHeight: '100dvh',
+                            touchAction: 'pan-y pinch-zoom',
+                            overflowX: 'clip',
+                          }
+                        : undefined
+                    }
                   >
-                    <DayList
-                      days={listedDays}
-                      onOpenMap={mapDialog.openMap}
-                      onAddEvent={setAddWizardDay}
-                      poster={poster}
-                    />
+                    <Box ref={slideRef}>
+                      <DayList
+                        days={listedDays}
+                        onOpenMap={mapDialog.openMap}
+                        onAddEvent={setAddWizardDay}
+                        poster={poster}
+                      />
+                    </Box>
                   </Box>
                 </TripDayContext.Provider>
               </Box>
