@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest';
+
+import { dayLegs, isRiddenLeg, type TravelLeg } from './listHops';
+import { mapsLinks, nextMapsUrl } from './mapsChain';
+import { activityNodeKey } from './tripModel';
+import type { DayRow, TravelMode } from './types';
+
+const leg = (from: string, to: string, over: Partial<TravelLeg> = {}): TravelLeg => ({
+  originId: from,
+  destinationId: to,
+  to: { id: to, label: to.toUpperCase() },
+  arrivalKey: `row-${to}`,
+  segmentKey: `${from}>${to}`,
+  ridden: false,
+  boards: false,
+  ...over,
+});
+
+// Legs a>b, b>c, … through the given letters.
+const road = (stops: string) => [...stops].slice(1).map((to, i) => leg(stops[i], to));
+
+const drive: (leg: TravelLeg) => TravelMode = () => 'DRIVE';
+
+// The place ids a link visits, in order.
+function visits(url: string | null | undefined): string[] {
+  const params = new URL(url as string).searchParams;
+  const way = params.get('waypoint_place_ids')?.split('|') ?? [];
+  return [...way, params.get('destination_place_id') as string];
+}
+
+const linkAt = (legs: TravelLeg[], key: string, modeOf = drive) => mapsLinks(legs, modeOf).get(key);
+
+describe('mapsLinks', () => {
+  it('starts where the reader is and runs through the stops ahead', () => {
+    const url = linkAt(road('abcd'), 'b>c');
+    expect(new URL(url as string).searchParams.has('origin')).toBe(false);
+    expect(visits(url)).toEqual(['c', 'd']);
+  });
+
+  it('holds ten stops at most', () => {
+    expect(visits(linkAt(road('abcdefghijklm'), 'a>b'))).toEqual([...'bcdefghijk']);
+  });
+
+  it('ends where the next leg starts somewhere else', () => {
+    expect(visits(linkAt([leg('a', 'b'), leg('x', 'y')], 'a>b'))).toEqual(['b']);
+  });
+
+  it('ends where the party boards, even to come back to the same stop', () => {
+    const legs = [leg('hotel', 'airfield', { boards: true }), leg('airfield', 'dinner')];
+    expect(visits(linkAt(legs, 'hotel>airfield'))).toEqual(['airfield']);
+  });
+
+  it('ends where the mode changes, and takes that mode', () => {
+    const modeOf = (l: TravelLeg): TravelMode => (l.originId === 'c' ? 'DRIVE' : 'WALK');
+    const url = linkAt(road('abcd'), 'a>b', modeOf);
+    expect(visits(url)).toEqual(['b', 'c']);
+    expect(new URL(url as string).searchParams.get('travelmode')).toBe('walking');
+  });
+
+  it('is one leg by public transit', () => {
+    expect(visits(linkAt(road('abc'), 'a>b', () => 'TRANSIT'))).toEqual(['b']);
+  });
+
+  it('gives a ridden leg none and ends before it', () => {
+    const legs = [leg('a', 'b'), leg('b', 'c', { ridden: true }), leg('c', 'd')];
+    expect(linkAt(legs, 'b>c')).toBeUndefined();
+    expect(visits(linkAt(legs, 'a>b'))).toEqual(['b']);
+  });
+});
+
+describe('nextMapsUrl', () => {
+  it('is the whole day off today', () => {
+    expect(visits(nextMapsUrl(road('abc'), null, drive))).toEqual(['b', 'c']);
+  });
+
+  it('starts after the last finished row', () => {
+    expect(visits(nextMapsUrl(road('abcd'), new Set(['row-b']), drive))).toEqual(['c', 'd']);
+  });
+
+  it('skips the ride the reader is on', () => {
+    const legs = [leg('a', 'b', { ridden: true }), leg('b', 'c')];
+    expect(visits(nextMapsUrl(legs, null, drive))).toEqual(['c']);
+  });
+
+  it('is nothing once every stop is behind', () => {
+    expect(nextMapsUrl(road('ab'), new Set(['row-b']), drive)).toBeNull();
+  });
+});
+
+describe('isRiddenLeg', () => {
+  const stop = (mode: string, phase: 'depart' | 'stage' | 'arrive') =>
+    ({ type: 'transit', phase, transit: { mode } }) as unknown as DayRow;
+  const place = { type: 'activity' } as unknown as DayRow;
+
+  it('is a leg leaving or reaching a stop on a bus’s route', () => {
+    expect(isRiddenLeg(stop('bus', 'stage'), place)).toBe(true);
+    expect(isRiddenLeg(place, stop('shuttle', 'stage'))).toBe(true);
+  });
+
+  it('is not the way to the ride, or a drive’s own stages', () => {
+    expect(isRiddenLeg(place, stop('bus', 'depart'))).toBe(false);
+    expect(isRiddenLeg(stop('drive', 'stage'), stop('drive', 'stage'))).toBe(false);
+  });
+});
+
+describe('dayLegs', () => {
+  const visit = (id: string) =>
+    ({
+      type: 'activity',
+      activity: { _id: id },
+      event: { place: { id, label: id } },
+    }) as unknown as DayRow;
+  const box = (...rows: DayRow[]) =>
+    ({ type: 'box', tracks: [{ active: true, groupKey: 'g', rows }] }) as unknown as DayRow;
+
+  it('names the card a leg into a plan section ends at, not the section', () => {
+    const legs = dayLegs([visit('a'), box(visit('b')), visit('c')], '2027-07-01');
+    const finished = new Set([legs[0].arrivalKey]);
+    expect(legs.map((l) => l.destinationId)).toEqual(['b', 'c']);
+    expect(visits(nextMapsUrl(legs, finished, drive))).toEqual(['c']);
+    expect(legs[0].arrivalKey).toBe(activityNodeKey('b'));
+  });
+});

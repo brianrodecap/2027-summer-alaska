@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import { renderMaterialIcon } from '../shared/materialIcon';
 import { VISUALLY_HIDDEN } from '../shared/visuallyHidden';
@@ -24,7 +24,8 @@ export function HeaderFact({
   children,
 }: {
   label: string;
-  icon: string;
+  // A materialIcon name, or an icon of its own.
+  icon: string | ReactElement;
   color?: string;
   children: ReactNode;
 }) {
@@ -32,7 +33,9 @@ export function HeaderFact({
     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.75, minWidth: 0 }}>
       {/* as tall as a line of the text, so it centers on the first one */}
       <Box sx={{ display: 'flex', alignItems: 'center', height: '1.43em', fontSize: '0.875rem' }}>
-        {renderMaterialIcon(icon, { sx: { color, fontSize: '1.125rem' } })}
+        {typeof icon === 'string'
+          ? renderMaterialIcon(icon, { sx: { color, fontSize: '1.125rem' } })
+          : icon}
       </Box>
       <Typography variant="body2" component="div" sx={{ minWidth: 0 }}>
         <span style={VISUALLY_HIDDEN}>{label}: </span>

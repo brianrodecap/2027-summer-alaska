@@ -1837,18 +1837,21 @@ const MAPS_TRAVEL_MODE: Record<TravelMode, string> = {
 };
 
 export function buildDirectionsUrl(
-  origin: RouteStop,
+  // Null starts from wherever the reader is.
+  origin: RouteStop | null,
   destination: RouteStop,
   waypoints: RouteStop[],
   mode: TravelMode = 'DRIVE',
 ): string {
   const params = new URLSearchParams({
     api: '1',
-    origin: origin.label,
     destination: destination.label,
     travelmode: MAPS_TRAVEL_MODE[mode],
   });
-  params.set('origin_place_id', origin.placeId);
+  if (origin) {
+    params.set('origin', origin.label);
+    params.set('origin_place_id', origin.placeId);
+  }
   params.set('destination_place_id', destination.placeId);
   if (waypoints.length) {
     params.set('waypoints', waypoints.map((stop) => stop.label).join('|'));

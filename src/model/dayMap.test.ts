@@ -683,7 +683,7 @@ describe('travel segments', () => {
         arrivesAt: '2027-06-01T16:00',
       }),
     );
-    expect(live(data, '2027-06-01').segments).toEqual([
+    expect(live(data, '2027-06-01').segments).toMatchObject([
       {
         originId: 'p_Origin Lodge',
         destinationId: 'p_Destination Lodge',

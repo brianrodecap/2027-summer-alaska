@@ -47,7 +47,8 @@ import {
   STAGE_KIND_LABEL,
   TRAVEL_MODES,
 } from '../../model/formatting';
-import { isBoundaryRow, listHops, listStops, morningCardKey } from '../../model/listHops';
+import { dayLegs, isBoundaryRow, listHops, listStops, morningCardKey } from '../../model/listHops';
+import { mapsLinks } from '../../model/mapsChain';
 import { activeMealOptions, isMealActivity, selectedMealOption } from '../../model/mealOptions';
 import { nowLine } from '../../model/nowLine';
 import {
@@ -62,11 +63,9 @@ import { stayName, stayRowPlace } from '../../model/stayPlaces';
 import {
   activeTrackOf,
   activityNodeKey,
-  buildDirectionsUrl,
   entryNotes,
   flattenStayBoundaries,
   formatTime,
-  routeStop,
   rowShows,
   stayRelation,
   stayZone,
@@ -99,10 +98,12 @@ import { movesSelection } from '../daysview/useDayDrag';
 import { StayExtras, StayGoogle, StayLines } from '../detail/StayCardDetails';
 import { TransitExtras, TransitLines } from '../detail/TransitCardDetails';
 import { InfoLink } from '../shared/InfoLink';
+import { MapsPin } from '../shared/MapsPin';
 import { renderMaterialIcon, transitModeIconName, TRAVEL_MODE_ICON } from '../shared/materialIcon';
 import { planColor } from '../shared/planColor';
 import { CARD_PADDING_PX } from '../shared/rowLeadingTokens';
 import { STOP_NODE_SIZE, StopNode } from '../shared/StopRail';
+import { VISUALLY_HIDDEN } from '../shared/visuallyHidden';
 import { ActivityRow } from './ActivityRow';
 import { AvatarOrDot } from './AvatarOrDot';
 import { ClockSuffixContext, useClockSuffix } from './dayClock';
@@ -114,6 +115,7 @@ import {
   RowFlatContext,
   useDayPin,
 } from './dayPins';
+import { MapsLinksContext } from './mapsLinksContext';
 import { MealRow } from './MealRow';
 import { NowLineMarker } from './NowLine';
 import { NowLineContext } from './nowLineContext';
@@ -600,32 +602,6 @@ const ScenarioTabsNode = memo(function ScenarioTabsNode({
   );
 });
 
-// "to <destination>", opening Google Maps directions from where the leg starts, by
-// the mode picked for it.
-function DirectionsLink({
-  origin,
-  destination,
-  mode,
-}: {
-  origin: Place;
-  destination: Place;
-  mode: TravelMode;
-}) {
-  const from = routeStop(origin);
-  const to = routeStop(destination);
-  const text = `to ${destination.label}`;
-  return (
-    <Typography variant="caption" color="text.secondary">
-      <InfoLink
-        href={from && to ? buildDirectionsUrl(from, to, [], mode) : null}
-        label={`Directions from ${origin.label} to ${destination.label} in Google Maps`}
-      >
-        {text}
-      </InfoLink>
-    </Typography>
-  );
-}
-
 // The picker lists TRAVEL_MODES in its own fixed order. No text label — the icon
 // alone says which mode an option is, matching Google's own mode-picker convention.
 
@@ -727,60 +703,96 @@ const TravelInfoControl = memo(function TravelInfoControl({
     inView,
   );
   const showLoading = !inView || loading;
+  const href = useContext(MapsLinksContext).get(segKey);
+  const label = `Directions to ${destination.label} in Google Maps`;
+  const to = `to ${destination.label}`;
+  const line = {
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 0.5,
+    rowGap: 0.25,
+  } as const;
+  const toText = (
+    <Typography variant="caption" color="text.secondary">
+      {to}
+    </Typography>
+  );
 
+  // Trip: the whole line is the link.
+  if (trip) {
+    return (
+      <Box ref={ref}>
+        <InfoLink href={href} sx={{ display: 'flex', py: 0.75 }}>
+          <Box sx={line}>
+            {href && (
+              <>
+                <MapsPin />
+                <span style={VISUALLY_HIDDEN}>Directions in Google Maps: </span>
+              </>
+            )}
+            <TravelModeSummary mode={mode} info={allInfo?.[mode]} loading={showLoading} />
+            {toText}
+          </Box>
+        </InfoLink>
+      </Box>
+    );
+  }
+  // Plan: the pin and "to X" are, either side of the mode picker.
   return (
     // One line; "to X" drops under only when it doesn't fit beside the figures.
-    <Stack
-      direction="row"
-      useFlexGap
-      ref={ref}
-      sx={{ alignItems: 'center', flexWrap: 'wrap', columnGap: 0.5, rowGap: 0.25 }}
-    >
-      {trip ? (
-        <TravelModeSummary mode={mode} info={allInfo?.[mode]} loading={showLoading} />
-      ) : (
-        <Select<TravelMode>
-          size="small"
-          variant="standard"
-          value={mode}
-          onChange={(e: SelectChangeEvent<TravelMode>) => {
-            const nextMode = e.target.value as TravelMode;
-            setData((prev) => ({
-              ...prev,
-              travelModeOverrides: applyTravelModeSelection(
-                prev.travelModeOverrides,
-                segKey,
-                nextMode,
-              ),
-            }));
-          }}
-          renderValue={(value) => (
-            <TravelModeSummary mode={value} info={allInfo?.[value]} loading={showLoading} />
-          )}
-          sx={{
-            '&::before': { display: 'none' },
-            '&::after': { display: 'none' },
-            '& .MuiSelect-select': {
-              display: 'flex',
-              alignItems: 'center',
-              py: 0,
-              minHeight: 'auto',
-            },
-          }}
-        >
-          {TRAVEL_MODES.map((optionMode) => (
-            <MenuItem key={optionMode} value={optionMode}>
-              <TravelModeSummary
-                mode={optionMode}
-                info={allInfo?.[optionMode]}
-                loading={showLoading}
-              />
-            </MenuItem>
-          ))}
-        </Select>
+    <Box ref={ref} sx={line}>
+      {/* "to X" is the same link, for the keyboard and screen readers */}
+      {href && (
+        <Box aria-hidden sx={{ display: 'flex' }}>
+          <InfoLink href={href} sx={{ display: 'flex', p: 0.5 }} tabIndex={-1}>
+            <MapsPin />
+          </InfoLink>
+        </Box>
       )}
-      <DirectionsLink origin={origin} destination={destination} mode={mode} />
-    </Stack>
+      <Select<TravelMode>
+        size="small"
+        variant="standard"
+        value={mode}
+        onChange={(e: SelectChangeEvent<TravelMode>) => {
+          const nextMode = e.target.value as TravelMode;
+          setData((prev) => ({
+            ...prev,
+            travelModeOverrides: applyTravelModeSelection(
+              prev.travelModeOverrides,
+              segKey,
+              nextMode,
+            ),
+          }));
+        }}
+        renderValue={(value) => (
+          <TravelModeSummary mode={value} info={allInfo?.[value]} loading={showLoading} />
+        )}
+        sx={{
+          '&::before': { display: 'none' },
+          '&::after': { display: 'none' },
+          '& .MuiSelect-select': {
+            display: 'flex',
+            alignItems: 'center',
+            py: 0,
+            minHeight: 'auto',
+          },
+        }}
+      >
+        {TRAVEL_MODES.map((optionMode) => (
+          <MenuItem key={optionMode} value={optionMode}>
+            <TravelModeSummary
+              mode={optionMode}
+              info={allInfo?.[optionMode]}
+              loading={showLoading}
+            />
+          </MenuItem>
+        ))}
+      </Select>
+      <InfoLink href={href} label={label}>
+        {toText}
+      </InfoLink>
+    </Box>
   );
 });
 
@@ -996,6 +1008,17 @@ export const DayTimeline = memo(function DayTimeline({
     [scenarioId, now, filtered, day.date, day.clock],
   );
   const line = scenarioId === null ? ownLine : inheritedLine;
+  const overrides = useTripData().data?.travelModeOverrides;
+  const inheritedLinks = useContext(MapsLinksContext);
+  const ownLinks = useMemo(
+    () =>
+      scenarioId === null
+        ? mapsLinks(dayLegs(filtered, day.date), (leg) =>
+            resolveTravelMode(overrides ?? [], leg.segmentKey),
+          )
+        : null,
+    [scenarioId, filtered, day.date, overrides],
+  );
   const dayStart = `${day.date}T00:00`;
 
   // Kept a stable reference across renders the filter/selection/scenario
@@ -1205,7 +1228,7 @@ export const DayTimeline = memo(function DayTimeline({
     const before = new Map<string, ReactNode>();
     const first = stops.find((stop) => stop.entryPlace?.id);
     if (first && leadingTravel) before.set(first.key, leadingTravel);
-    for (const hop of listHops(stops)) {
+    for (const hop of listHops(stops, day.date)) {
       before.set(
         hop.toKey,
         hop.kind === 'connection' ? (
@@ -1275,117 +1298,119 @@ export const DayTimeline = memo(function DayTimeline({
     <ClockSuffixContext.Provider value={clockSuffixOf}>
       <DayPinsContext.Provider value={pins}>
         <NowLineContext.Provider value={line}>
-          <SortableContext
-            items={dragMeta.map((d) => d.id)}
-            strategy={verticalListSortingStrategy}
-            id={containerId}
-          >
-            <Timeline
-              sx={{
-                p: 0,
-                m: 0,
-                // MUI reserves a flex-basis gutter on TimelineItem's own ::before for
-                // the "opposite content" column even when nothing ever supplies one —
-                // kill it so the line's column sits flush against the day block's left
-                // edge instead of floating in the middle.
-                '& .MuiTimelineItem-root::before': { display: 'none !important' },
-                // TimelineContent is a flex item whose content-based minimum width
-                // would otherwise win over its flex basis (a clamped note reports its
-                // unwrapped width), pushing the day wider than the viewport.
-                '& .MuiTimelineContent-root': { minWidth: 0 },
-              }}
+          <MapsLinksContext.Provider value={ownLinks ?? inheritedLinks}>
+            <SortableContext
+              items={dragMeta.map((d) => d.id)}
+              strategy={verticalListSortingStrategy}
+              id={containerId}
             >
-              {allNodes.map((node, i) => {
-                const meta = node.dragId ? dragMetaById.get(node.dragId) : undefined;
-                const isSelected = Boolean(meta && isRowSelected(selection, meta.id));
-                // What this row itself contributes to a group drag: the whole
-                // bundle for a scenario-tabs row, or its own single id for a
-                // plain Activity/Transit/Stay row — see RowSelectionMembers' own
-                // note in TripSelectionsContextObject.ts.
-                const rowMembers: RowSelectionMembers | null = meta ? rowMembersOf(meta) : null;
-                const travel = travelBefore.get(node.key);
-                const ends =
-                  ROW_ENDS[Number(i === firstRow && inheritFirst)][
-                    Number(i === allNodes.length - 1 && inheritLast)
-                  ];
-                return (
-                  <RowFinishedContext.Provider
-                    key={node.key}
-                    value={Boolean(line?.finished.has(node.key))}
-                  >
-                    <RowEndsContext.Provider value={ends}>
-                      {line && line.beforeId === node.key && <NowLineMarker label={line.label} />}
-                      {node.dragId ? (
-                        <SortableRow
-                          dragId={node.dragId}
-                          disabled={!node.draggable || trip}
-                          droppable={node.droppable}
-                          dragMeta={meta}
-                        >
-                          {(dragHandleProps, isOver) =>
-                            node.render({
-                              travel,
-                              dragHandle:
-                                dragHandleProps && !trip ? (
-                                  <Tooltip
-                                    title={
-                                      isSelected
-                                        ? 'Selected — drag to move group'
-                                        : 'Drag to reorder'
-                                    }
-                                  >
-                                    <IconButton
-                                      className={DRAG_HANDLE_HOVER_CLASS}
-                                      size="small"
-                                      aria-label={
-                                        isSelected ? 'Selected, drag to move group' : 'Reorder'
+              <Timeline
+                sx={{
+                  p: 0,
+                  m: 0,
+                  // MUI reserves a flex-basis gutter on TimelineItem's own ::before for
+                  // the "opposite content" column even when nothing ever supplies one —
+                  // kill it so the line's column sits flush against the day block's left
+                  // edge instead of floating in the middle.
+                  '& .MuiTimelineItem-root::before': { display: 'none !important' },
+                  // TimelineContent is a flex item whose content-based minimum width
+                  // would otherwise win over its flex basis (a clamped note reports its
+                  // unwrapped width), pushing the day wider than the viewport.
+                  '& .MuiTimelineContent-root': { minWidth: 0 },
+                }}
+              >
+                {allNodes.map((node, i) => {
+                  const meta = node.dragId ? dragMetaById.get(node.dragId) : undefined;
+                  const isSelected = Boolean(meta && isRowSelected(selection, meta.id));
+                  // What this row itself contributes to a group drag: the whole
+                  // bundle for a scenario-tabs row, or its own single id for a
+                  // plain Activity/Transit/Stay row — see RowSelectionMembers' own
+                  // note in TripSelectionsContextObject.ts.
+                  const rowMembers: RowSelectionMembers | null = meta ? rowMembersOf(meta) : null;
+                  const travel = travelBefore.get(node.key);
+                  const ends =
+                    ROW_ENDS[Number(i === firstRow && inheritFirst)][
+                      Number(i === allNodes.length - 1 && inheritLast)
+                    ];
+                  return (
+                    <RowFinishedContext.Provider
+                      key={node.key}
+                      value={Boolean(line?.finished.has(node.key))}
+                    >
+                      <RowEndsContext.Provider value={ends}>
+                        {line && line.beforeId === node.key && <NowLineMarker label={line.label} />}
+                        {node.dragId ? (
+                          <SortableRow
+                            dragId={node.dragId}
+                            disabled={!node.draggable || trip}
+                            droppable={node.droppable}
+                            dragMeta={meta}
+                          >
+                            {(dragHandleProps, isOver) =>
+                              node.render({
+                                travel,
+                                dragHandle:
+                                  dragHandleProps && !trip ? (
+                                    <Tooltip
+                                      title={
+                                        isSelected
+                                          ? 'Selected — drag to move group'
+                                          : 'Drag to reorder'
                                       }
-                                      color={isSelected ? 'primary' : 'default'}
-                                      onClick={
-                                        meta && rowMembers
-                                          ? (event) => {
-                                              event.stopPropagation();
-                                              toggleRowSelection(
-                                                meta.id,
-                                                containerId,
-                                                rowMembers,
-                                                meta.source?.kind === 'scenario-group',
-                                              );
-                                            }
-                                          : undefined
-                                      }
-                                      sx={{
-                                        flexShrink: 0,
-                                        cursor: 'grab',
-                                        touchAction: 'none',
-                                        opacity: isSelected ? 1 : 0,
-                                        transition: 'opacity 0.15s',
-                                        p: `${DRAG_HANDLE_PADDING_PX}px`,
-                                      }}
-                                      {...dragHandleProps.attributes}
-                                      {...dragHandleProps.listeners}
                                     >
-                                      <DragIndicatorIcon fontSize="small" />
-                                    </IconButton>
-                                  </Tooltip>
-                                ) : undefined,
-                              selected: isSelected,
-                              isOver,
-                            })
-                          }
-                        </SortableRow>
-                      ) : (
-                        node.render({ travel })
-                      )}
-                    </RowEndsContext.Provider>
-                  </RowFinishedContext.Provider>
-                );
-              })}
-              {scenarioId === null && line?.beforeId === null && (
-                <NowLineMarker label={line.label} />
-              )}
-            </Timeline>
-          </SortableContext>
+                                      <IconButton
+                                        className={DRAG_HANDLE_HOVER_CLASS}
+                                        size="small"
+                                        aria-label={
+                                          isSelected ? 'Selected, drag to move group' : 'Reorder'
+                                        }
+                                        color={isSelected ? 'primary' : 'default'}
+                                        onClick={
+                                          meta && rowMembers
+                                            ? (event) => {
+                                                event.stopPropagation();
+                                                toggleRowSelection(
+                                                  meta.id,
+                                                  containerId,
+                                                  rowMembers,
+                                                  meta.source?.kind === 'scenario-group',
+                                                );
+                                              }
+                                            : undefined
+                                        }
+                                        sx={{
+                                          flexShrink: 0,
+                                          cursor: 'grab',
+                                          touchAction: 'none',
+                                          opacity: isSelected ? 1 : 0,
+                                          transition: 'opacity 0.15s',
+                                          p: `${DRAG_HANDLE_PADDING_PX}px`,
+                                        }}
+                                        {...dragHandleProps.attributes}
+                                        {...dragHandleProps.listeners}
+                                      >
+                                        <DragIndicatorIcon fontSize="small" />
+                                      </IconButton>
+                                    </Tooltip>
+                                  ) : undefined,
+                                selected: isSelected,
+                                isOver,
+                              })
+                            }
+                          </SortableRow>
+                        ) : (
+                          node.render({ travel })
+                        )}
+                      </RowEndsContext.Provider>
+                    </RowFinishedContext.Provider>
+                  );
+                })}
+                {scenarioId === null && line?.beforeId === null && (
+                  <NowLineMarker label={line.label} />
+                )}
+              </Timeline>
+            </SortableContext>
+          </MapsLinksContext.Provider>
         </NowLineContext.Provider>
       </DayPinsContext.Provider>
     </ClockSuffixContext.Provider>

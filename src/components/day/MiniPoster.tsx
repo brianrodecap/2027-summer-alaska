@@ -10,7 +10,7 @@ import { POSTER_GOLD } from './art/posterColors';
 import { DayTravel } from './DayTravel';
 
 // A phone's day poster once it has scrolled away: the day, its title, the trip
-// mark, and the travel total, which opens the map.
+// mark, and the travel total with its ways to Google Maps and the day's map.
 export function MiniPoster({
   day,
   tripStart,
@@ -57,7 +57,9 @@ export function MiniPoster({
           // No line over a day with no travel.
           '&:empty': { display: 'none' },
           '& > div': { alignItems: 'center' },
-          '& button': { minHeight: 44, fontSize: 16 },
+          '& button': { minHeight: 44, minWidth: 44, fontSize: 16 },
+          '& a': { display: 'inline-flex', alignItems: 'center', minHeight: 44, fontSize: 16 },
+          '& a, & button': { color: 'inherit' },
           '& svg': { color: POSTER_GOLD },
         }}
       >
