@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { dayClocksOf } from '../../model/dayClocks';
 import type { Day } from '../../model/types';
@@ -75,6 +75,10 @@ export function DayHeader({
 }) {
   // One viewport latch for every fact's live lookup.
   const { ref, inView } = useInViewport<HTMLDivElement>();
+  // A day that has never been open has no facts to look up yet.
+  const [opened, setOpened] = useState(expanded);
+  if (expanded && !opened) setOpened(true);
+  const looked = inView && opened;
   return (
     <Box ref={ref} sx={{ px: 2, py: 1, borderBottom: 1, borderColor: 'divider' }}>
       {controls && (
@@ -93,12 +97,12 @@ export function DayHeader({
       <Box sx={{ display: expanded ? 'block' : 'none' }}>
         <HeaderFacts>
           <ClockRow day={day} />
-          <HolidayRow date={day.date} inView={inView} />
+          <HolidayRow date={day.date} inView={looked} />
         </HeaderFacts>
         <DayWeatherFacts
           day={day}
-          inView={inView}
-          leading={<DayTravel day={day} onOpenMap={onOpenMap} active={inView} alwaysShown />}
+          inView={looked}
+          leading={<DayTravel day={day} onOpenMap={onOpenMap} active={looked} alwaysShown />}
         />
       </Box>
     </Box>

@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { planCount } from '../../model/dayKind';
 import { kindStamp, posterCaption } from '../../model/dayPoster';
 import type { Day } from '../../model/types';
+import { usePhone } from '../../state/usePhone';
+import { Wordmark } from '../shared/Wordmark';
 import { POSTER_CREAM, POSTER_GOLD } from './art/posterColors';
 import { PosterScene } from './art/PosterScene';
 import { SCENE_FOR_KIND } from './art/sceneFor';
@@ -34,6 +36,7 @@ export function DayPoster({
   // Makes the day number a button that offers the other days.
   onPickDay?: () => void;
 }) {
+  const phone = usePhone();
   const { kind } = day;
   const caption = posterCaption(day.date, tripStart);
   const stamp = kindStamp(kind, planCount(day.scenarioTracks));
@@ -57,6 +60,20 @@ export function DayPoster({
       >
         {controls}
       </Box>
+      {/* A phone has no page header, so the poster carries the wordmark. */}
+      {phone && (
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 10,
+            right: 12,
+            display: 'flex',
+            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.85)) drop-shadow(0 0 6px rgba(0,0,0,0.55))',
+          }}
+        >
+          <Wordmark />
+        </Box>
+      )}
       {stamp && (
         <Typography
           component="span"

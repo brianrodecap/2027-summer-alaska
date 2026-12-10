@@ -69,3 +69,16 @@ export function useActiveDayDate(dates: string[]): string | null {
 
   return activeDate;
 }
+
+// The first day on screen that is unfolded, as of this call: for a list whose
+// folded days are only headers, where a day being on screen doesn't mean it is
+// being read.
+export function openDayOnScreen(dates: string[]): string | null {
+  const reading = (date: string) => {
+    const el = document.getElementById(dayElementId(date));
+    if (!el?.querySelector('[data-day-toggle][aria-expanded="true"]')) return false;
+    const { top, bottom } = el.getBoundingClientRect();
+    return bottom > window.innerHeight / 3 && top < window.innerHeight;
+  };
+  return dates.find(reading) ?? null;
+}

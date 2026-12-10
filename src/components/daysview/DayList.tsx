@@ -14,11 +14,14 @@ export function DayList({
   onOpenMap,
   onAddEvent,
   poster,
+  openDate,
 }: {
   days: Day[];
   onOpenMap: (day: Day) => void;
   onAddEvent: (day: Day) => void;
   poster?: PosterOptions;
+  // The URL's day.
+  openDate?: string;
 }) {
   if (days.length === 0) {
     return (
@@ -37,6 +40,7 @@ export function DayList({
             onOpenMap={onOpenMap}
             onAddEvent={onAddEvent}
             poster={poster}
+            named={day.date === openDate}
           />
         ))}
       </Stack>

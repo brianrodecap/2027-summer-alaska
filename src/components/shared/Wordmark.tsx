@@ -2,7 +2,8 @@ import Box from '@mui/material/Box';
 
 import { WORDMARK_SRC } from '../../config/brand';
 
-// The Trippin' wordmark as shown in page headers (trips list, trip hero).
+// The Trippin' wordmark as shown in page headers (trips list, trip hero, and a phone's
+// days).
 export function Wordmark() {
   return (
     <Box

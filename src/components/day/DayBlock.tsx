@@ -7,17 +7,19 @@ import { memo, useContext, useState } from 'react';
 
 import type { Day } from '../../model/types';
 import { useNoteEdit } from '../../state/useNoteEdit';
+import { usePhone } from '../../state/usePhone';
 import { DEFAULT_NOTE_KIND } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
 import { DayAlertsBanner } from './DayAlertsBanner';
 import { DayControls } from './DayControls';
 import { DayHeader } from './DayHeader';
-import { DAY_SCROLL_GAP, dayElementId, DAYS_APP_BAR_HEIGHT } from './dayLayout';
+import { DAY_SCROLL_GAP, dayElementId } from './dayLayout';
 import { DayPoster, type PosterOptions } from './DayPoster';
 import { DayStrip } from './DayStrip';
 import { DayTimeline } from './DayTimeline';
 import { PlanStrip } from './PlanStrip';
 import { TripDayContext } from './tripDayContext';
+import { useAppBarHeight } from './useAppBarHeight';
 
 // One of the two buttons under a day's timeline — lets a day that's
 // missing something (a meal, a leg of a drive, a place to sleep, a
@@ -71,18 +73,26 @@ export const DayBlock = memo(function DayBlock({
   onOpenMap,
   onAddEvent,
   poster,
+  named = false,
 }: {
   day: Day;
   onOpenMap: (day: Day) => void;
   onAddEvent: (day: Day) => void;
   // Shows the day's poster above it.
   poster?: PosterOptions;
+  // The URL's day: the one the reader came to see.
+  named?: boolean;
 }) {
   const trip = useContext(TripDayContext);
-  const [open, setExpanded] = useState(true);
+  // Plan on a phone opens with its days folded, to be read as a list of them, all
+  // but the one the URL names.
+  const phone = usePhone();
+  const appBar = useAppBarHeight();
+  // Null until the reader folds or opens the day.
+  const [open, setExpanded] = useState<boolean | null>(null);
   // The wide layout shows one day at a time, under its poster: nothing to collapse.
   const collapsible = !poster;
-  const expanded = !collapsible || open;
+  const expanded = !collapsible || (open ?? (!phone || named));
   // State, not refs: the pinned strip watches both once they're on the page.
   const [block, setBlock] = useState<HTMLElement | null>(null);
   const [header, setHeader] = useState<HTMLDivElement | null>(null);
@@ -91,7 +101,7 @@ export const DayBlock = memo(function DayBlock({
     <DayControls
       day={day}
       expanded={expanded}
-      onToggle={collapsible ? () => setExpanded((was) => !was) : undefined}
+      onToggle={collapsible ? () => setExpanded(!expanded) : undefined}
     />
   );
   // Collapsed from the strip, the day shrinks away above the reader: bring it back,
@@ -109,7 +119,7 @@ export const DayBlock = memo(function DayBlock({
       id={dayElementId(day.date)}
       sx={{
         position: 'relative',
-        scrollMarginTop: `calc(${DAYS_APP_BAR_HEIGHT} + ${DAY_SCROLL_GAP})`,
+        scrollMarginTop: `calc(${appBar} + ${DAY_SCROLL_GAP})`,
       }}
     >
       {expanded && (
@@ -119,6 +129,7 @@ export const DayBlock = memo(function DayBlock({
           header={header}
           onCollapse={collapsible ? collapseFromStrip : undefined}
           onOpenMap={onOpenMap}
+          poster={poster}
         />
       )}
       <div ref={setHeader}>

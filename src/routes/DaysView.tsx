@@ -9,7 +9,7 @@ import { useAssistant } from '../components/assistant/useAssistant';
 import { DAY_LIST_WIDTH } from '../components/day/dayLayout';
 import { DayMapPanel } from '../components/day/DayMapPanel';
 import { TripDayContext } from '../components/day/tripDayContext';
-import { useActiveDayDate } from '../components/day/useActiveDayDate';
+import { openDayOnScreen, useActiveDayDate } from '../components/day/useActiveDayDate';
 import { AddToDayDialog } from '../components/daysview/AddToDayDialog';
 import { DateStrip } from '../components/daysview/DateStrip';
 import { DayList } from '../components/daysview/DayList';
@@ -24,6 +24,7 @@ import { useDayListNavigation } from '../components/daysview/useDayListNavigatio
 import { useDayMapDialog } from '../components/daysview/useDayMapDialog';
 import { useDaysDialogs } from '../components/daysview/useDaysDialogs';
 import { useDaySwipe } from '../components/daysview/useDaySwipe';
+import { Wordmark } from '../components/shared/Wordmark';
 import { MoreSheetContext } from '../components/trips/moreSheetContext';
 import { PlanMoreRows } from '../components/trips/PlanMoreRows';
 import type { DayMode } from '../model/dayMode';
@@ -34,11 +35,13 @@ import { createExpandedRows } from '../state/expandedRows';
 import { MoveToDayProvider } from '../state/MoveToDayContext';
 import { ExpandedRowsContext } from '../state/useExpandedRow';
 import { useLiveDays } from '../state/useLiveDays';
+import { usePhone } from '../state/usePhone';
 import { useTripData } from '../state/useTripData';
 import { useFilterSelection } from '../state/useTripSelections';
 import { useTripSlug } from '../state/useTripSlug';
+import { BRAND_NAVY } from '../theme';
 
-// The trip's day list: an app bar, one block per day (with drag-and-drop
+// The trip's day list: an app bar (on a phone, just the wordmark over Plan), one block per day (with drag-and-drop
 // reordering), and on wide screens a day navigator and a map-or-assistant pane
 // beside it, plus the dialogs the rows open. Each of those lives in
 // its own component or hook under components/daysview; this only wires them to
@@ -80,8 +83,10 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   // the first the filters leave. Plan on narrower screens keeps the scrolling list.
   const wide = useMediaQuery((theme) => theme.breakpoints.up('lg'));
   const trip = mode === 'trip';
+  const phone = usePhone();
   const single = wide || trip;
   const assistant = useAssistant(!trip);
+  const [askedDate, setAskedDate] = useState<string | null>(null);
   const visibleDates = useMemo(() => visibleDays.map((day) => day.date), [visibleDays]);
   const selectedDate = selectedDayDate(visibleDates, date);
   const jumpToDay = useDayListNavigation(view, slug, date, mode, single ? selectedDate : null);
@@ -111,6 +116,12 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   const scrolledDate = useActiveDayDate(listedDays.map((day) => day.date));
   const activeDate = single ? selectedDate : scrolledDate;
   const activeDay = activeDate ? (daysByDate.get(activeDate) ?? null) : null;
+
+  // On a phone's Plan the assistant is asked about an open day, or about none.
+  const askAI = () => {
+    if (phone && !trip) setAskedDate(openDayOnScreen(visibleDates));
+    assistant.open();
+  };
 
   if (!view) return null;
 
@@ -150,17 +161,33 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                   minWidth: 0,
                 }}
               >
-                <DaysAppBar
-                  mode={mode}
-                  activeDate={activeDate}
-                  canJumpToDay={Boolean(view.dateRange)}
-                  legSummaries={view.legSummaries}
-                  scenarioProblemCount={groupProblems.length}
-                  onJumpToDay={() => dialogs.open('datePicker')}
-                  onManageRoutes={() => dialogs.open('routes')}
-                  onManageScenarios={() => dialogs.open('scenarios')}
-                  onAskAI={assistant.open}
-                />
+                {phone ? (
+                  !trip && (
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        bgcolor: BRAND_NAVY,
+                        px: 1.5,
+                        py: 1.25,
+                      }}
+                    >
+                      <Wordmark />
+                    </Box>
+                  )
+                ) : (
+                  <DaysAppBar
+                    mode={mode}
+                    activeDate={activeDate}
+                    canJumpToDay={Boolean(view.dateRange)}
+                    legSummaries={view.legSummaries}
+                    scenarioProblemCount={groupProblems.length}
+                    onJumpToDay={() => dialogs.open('datePicker')}
+                    onManageRoutes={() => dialogs.open('routes')}
+                    onManageScenarios={() => dialogs.open('scenarios')}
+                    onAskAI={assistant.open}
+                  />
+                )}
                 <TripDayContext.Provider value={trip}>
                   {/* Trip changes day on a sideways swipe anywhere here, below a short day
                     too. This box stays put, so a swipe during a slide still lands, and
@@ -183,6 +210,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                         onOpenMap={mapDialog.openMap}
                         onAddEvent={setAddWizardDay}
                         poster={poster}
+                        openDate={date}
                       />
                     </Box>
                   </Box>
@@ -194,7 +222,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                 scenarioProblemCount={groupProblems.length}
                 onManageRoutes={() => dialogs.open('routes')}
                 onManageScenarios={() => dialogs.open('scenarios')}
-                onAskAI={assistant.open}
+                onAskAI={askAI}
               />
             )}
             {stripProps && <DateStrip {...stripProps} />}
@@ -205,7 +233,7 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
             <AssistantSheet
               open={assistant.sheetOpen}
               onClose={assistant.closeSheet}
-              focusDay={activeDay}
+              focusDay={phone && !trip ? (daysByDate.get(askedDate ?? '') ?? null) : activeDay}
             />
           </Box>
         </MoveToDayProvider>

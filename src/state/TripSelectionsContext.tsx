@@ -14,6 +14,7 @@ import {
   ScenarioSelectionContext,
   type ScenarioSelectionValue,
 } from './TripSelectionsContextObject';
+import { usePhone } from './usePhone';
 
 // Replaces the old vanilla-JS app's "read live tab state off the DOM" pattern
 // (readDaySelections/recomputeRoutedTransits) with real React state. Every
@@ -43,6 +44,8 @@ function useMapSlot<K, V>(initial: () => Map<K, V>): [Map<K, V>, (key: K, value:
   return [map, set];
 }
 
+const NO_FILTERS = new Set<string>();
+
 export function TripSelectionsProvider({ slug, children }: { slug: string; children: ReactNode }) {
   // Read once per mount; TripLayout keys this provider by trip.
   const [stored] = useState(() => getStoredTripPicks(slug));
@@ -62,7 +65,9 @@ export function TripSelectionsProvider({ slug, children }: { slug: string; child
       mealOptions: mealOptionPicks,
     });
   }, [slug, stored, scenarioPicks, routeVariantIds, mealOptionPicks]);
-  const [activeFilterTokens, setActiveFilterTokens] = useState<Set<string>>(new Set());
+  const [pickedFilterTokens, setActiveFilterTokens] = useState<Set<string>>(new Set());
+  // A phone has no filter button, so nothing is filtered there.
+  const activeFilterTokens = usePhone() ? NO_FILTERS : pickedFilterTokens;
   const [rowSelection, setRowSelection] = useState<RowSelection | null>(null);
 
   const scenarioValue = useMemo<ScenarioSelectionValue>(

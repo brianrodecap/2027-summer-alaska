@@ -24,7 +24,7 @@ const Drive = ({ id }: { id: Ids }) => (
       <Sky id={id('sky')} from="#8fb4cf" mid="#f3d9a4" to="#f3d9a4" />
     </defs>
     <rect width="400" height="240" fill={`url(#${id('sky')})`} />
-    <circle cx="300" cy="78" r="26" fill="#f2c14e" />
+    <circle cx="180" cy="74" r="26" fill="#f2c14e" />
     <path
       d="M0 140 L50 98 L95 126 L150 72 L205 118 L250 88 L300 122 L350 92 L400 116 V240 H0Z"
       fill="#6f8fae"

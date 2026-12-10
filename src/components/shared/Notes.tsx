@@ -3,10 +3,11 @@ import Alert from '@mui/material/Alert';
 import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
 import type { Note } from '../../model/types';
 import { useNoteEdit } from '../../state/useNoteEdit';
+import { TripDayContext } from '../day/tripDayContext';
 import { LinkifiedText } from './LinkifiedText';
 import { NOTE_ICON, sortNotes } from './noteKind';
 
@@ -40,13 +41,14 @@ const TRUNCATE_CHAR_THRESHOLD = 110;
 // the day list compact — long text fades out via a mask (not an ellipsis)
 // so it reads as "there's more" rather than a hard cut. Clicking anywhere on
 // a clamped note expands it to the full
-// text in place and shows its Edit action. All three kinds render as an MUI
+// text in place and shows its Edit action (not in Trip mode). All three kinds render as an MUI
 // Alert (footnote in neutral, untinted colors and smaller type) and carry an
 // Edit action wired to NoteEditContext.
 function NoteChip({ note, expanded }: { note: Note; expanded: boolean }) {
   const [open, setOpen] = useState(false);
   const [tapped, setTapped] = useState(false);
   const { openNoteEdit } = useNoteEdit();
+  const trip = useContext(TripDayContext);
   const Icon = NOTE_ICON[note.kind];
   const truncatable = note.text.length > TRUNCATE_CHAR_THRESHOLD;
 
@@ -75,7 +77,8 @@ function NoteChip({ note, expanded }: { note: Note; expanded: boolean }) {
   };
   const isFootnote = note.kind === 'footnote';
   const clickable = !expanded;
-  const showEdit = expanded || tapped;
+  // Trip mode is for reading the day.
+  const showEdit = !trip && (expanded || tapped);
 
   return (
     <Alert

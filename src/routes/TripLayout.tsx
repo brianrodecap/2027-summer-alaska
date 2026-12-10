@@ -29,6 +29,7 @@ import { NoteEditProvider } from '../state/NoteEditContext';
 import { TripDataProvider } from '../state/TripDataContext';
 import { TripSelectionsProvider } from '../state/TripSelectionsContext';
 import { useDayMode } from '../state/useDayMode';
+import { usePhone } from '../state/usePhone';
 import { useTripData } from '../state/useTripData';
 import { useTripSection, useTripSlug } from '../state/useTripSlug';
 import { THEMES } from '../theme';
@@ -104,9 +105,11 @@ function TripHero() {
     useTripData();
   const [travelersOpen, setTravelersOpen] = useState(false);
   const dayMode = useDayMode();
+  // A phone's days have no page header: the day's poster leads them.
+  const hidden = usePhone() && (section === 'days' || section === 'trip');
   const tripName = view?.trip.name;
   const { resolved: heroImage, onError: onHeroImageError } = useDrawableImage(
-    firstImage(view?.trip),
+    firstImage(hidden ? null : view?.trip),
     { size: 'hero' },
   );
 
@@ -133,6 +136,9 @@ function TripHero() {
       </Box>
     );
   }
+
+  // A failed save is still said on the page.
+  if (hidden) return saveError && <SaveErrorAlert error={saveError} sx={{ m: 1 }} />;
 
   const { trip } = view;
   const sectionLabel = section ? SECTION_LABELS[section] : undefined;
