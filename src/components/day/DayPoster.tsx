@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box';
-import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
 import type { ReactNode } from 'react';
 
@@ -12,13 +11,12 @@ import { POSTER_CREAM, POSTER_GOLD } from './art/posterColors';
 import { PosterScene } from './art/PosterScene';
 import { SCENE_FOR_KIND } from './art/sceneFor';
 import { DayTitleField } from './DayTitleField';
+import { PickDayButton } from './PickDayButton';
 
 // How the single-day panel's posters are set up.
 export interface PosterOptions {
   // The trip's first date, for the poster's day number.
   tripStart: string | null;
-  // Makes the day number a button that offers the other days.
-  onPickDay?: () => void;
 }
 
 // A day's poster: the scene for its kind of day, the day of the month in large gold,
@@ -28,13 +26,10 @@ export function DayPoster({
   day,
   tripStart,
   controls,
-  onPickDay,
 }: {
   day: Day;
   tripStart: string | null;
   controls: ReactNode;
-  // Makes the day number a button that offers the other days.
-  onPickDay?: () => void;
 }) {
   const phone = usePhone();
   const { kind } = day;
@@ -109,20 +104,12 @@ export function DayPoster({
           background: 'linear-gradient(transparent, rgba(16,12,6,0.78))',
         }}
       >
-        <Typography
-          component={onPickDay ? ButtonBase : 'span'}
-          onClick={onPickDay}
-          aria-label={onPickDay ? `${caption.number}, pick a day` : undefined}
-          sx={{
-            fontSize: 62,
-            fontWeight: 900,
-            lineHeight: 0.82,
-            color: POSTER_GOLD,
-            '&.Mui-focusVisible': { outline: '2px solid currentColor', outlineOffset: 4 },
-          }}
+        <PickDayButton
+          date={day.date}
+          sx={{ fontSize: 62, fontWeight: 900, lineHeight: 0.82, color: POSTER_GOLD }}
         >
           {caption.number}
-        </Typography>
+        </PickDayButton>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             component="div"

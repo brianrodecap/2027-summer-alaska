@@ -9,6 +9,7 @@ import { DAY_SCROLL_GAP } from './dayLayout';
 import type { PosterOptions } from './DayPoster';
 import { DayTravel } from './DayTravel';
 import { MiniPoster } from './MiniPoster';
+import { PickDayButton } from './PickDayButton';
 import { useAppBarHeight } from './useAppBarHeight';
 import { useScrolledAbove } from './useScrolledAbove';
 
@@ -58,8 +59,11 @@ export function DayStrip({
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PickDayButton date={day.date} variant="subtitle1" sx={{ minHeight: 40 }}>
+                {shortDate(day.date)}
+              </PickDayButton>
               <Typography variant="subtitle1" noWrap sx={{ flex: 1, minWidth: 0 }}>
-                {shortDate(day.date)} · {day.title}
+                · {day.title}
               </Typography>
               <DayControls day={day} expanded onToggle={onCollapse} />
             </Box>

@@ -92,6 +92,9 @@ export const DayBlock = memo(function DayBlock({
   const [open, setExpanded] = useState<boolean | null>(null);
   // The wide layout shows one day at a time, under its poster: nothing to collapse.
   const collapsible = !poster;
+  // A day the URL has named stays open when it names another: folding it then would
+  // move the list under the reader.
+  if (phone && named && open === null) setExpanded(true);
   const expanded = !collapsible || (open ?? (!phone || named));
   // State, not refs: the pinned strip watches both once they're on the page.
   const [block, setBlock] = useState<HTMLElement | null>(null);
@@ -133,14 +136,7 @@ export const DayBlock = memo(function DayBlock({
         />
       )}
       <div ref={setHeader}>
-        {poster && (
-          <DayPoster
-            day={day}
-            tripStart={poster.tripStart}
-            controls={controls}
-            onPickDay={poster.onPickDay}
-          />
-        )}
+        {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
         {trip && <PlanStrip day={day} />}
         <DayAlertsBanner day={day} />
         <DayHeader

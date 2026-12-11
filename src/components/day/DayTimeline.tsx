@@ -1013,11 +1013,13 @@ export const DayTimeline = memo(function DayTimeline({
   const ownLinks = useMemo(
     () =>
       scenarioId === null
-        ? mapsLinks(dayLegs(filtered, day.date), (leg) =>
-            resolveTravelMode(overrides ?? [], leg.segmentKey),
+        ? mapsLinks(
+            dayLegs(filtered, day.date),
+            (leg) => resolveTravelMode(overrides ?? [], leg.segmentKey),
+            trip ? 'reader' : 'leg',
           )
         : null,
-    [scenarioId, filtered, day.date, overrides],
+    [scenarioId, filtered, day.date, overrides, trip],
   );
   const dayStart = `${day.date}T00:00`;
 

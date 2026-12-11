@@ -1,6 +1,5 @@
 import AltRouteIcon from '@mui/icons-material/AltRoute';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
-import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import RouteIcon from '@mui/icons-material/Route';
 import Badge from '@mui/material/Badge';
 import Box from '@mui/material/Box';
@@ -18,15 +17,13 @@ const problemLabel = (count: number) =>
   count ? `${count} scenario group${count === 1 ? '' : 's'} need attention` : '';
 
 // The day list's sticky bar, from `sm` up (a phone has the bottom bar and More):
-// jump-to-day and filters on the left, the Plan | Trip switch in the middle, and
+// filters on the left, the Plan | Trip switch in the middle, and
 // Plan's routes / scenarios / Ask AI buttons on the right.
 export function DaysAppBar({
   mode,
   activeDate,
-  canJumpToDay,
   legSummaries,
   scenarioProblemCount,
-  onJumpToDay,
   onManageRoutes,
   onManageScenarios,
   onAskAI,
@@ -34,12 +31,10 @@ export function DaysAppBar({
   mode: DayMode;
   // The day on screen, which the Plan | Trip switch keeps.
   activeDate: string | null;
-  canJumpToDay: boolean;
   legSummaries: LegSummary[];
   // Groups of alternatives without exactly one Ideal — surfaced on the
   // Manage-scenarios button.
   scenarioProblemCount: number;
-  onJumpToDay: () => void;
   onManageRoutes: () => void;
   onManageScenarios: () => void;
   onAskAI: () => void;
@@ -64,11 +59,6 @@ export function DaysAppBar({
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center' }}>
-        {canJumpToDay && (
-          <IconButton edge="start" aria-label="Jump to a day" onClick={onJumpToDay}>
-            <CalendarMonthIcon />
-          </IconButton>
-        )}
         <FilterMenu legSummaries={legSummaries} />
       </Box>
       <Box

@@ -8,6 +8,7 @@ import { AssistantSheet } from '../components/assistant/AssistantSheet';
 import { useAssistant } from '../components/assistant/useAssistant';
 import { DAY_LIST_WIDTH } from '../components/day/dayLayout';
 import { DayMapPanel } from '../components/day/DayMapPanel';
+import { PickDayContext } from '../components/day/pickDayContext';
 import { TripDayContext } from '../components/day/tripDayContext';
 import { openDayOnScreen, useActiveDayDate } from '../components/day/useActiveDayDate';
 import { AddToDayDialog } from '../components/daysview/AddToDayDialog';
@@ -98,17 +99,13 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
   // The single-day panel opens with the day's poster.
   const tripStart = view?.dateRange?.startDate ?? null;
   const { onPickDay, stripProps } = useDateStrip({
-    enabled: trip,
     dates: visibleDates,
     shownDate: selectedDate,
     clock: view?.clock,
     openDay: jumpToDay,
     covered: useContext(MoreSheetContext).open,
   });
-  const poster = useMemo(
-    () => (single ? { tripStart, onPickDay } : undefined),
-    [single, tripStart, onPickDay],
-  );
+  const poster = useMemo(() => (single ? { tripStart } : undefined), [single, tripStart]);
   // Drives DayMapSidebar — see that hook's own comment for why this is a
   // single scroll-tracked map rather than one per day. useActiveDayDate keys
   // its own effect on the joined date string, not array identity, so this
@@ -179,42 +176,42 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
                   <DaysAppBar
                     mode={mode}
                     activeDate={activeDate}
-                    canJumpToDay={Boolean(view.dateRange)}
                     legSummaries={view.legSummaries}
                     scenarioProblemCount={groupProblems.length}
-                    onJumpToDay={() => dialogs.open('datePicker')}
                     onManageRoutes={() => dialogs.open('routes')}
                     onManageScenarios={() => dialogs.open('scenarios')}
                     onAskAI={assistant.open}
                   />
                 )}
-                <TripDayContext.Provider value={trip}>
-                  {/* Trip changes day on a sideways swipe anywhere here, below a short day
+                <PickDayContext.Provider value={onPickDay}>
+                  <TripDayContext.Provider value={trip}>
+                    {/* Trip changes day on a sideways swipe anywhere here, below a short day
                     too. This box stays put, so a swipe during a slide still lands, and
                     keeps the sliding day from widening the page. */}
-                  <Box
-                    {...(trip ? swipe : undefined)}
-                    sx={
-                      trip
-                        ? {
-                            minHeight: '100dvh',
-                            touchAction: 'pan-y pinch-zoom',
-                            overflowX: 'clip',
-                          }
-                        : undefined
-                    }
-                  >
-                    <Box ref={slideRef}>
-                      <DayList
-                        days={listedDays}
-                        onOpenMap={mapDialog.openMap}
-                        onAddEvent={setAddWizardDay}
-                        poster={poster}
-                        openDate={date}
-                      />
+                    <Box
+                      {...(trip ? swipe : undefined)}
+                      sx={
+                        trip
+                          ? {
+                              minHeight: '100dvh',
+                              touchAction: 'pan-y pinch-zoom',
+                              overflowX: 'clip',
+                            }
+                          : undefined
+                      }
+                    >
+                      <Box ref={slideRef}>
+                        <DayList
+                          days={listedDays}
+                          onOpenMap={mapDialog.openMap}
+                          onAddEvent={setAddWizardDay}
+                          poster={poster}
+                          openDate={date}
+                        />
+                      </Box>
                     </Box>
-                  </Box>
-                </TripDayContext.Provider>
+                  </TripDayContext.Provider>
+                </PickDayContext.Provider>
               </Box>
             </Box>
             {!trip && (
@@ -227,9 +224,10 @@ export function DaysView({ mode = 'plan' }: { mode?: DayMode }) {
             )}
             {stripProps && <DateStrip {...stripProps} />}
             <DayMapPanel {...mapDialog.panelProps} />
-            <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} mode={mode} />
+            <DaysDialogs dialogs={dialogs} groupProblems={groupProblems} />
             <AddToDayDialog day={addWizardDay} onClose={() => setAddWizardDay(null)} />
-            {!trip && <SelectionBar />}
+            {/* Out of the strip's way while it's up. */}
+            {!trip && !stripProps?.open && <SelectionBar />}
             <AssistantSheet
               open={assistant.sheetOpen}
               onClose={assistant.closeSheet}

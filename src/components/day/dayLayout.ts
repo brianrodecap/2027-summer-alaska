@@ -5,7 +5,7 @@ import { STOP_NODE_SIZE } from '../shared/StopRail';
 // Layout facts the day list's pieces must agree on, kept in one place so
 // they can't drift apart: DaysView's sticky app bar, each day's pinned strip
 // (which sits directly under it) and the scroll-into-view landing
-// for "jump to a day", and the DOM id every consumer uses to find a day's
+// for a jump to a day, and the DOM id every consumer uses to find a day's
 // block.
 
 export const DAYS_APP_BAR_HEIGHT = '4rem';

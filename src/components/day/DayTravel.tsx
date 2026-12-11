@@ -2,7 +2,7 @@ import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 
 import { useNowOn } from '../../hooks/useNow';
 import { useSegmentLookup } from '../../hooks/useSegmentLookup';
@@ -19,6 +19,7 @@ import { InfoLink } from '../shared/InfoLink';
 import { MapsPin } from '../shared/MapsPin';
 import { materialIcon } from '../shared/materialIcon';
 import { HeaderFact } from './HeaderFact';
+import { TripDayContext } from './tripDayContext';
 
 const MapIcon = materialIcon('map');
 
@@ -76,14 +77,17 @@ export function DayTravel({
   const { value: travel, loading } = useDayTravelTotal(legs, overrides, active);
   // On the day itself, the link starts after what the now-line has finished.
   const now = useNowOn(day.date, day.clock);
+  // Trip is on the road; Plan may be anywhere, so its link starts where the leg does.
+  const trip = useContext(TripDayContext);
   const href = useMemo(
     () =>
       nextMapsUrl(
         legs,
         now === null ? null : (nowLine(day.rows, day.date, now, day.clock)?.finished ?? null),
         (leg) => resolveTravelMode(data?.travelModeOverrides ?? [], leg.segmentKey),
+        trip ? 'reader' : 'leg',
       ),
-    [legs, now, day.rows, day.date, day.clock, data?.travelModeOverrides],
+    [legs, now, day.rows, day.date, day.clock, data?.travelModeOverrides, trip],
   );
   // A day with no place to put on a map has none to open.
   const mappable = useMemo(

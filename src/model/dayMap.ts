@@ -479,6 +479,9 @@ interface HopRow {
   exitPlace: Place | null;
   carried?: CarriedEnd | null;
   boundary?: BoundaryAt;
+  // Whether the place it's entered or left at is a stop on a ride (isAboardHop).
+  entryAboard?: boolean;
+  exitAboard?: boolean;
 }
 
 // What leads from `rows[i]` to the next stop in the day list: its scheduledHop, else
@@ -488,7 +491,7 @@ interface HopRow {
 // day there the same way. null when there is nothing to show: a carried Depart (the
 // flight, ferry or ship takes the party on), nothing reachable, the same place, or
 // the next stop is a carried Arrive (the row is mid-flight or at sea: a route
-// stage, an activity aboard).
+// stage, an activity aboard), or either end of the way is a stop on a ride.
 export function rowHop<R extends HopRow>(
   rows: R[],
   i: number,
@@ -502,23 +505,30 @@ export function rowHop<R extends HopRow>(
   const hop = scheduledHop(row.boundary, next?.boundary);
   // a connection is always to the row it was read against
   if (hop) return { ...hop, next: next as R };
-  if (next?.carried === 'arrive') return null;
+  if (next?.carried === 'arrive' || row.exitAboard || next?.entryAboard) return null;
   const from = row.exitPlace;
   const to = next?.entryPlace;
   if (!next || !from?.id || !to?.id || from.id === to.id) return null;
   return { kind: 'travel', from, to, next };
 }
 
+// Whether a transit's route stage is a stop on a ride: a bus's or shuttle's, where
+// the timetable and not the road says how long the way there takes. A drive's
+// stops are the reader's own.
+export const isRideStop = (transit: Pick<Transit, 'mode'>): boolean => isScheduled(transit);
+
 // Whether the party is carried between two adjacent map nodes, not driven: it
-// leaves from a carried Depart (carriedEnd) or a scheduled transit's route
-// stage, or arrives at a carried Arrive. The map draws no route line there, the
-// same way rowHop shows no travel line.
+// leaves from a carried Depart (carriedEnd), arrives at a carried Arrive, or
+// leaves or reaches a stop on a ride. The map draws no route line there, as
+// rowHop shows no travel line.
 export function isAboardHop(from: DayMapRouteNode, to: DayMapRouteNode): boolean {
-  const { ref: out } = from;
+  const rideStop = ({ ref }: DayMapRouteNode) =>
+    ref.kind === 'transit-stage' && isRideStop(ref.entity);
   return (
-    refCarriedEnd(out) === 'depart' ||
+    refCarriedEnd(from.ref) === 'depart' ||
     refCarriedEnd(to.ref) === 'arrive' ||
-    (out.kind === 'transit-stage' && isScheduled(out.entity))
+    rideStop(from) ||
+    rideStop(to)
   );
 }
 

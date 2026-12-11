@@ -44,7 +44,7 @@ export function useDayListNavigation(
   // falls within the trip, so opening the day list mid-trip doesn't strand
   // the traveler back at day one. Redirecting (rather than just scrolling)
   // reuses the scroll effect above and leaves the URL correctly reflecting
-  // what's on screen, same as picking today from "Jump to a day" would.
+  // what's on screen, same as picking today in the date strip would.
   // Trip always opens on a day: see tripOpeningDate.
   useEffect(() => {
     if (date || !view?.dateRange) return;

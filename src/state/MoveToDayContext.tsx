@@ -119,12 +119,10 @@ export function MoveToDayProvider({ children }: { children: ReactNode }) {
           onClose={() => setOpen(false)}
           days={view.days}
           tripStart={view.dateRange.startDate}
-          tripEnd={view.dateRange.endDate}
           onSelectDay={pickDay}
           title="Move to another day"
           notes={notes}
           initialDate={from?.date ?? undefined}
-          anyDate
         />
       )}
       <LegChoiceDialog

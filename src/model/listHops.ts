@@ -1,6 +1,6 @@
 // What the day list draws between its cards: the travel from each place to the
 // next, or the layover between two flights. Pure, like the rest of src/model.
-import { type CarriedEnd, carriedEnd, isScheduled, rowHop, type ScheduledHop } from './dayMap';
+import { type CarriedEnd, carriedEnd, isRideStop, rowHop, type ScheduledHop } from './dayMap';
 import { dragIdOf } from './reorder';
 import { stayRowPlace } from './stayPlaces';
 import {
@@ -66,6 +66,8 @@ export interface ListStop {
   row: DayRow;
   entryPlace: Place | null;
   exitPlace: Place | null;
+  entryAboard?: boolean;
+  exitAboard?: boolean;
   carried?: CarriedEnd | null;
   boundary?: TransitBoundaryRow;
   // The cards at those places: the row itself, or a scenario box's end ones.
@@ -103,6 +105,8 @@ export function listStops(rows: DayRow[], date: string): ListStop[] {
         exitRow,
         entryPlace: entryRow ? cardPlace(entryRow) : null,
         exitPlace: exitRow ? cardPlace(exitRow) : null,
+        entryAboard: aboard(entryRow),
+        exitAboard: aboard(exitRow),
       };
     }
     const place = cardPlace(row);
@@ -114,19 +118,25 @@ export function listStops(rows: DayRow[], date: string): ListStop[] {
       entryPlace: place,
       exitPlace: place,
       carried: rowCarriedEnd(row),
+      entryAboard: aboard(row as CardRow),
+      exitAboard: aboard(row as CardRow),
       ...(isBoundaryRow(row) && { boundary: row }),
     };
   });
 }
 
+// Whether a card is a stop on a ride.
+const aboard = (row: CardRow | undefined): boolean =>
+  row?.type === 'transit' && row.phase === 'stage' && isRideStop(row.transit);
+
 // What's drawn above the card `toKey`. A travel's `segmentKey` is what the
 // reader's choice of mode for it is saved under.
 export type ListHop =
   | (Extract<ScheduledHop, { kind: 'connection' }> & { toKey: string })
-  | ({ kind: 'travel'; toKey: string; segmentKey: string } & Pick<
+  | ({ kind: 'travel'; toKey: string } & Pick<
       TravelLeg,
-      'arrivalKey' | 'ridden' | 'boards'
-    > & { from: Place; to: Place });
+      'segmentKey' | 'from' | 'to' | 'arrivalKey' | 'boards'
+    >);
 
 export function listHops(stops: ListStop[], date: string): ListHop[] {
   return stops.flatMap((stop, i): ListHop[] => {
@@ -135,8 +145,7 @@ export function listHops(stops: ListStop[], date: string): ListHop[] {
     const toKey = hop.next.key;
     if (hop.kind === 'connection') return [{ kind: 'connection', minutes: hop.minutes, toKey }];
     const { from, to, next } = hop;
-    // a travel hop has a place, and so a card, at both ends
-    const left = stop.exitRow as CardRow;
+    // a travel hop has a place, and so a card, where it ends
     const reached = next.entryRow as CardRow;
     return [
       {
@@ -146,7 +155,6 @@ export function listHops(stops: ListStop[], date: string): ListHop[] {
         to,
         segmentKey: segmentKey(stop.key, toKey),
         arrivalKey: dragIdOf(reached, date),
-        ridden: isRiddenLeg(left, reached),
         boards: rowCarriedEnd(reached) === 'depart',
       },
     ];
@@ -157,22 +165,12 @@ export interface TravelLeg {
   originId: string;
   destinationId: string;
   segmentKey: string;
-  // Where it ends, and the card there (a scenario box's own, not the box).
+  // Its two ends, and the card it ends at (a scenario box's own, not the box).
+  from: Place;
   to: Place;
   arrivalKey: string;
-  // Ridden, not travelled by the reader's own means (isRiddenLeg).
-  ridden: boolean;
   // Ends where the party is next carried off: a flight's, a ferry's or a bus's Depart.
   boards: boolean;
-}
-
-// Whether a leg is part of a bus or shuttle ride: it leaves or reaches a stop on that
-// ride's route. Its Depart and Arrive, like a flight's, have no leg to ask about
-// (carriedEnd), and a drive's stops are the reader's own.
-export function isRiddenLeg(from: DayRow, to: DayRow): boolean {
-  const aboard = (row: DayRow) =>
-    row.type === 'transit' && row.phase === 'stage' && isScheduled(row.transit);
-  return aboard(from) || aboard(to);
 }
 
 // Every travel the day list draws on a day, top to bottom, each plan on screen
@@ -189,9 +187,9 @@ export function dayLegs(rows: DayRow[], date: string): TravelLeg[] {
               originId: hop.from.id as string,
               destinationId: hop.to.id as string,
               segmentKey: hop.segmentKey,
+              from: hop.from,
               to: hop.to,
               arrivalKey: hop.arrivalKey,
-              ridden: hop.ridden,
               boards: hop.boards,
             },
           ]

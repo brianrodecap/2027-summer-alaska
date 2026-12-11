@@ -7,7 +7,9 @@ import { posterCaption } from '../../model/dayPoster';
 import type { Day } from '../../model/types';
 import { BRAND_CREAM, BRAND_NAVY } from '../../theme';
 import { POSTER_GOLD } from './art/posterColors';
+import { TOUCH_TARGET_SX } from './dayLayout';
 import { DayTravel } from './DayTravel';
+import { PickDayButton } from './PickDayButton';
 
 // A phone's day poster once it has scrolled away: the day, its title, the trip
 // mark, and the travel total with its ways to Google Maps and the day's map.
@@ -24,12 +26,18 @@ export function MiniPoster({
   return (
     <Box sx={{ bgcolor: BRAND_NAVY, color: BRAND_CREAM, px: 2, py: 1, boxShadow: 2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-        <Typography
-          component="span"
-          sx={{ fontSize: 34, fontWeight: 900, lineHeight: 1, color: POSTER_GOLD }}
+        <PickDayButton
+          date={day.date}
+          sx={{
+            fontSize: 34,
+            fontWeight: 900,
+            lineHeight: 1,
+            minWidth: TOUCH_TARGET_SX.width,
+            color: POSTER_GOLD,
+          }}
         >
           {caption.number}
-        </Typography>
+        </PickDayButton>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography
             component="div"

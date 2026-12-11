@@ -10,6 +10,7 @@ import { DayTitleField } from './DayTitleField';
 import { DayTravel } from './DayTravel';
 import { DayWeatherFacts } from './DayWeatherFacts';
 import { HeaderFact, HeaderFacts } from './HeaderFact';
+import { PickDayButton } from './PickDayButton';
 import { useDayHoliday } from './useDayHoliday';
 import { useInViewport } from './useInViewport';
 
@@ -84,9 +85,15 @@ export function DayHeader({
       {controls && (
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary">
+            <PickDayButton
+              date={day.date}
+              variant="caption"
+              color="text.secondary"
+              // Room for a fingertip, without moving what's around it.
+              sx={{ py: 1, my: -1, pr: 2 }}
+            >
               {day.dateLabel}
-            </Typography>
+            </PickDayButton>
             <DayTitleField day={day} />
           </Box>
           {controls}

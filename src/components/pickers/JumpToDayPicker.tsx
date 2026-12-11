@@ -6,7 +6,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import IconButton from '@mui/material/IconButton';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 
 import type { DayFrame } from '../../model/types';
 
@@ -17,42 +17,34 @@ function toIsoDate(value: Dayjs): string {
   return value.format('YYYY-MM-DD');
 }
 
-// A docked month-grid calendar for picking a trip day ("Jump to a day", and the
-// Move action's target); only dates that land on an actual trip Day are
-// selectable unless `anyDate`. `notes` are shown above the calendar, before a day is picked.
+// A docked month-grid calendar for picking a date to move things to (the Move
+// action): any date, opened on `initialDate`'s month. `notes` are shown above it,
+// before a day is picked.
 export function JumpToDayPicker({
   open,
   onClose,
   days,
   tripStart,
-  tripEnd,
   onSelectDay,
-  title = 'Jump to a day',
+  title,
   notes = [],
   initialDate,
-  anyDate = false,
 }: {
   open: boolean;
   onClose: () => void;
   days: DayFrame[];
   tripStart: string;
-  tripEnd: string;
   onSelectDay: (date: string) => void;
-  title?: string;
+  title: string;
   notes?: string[];
   // The month first shown; the first trip day when absent.
   initialDate?: string;
-  // Any calendar date can be picked, not only the trip's days.
-  anyDate?: boolean;
 }) {
-  const validDates = useMemo(() => new Set(days.map((d) => d.date)), [days]);
-
   // Navigating (and so scrolling the day list) immediately on pick would
   // race MUI's own Modal scroll-lock: it holds `overflow: hidden` on
   // <body> for the duration of the Dialog's exit transition, so a
   // scrollIntoView fired synchronously with the pick can silently no-op or
-  // land mid-transition — the mobile "jump to a day lands on blank space"
-  // bug. Modal's internal onExited (which releases the lock) runs
+  // land mid-transition — the mobile "lands on blank space" bug. Modal's internal onExited (which releases the lock) runs
   // synchronously right after `onTransitionExited` fires, and React defers
   // this component's own effects until after that — so triggering
   // onSelectDay from `onTransitionExited` still lands after the lock is
@@ -94,11 +86,6 @@ export function JumpToDayPicker({
         ))}
         <DateCalendar
           defaultValue={dayjs(initialDate ?? days[0]?.date ?? tripStart, 'YYYY-MM-DD')}
-          minDate={anyDate ? undefined : dayjs(tripStart, 'YYYY-MM-DD')}
-          maxDate={anyDate ? undefined : dayjs(tripEnd, 'YYYY-MM-DD')}
-          shouldDisableDate={
-            anyDate ? undefined : (value) => !validDates.has(toIsoDate(value as Dayjs))
-          }
           onChange={(value) => {
             if (!value) return;
             pendingDateRef.current = toIsoDate(value as Dayjs);
