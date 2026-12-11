@@ -995,41 +995,6 @@
     "date": "2027-06-30"
   },
   {
-    "_id": "act_jun30_alt_3",
-    "legId": "leg_parks",
-    "scenarioId": "scenario_jun30_alt",
-    "startAt": "2027-06-30T09:30",
-    "durationMinutes": 30,
-    "timeLabel": null,
-    "text": null,
-    "place": {
-      "id": "ChIJrUTVpIu9KFER9GaZSNV8EQI",
-      "label": "Wiseman, Alaska",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJrUTVpIu9KFER9GaZSNV8EQI"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [
-      {
-        "uri": "https://commons.wikimedia.org/wiki/Special:FilePath/Dalton_Highway_close_to_Finger_mountain.JPG",
-        "credit": "Photo by Mison / CC BY-SA 3.0",
-        "caption": "Dalton Highway with pipeline near Finger Mountain"
-      }
-    ]
-  },
-  {
     "_id": "act_jun30_alt_4",
     "legId": "leg_parks",
     "scenarioId": "scenario_jun30_alt",

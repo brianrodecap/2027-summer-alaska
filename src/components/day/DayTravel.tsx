@@ -109,11 +109,7 @@ export function DayTravel({
         <Skeleton variant="text" width={100} />
       ) : toMaps ? (
         <>
-          <InfoLink
-            href={toMaps}
-            label={`${total}, directions in Google Maps`}
-            sx={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
-          >
+          <InfoLink href={toMaps} label={`${total}, directions in Google Maps`}>
             {total}
           </InfoLink>
           <Tooltip title="Show map">
