@@ -8,6 +8,7 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import BakeryDiningIcon from '@mui/icons-material/BakeryDining';
 import CabinIcon from '@mui/icons-material/Cabin';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
+import CallIcon from '@mui/icons-material/Call';
 import CallMergeIcon from '@mui/icons-material/CallMerge';
 import CelebrationIcon from '@mui/icons-material/Celebration';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
@@ -156,6 +157,7 @@ const ICONS: Record<string, IconComponent> = {
   paid: PaidIcon,
   request_quote: RequestQuoteIcon,
   group: GroupIcon,
+  call: CallIcon,
   call_merge: CallMergeIcon,
   calendar_month: CalendarMonthIcon,
   help_outline: HelpOutlineIcon,

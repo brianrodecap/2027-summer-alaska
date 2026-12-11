@@ -1,5 +1,5 @@
-import { activeTrackOf } from '../../model/tripModel';
-import type { DayRow, ScenarioTrack } from '../../model/types';
+import { activeTrackOf } from './tripModel';
+import type { DayRow, ScenarioTrack } from './types';
 
 // A day's top-level strip can list the tabs of more than one eligible group
 // (two groups sharing a date whose gates are both satisfied); each group is

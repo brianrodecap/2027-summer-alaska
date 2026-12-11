@@ -17,6 +17,7 @@ import { DAY_SCROLL_GAP, dayElementId } from './dayLayout';
 import { DayPoster, type PosterOptions } from './DayPoster';
 import { DayStrip } from './DayStrip';
 import { DayTimeline } from './DayTimeline';
+import { GlanceCard } from './GlanceCard';
 import { PlanStrip } from './PlanStrip';
 import { TripDayContext } from './tripDayContext';
 import { useAppBarHeight } from './useAppBarHeight';
@@ -137,6 +138,7 @@ export const DayBlock = memo(function DayBlock({
       )}
       <div ref={setHeader}>
         {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
+        {trip && <GlanceCard day={day} />}
         {trip && <PlanStrip day={day} />}
         <DayAlertsBanner day={day} />
         <DayHeader

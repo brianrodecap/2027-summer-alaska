@@ -38,7 +38,7 @@ interface Span {
 }
 
 // A row's own span, or null for one the line ignores.
-function spanOf(row: DayRow, date: string, clock: TripClock): Span | null {
+export function spanOf(row: DayRow, date: string, clock: TripClock): Span | null {
   if (row.type === 'box' || !row.event) return null;
   const { event } = row;
   const id = dragIdOf(row, date);

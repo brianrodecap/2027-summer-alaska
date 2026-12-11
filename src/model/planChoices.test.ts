@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DayRow, Scenario, ScenarioTrack } from '../../model/types';
-import { planChoices } from './scenarioSelection';
+import { planChoices } from './planChoices';
+import type { DayRow, Scenario, ScenarioTrack } from './types';
 
 // Synthetic tracks: only the fields planChoices reads are meaningful.
 const track = (id: string, groupKey: string, active: boolean, rows: DayRow[] = []) =>

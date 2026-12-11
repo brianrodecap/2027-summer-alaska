@@ -4,16 +4,15 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import { useContext, useMemo } from 'react';
 
+import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
-import { useSegmentLookup } from '../../hooks/useSegmentLookup';
 import { mapRouteNodes } from '../../model/dayMap';
-import { lookupTravelInfo } from '../../model/directions';
 import { resolveTravelMode } from '../../model/editForms';
 import { formatMinutes } from '../../model/formatting';
 import { dayLegs, type TravelLeg } from '../../model/listHops';
 import { nextMapsUrl } from '../../model/mapsChain';
 import { nowLine } from '../../model/nowLine';
-import type { Day, TravelModeOverride } from '../../model/types';
+import type { Day } from '../../model/types';
 import { useTripData } from '../../state/useTripData';
 import { InfoLink } from '../shared/InfoLink';
 import { MapsPin } from '../shared/MapsPin';
@@ -23,26 +22,16 @@ import { TripDayContext } from './tripDayContext';
 
 const MapIcon = materialIcon('map');
 
-// The legs the day list draws (dayLegs), each looked up live by the mode picked
-// for it (a drive unless the reader chose otherwise) and summed. A leg with no
-// route between its places (no road to a ferry-only island) is left out of the
-// sum rather than blanking the whole total.
-function useDayTravelTotal(legs: TravelLeg[], overrides: TravelModeOverride[], active: boolean) {
-  // Each leg's result is kept by its place in the day, so a drive made twice in a
-  // day counts twice.
-  const numbered = useMemo(() => legs.map((leg, n) => ({ ...leg, n })), [legs]);
-  const modeOf = (leg: TravelLeg) => resolveTravelMode(overrides, leg.segmentKey);
-  const { value: travelByHop, loading } = useSegmentLookup(
-    active ? numbered : [],
-    // The mode is part of the refetch key, so picking another looks the leg up again.
-    (leg) => `${leg.originId}:${leg.destinationId}:${modeOf(leg)}`,
-    (leg) => String(leg.n),
-    (leg) => lookupTravelInfo(leg.originId, leg.destinationId, modeOf(leg)),
-  );
+// The legs the day list draws (dayLegs), summed. A leg with no route between its
+// places is left out of the sum rather than blanking the whole total.
+function useDayTravelTotal(legs: TravelLeg[], active: boolean) {
+  const { value: travelByLeg, loading } = useLegTravel(active ? legs : []);
   let totalMinutes = 0;
   let totalMiles = 0;
   let hopCount = 0;
-  for (const hop of travelByHop.values()) {
+  for (const leg of legs) {
+    const hop = travelByLeg.get(leg.segmentKey);
+    if (!hop) continue;
     totalMinutes += hop.minutes;
     totalMiles += hop.miles;
     hopCount++;
@@ -71,10 +60,8 @@ export function DayTravel({
   alwaysShown?: boolean;
 }) {
   const legs = useMemo(() => dayLegs(day.rows, day.date), [day.rows, day.date]);
-  // With the trip's data still loading, every leg is a drive.
   const { data } = useTripData();
-  const overrides = data?.travelModeOverrides ?? [];
-  const { value: travel, loading } = useDayTravelTotal(legs, overrides, active);
+  const { value: travel, loading } = useDayTravelTotal(legs, active);
   // On the day itself, the link starts after what the now-line has finished.
   const now = useNowOn(day.date, day.clock);
   // Trip is on the road; Plan may be anywhere, so its link starts where the leg does.

@@ -17,7 +17,12 @@ import {
   formatMoney,
   lineBucket,
 } from './tripModel';
-import type { Booking, Payable } from './types';
+import type { Booking, BookingStatus, Payable } from './types';
+
+// "Booked", "Requested".
+export function statusLabel(status: BookingStatus): string {
+  return `${status[0].toUpperCase()}${status.slice(1)}`;
+}
 
 // "Paid $198.00 · Due $9,138.00 by Apr 18, 2027", one "Due" per due date.
 export function paymentSummaryLine(

@@ -3,7 +3,7 @@ import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
 import type { SxProps, Theme } from '@mui/material/styles';
 
-import { bookingChipDetails } from '../../model/bookingDetails';
+import { bookingChipDetails, statusLabel } from '../../model/bookingDetails';
 import type { Booking, BookingStatus } from '../../model/types';
 import { BookingDetails } from './BookingDetails';
 
@@ -13,11 +13,6 @@ const STATUS_COLOR: Record<BookingStatus, 'success' | 'error' | 'warning'> = {
   planning: 'warning',
   cancelled: 'error',
 };
-
-// "Booked", "Requested".
-function statusLabel(status: BookingStatus): string {
-  return `${status[0].toUpperCase()}${status.slice(1)}`;
-}
 
 // A bare status chip ("Booked") for something with a BookingStatus but no
 // Booking of its own — a Package.

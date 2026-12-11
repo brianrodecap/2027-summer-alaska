@@ -15,6 +15,17 @@ interface KeyedAsyncResult<K, V> {
 // reference-stability `value` is meant to give a downstream memo/effect.
 export const EMPTY_MAP = new Map() as Map<never, never>;
 
+// A batch lookup that got some of its answers and lost the rest to a missing
+// connection: `value` shows what did arrive, and it is asked again like any other
+// offline failure.
+export class PartlyOffline<V> extends Error {
+  value: V;
+  constructor(value: V) {
+    super('Some lookups never reached their server');
+    this.value = value;
+  }
+}
+
 export interface KeyedAsyncState<V> {
   value: V | null;
   loading: boolean;
@@ -64,9 +75,10 @@ export function useKeyedAsync<K, V>(
         if (!cancelled) setResult({ key, value, failed: false, offline: false });
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
-          setResult({ key, value: null, failed: true, offline: isOfflineError(err) });
-        }
+        if (cancelled) return;
+        const partly = err instanceof PartlyOffline;
+        const value = partly ? (err.value as V) : null;
+        setResult({ key, value, failed: true, offline: partly || isOfflineError(err) });
       })
       .finally(() => {
         if (!cancelled) retrying.current = false;

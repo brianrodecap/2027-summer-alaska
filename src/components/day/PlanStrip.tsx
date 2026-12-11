@@ -1,8 +1,8 @@
 import Stack from '@mui/material/Stack';
 
+import { planChoices } from '../../model/planChoices';
 import type { Day } from '../../model/types';
 import { PlanCard } from './PlanCard';
-import { planChoices } from './scenarioSelection';
 
 // Trip mode's plan choices for a day, under its poster: one row of cards per
 // choice, nested ones after the plan they sit in.

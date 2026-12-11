@@ -48,7 +48,7 @@ export type LiveHeader = Pick<
 // on the way out) is skipped in favor of wherever the day actually ends up.
 // When more than one live Stay claims the same night, an unscoped Stay wins
 // outright: it happens whichever branch is taken.
-function primaryStayOf(date: string, stays: EnrichedStay[]): EnrichedStay | null {
+export function primaryStayOf(date: string, stays: EnrichedStay[]): EnrichedStay | null {
   const eligible = stays.filter(
     (s) => !(dateOnly(s.checkOutAt) === date && dateOnly(s.checkInAt) !== date),
   );

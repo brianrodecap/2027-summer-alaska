@@ -51,6 +51,7 @@ import { dayLegs, isBoundaryRow, listHops, listStops, morningCardKey } from '../
 import { mapsLinks } from '../../model/mapsChain';
 import { activeMealOptions, isMealActivity, selectedMealOption } from '../../model/mealOptions';
 import { nowLine } from '../../model/nowLine';
+import { tracksByGroup } from '../../model/planChoices';
 import {
   beforeScenarioSplitDragId,
   containerDragMeta,
@@ -123,7 +124,6 @@ import { PlaceConditionsLine } from './PlaceConditionsLine';
 import { RouteVariantTabs } from './RouteVariantTabs';
 import { RowCard } from './RowCard';
 import { RowMenu } from './RowMenu';
-import { tracksByGroup } from './scenarioSelection';
 import { ScenarioTabsSection } from './ScenarioTabsSection';
 import { SelectedSectionContext } from './selectedSection';
 import { TripDayContext } from './tripDayContext';
