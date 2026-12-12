@@ -7,15 +7,17 @@ import { dayLegs, type TravelLeg } from './listHops';
 import { spanOf } from './nowLine';
 import { planChoices } from './planChoices';
 import { dragIdOf } from './reorder';
-import { deadlineOf, itemOf, leaves, type PlainRow, type RowItem, timeText } from './rowItem';
 import {
-  addDaysStr,
-  flattenStayBoundaries,
-  orderInstant,
-  stayRowBoundary,
-  wallClockAt,
-} from './tripModel';
-import type { Day, DayRow, EnrichedStay } from './types';
+  deadlineOf,
+  itemOf,
+  leaves,
+  listed,
+  type PlainRow,
+  type RowItem,
+  timeText,
+} from './rowItem';
+import { addDaysStr, orderInstant, stayRowBoundary, wallClockAt } from './tripModel';
+import type { Day, EnrichedStay } from './types';
 
 // From this time of day (where the trip is), with nothing left to do, the card
 // turns from tonight's room to tomorrow.
@@ -52,17 +54,6 @@ export type Glance =
       choices: string[][];
       next: RowItem[];
     };
-
-// A day's rows in the order the list shows them, boxes opened into their open tabs.
-// A box with a tab open for each of two plan groups is read in time order across them.
-function listed(rows: DayRow[]): PlainRow[] {
-  return flattenStayBoundaries(rows).flatMap((row): PlainRow[] => {
-    if (row.type !== 'box') return [row];
-    const open = row.tracks.filter((track) => track.active).map((track) => listed(track.rows));
-    if (open.length < 2) return open.flat();
-    return open.flat().sort((a, b) => (a.event?.instant ?? 0) - (b.event?.instant ?? 0));
-  });
-}
 
 // Whether a row is something to do. Not a lodging's check-out, check-in or night,
 // which are where the day starts and ends, nor a point a drive only passes through.

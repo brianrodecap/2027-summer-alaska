@@ -263,4 +263,30 @@ describe('which day is today', () => {
     expect(isTodayOn(DATE, utc(2, 8) - 1, clock)).toBe(true);
     expect(isTodayOn(DATE, utc(2, 8), clock)).toBe(false);
   });
+
+  it('reads both plan groups of a box, in time order', () => {
+    const scenario = (scenarioId: string, groupKey: string) => ({
+      _id: scenarioId,
+      legId: 'leg_t',
+      groupKey,
+      label: scenarioId,
+      tone: 'ideal' as const,
+      icon: 'flight',
+      images: [],
+    });
+    const data = trip();
+    // The second group waits on the first, so both are open on the same date.
+    data.scenarios.push(scenario('c_a', 'a'), {
+      ...scenario('c_b', 'b'),
+      requiresScenarioId: ['c_a'],
+    });
+    const d = dayOf(
+      data,
+      activity('a_late', { startAt: `${DATE}T14:00`, durationMinutes: 60, scenarioId: 'c_a' }),
+      activity('a_early', { startAt: `${DATE}T09:00`, durationMinutes: 60, scenarioId: 'c_b' }),
+    );
+    const line = nowLine(d.rows, DATE, clockAt('12:00').now(), d.clock);
+    expect(line?.beforeId).toBe(id('a_late'));
+    expect(line?.finished.has(id('a_early'))).toBe(true);
+  });
 });

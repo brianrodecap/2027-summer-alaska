@@ -4,11 +4,11 @@
 // timeLabelWindowEnd), and any other row at the instant it happens. Rows with
 // no time of their own, an all-day Activity and the stay in progress, are
 // skipped. A check-out, listed first whatever its time, is skipped too once a row
-// below it has ended. A scenario box counts as its open tab's rows.
+// below it has ended. A scenario box counts as its open tabs' rows, in time order.
 import { dragIdOf } from './reorder';
+import { listed } from './rowItem';
 import {
   clockZoneOf,
-  flattenStayBoundaries,
   formatTime,
   orderInstant,
   stayRowBoundary,
@@ -64,15 +64,11 @@ export function spanOf(row: DayRow, date: string, clock: TripClock): Span | null
 
 type Entry = { span: Span } | { skipped: string };
 
-// The day's rows in the order the list shows them, boxes opened into their open tab.
+// The day's rows in the order the list shows them, boxes opened into their open tabs.
 function entriesOf(rows: DayRow[], date: string, clock: TripClock): Entry[] {
-  return flattenStayBoundaries(rows).flatMap((row): Entry[] => {
-    if (row.type === 'box') {
-      const open = row.tracks.find((track) => track.active);
-      return open ? entriesOf(open.rows, date, clock) : [];
-    }
+  return listed(rows).map((row): Entry => {
     const span = spanOf(row, date, clock);
-    return [span ? { span } : { skipped: dragIdOf(row, date) }];
+    return span ? { span } : { skipped: dragIdOf(row, date) };
   });
 }
 

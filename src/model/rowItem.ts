@@ -6,10 +6,27 @@ import { isScheduled } from './dayMap';
 import { portCallRowLabel } from './entityDetails';
 import { dragIdOf } from './reorder';
 import { stayName } from './stayPlaces';
-import { activityHeadline, formatTime, stayZone, type ZonedTime } from './tripModel';
+import {
+  activityHeadline,
+  flattenStayBoundaries,
+  formatTime,
+  stayZone,
+  type ZonedTime,
+} from './tripModel';
 import type { Day, DayRow } from './types';
 
 export type PlainRow = Exclude<DayRow, { type: 'box' }>;
+
+// A day's rows in the order the list shows them, boxes opened into their open tabs.
+// A box with a tab open for each of two plan groups is read in time order across them.
+export function listed(rows: DayRow[]): PlainRow[] {
+  return flattenStayBoundaries(rows).flatMap((row): PlainRow[] => {
+    if (row.type !== 'box') return [row];
+    const open = row.tracks.filter((track) => track.active).map((track) => listed(track.rows));
+    if (open.length < 2) return open.flat();
+    return open.flat().sort((a, b) => (a.event?.instant ?? 0) - (b.event?.instant ?? 0));
+  });
+}
 
 export interface RowItem {
   key: string;
