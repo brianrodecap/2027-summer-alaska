@@ -24,26 +24,30 @@ const GAP = { xs: 0.75, sm: 1 } as const;
 const WIDE_CARD = '@container (min-width: 430px)';
 const NARROW_COLUMNS = 'minmax(0, 1fr) auto auto';
 const WIDE_COLUMNS = 'minmax(0, 1fr) auto auto auto';
+// The booking chip keeps its place when the card opens; the open lines go in a row
+// of their own below it.
 const CLOSED_TOP_SX = {
   display: 'grid',
   alignItems: 'start',
   gridTemplateColumns: NARROW_COLUMNS,
   gridTemplateRows: 'auto 1fr auto',
-  gridTemplateAreas: '"name photo menu" "rest photo menu" "rest conditions menu"',
+  gridTemplateAreas: '"name photo menu" "chip photo menu" "chip conditions menu"',
   [WIDE_CARD]: {
     gridTemplateColumns: WIDE_COLUMNS,
     gridTemplateRows: 'auto 1fr',
-    gridTemplateAreas: '"name conditions photo menu" "rest rest photo menu"',
+    gridTemplateAreas: '"name conditions photo menu" "chip chip photo menu"',
   },
 } as const;
 const OPEN_TOP_SX = {
-  display: 'grid',
-  alignItems: 'start',
-  gridTemplateColumns: NARROW_COLUMNS,
-  gridTemplateAreas: '"name photo menu" "name conditions menu" "rest rest rest"',
+  ...CLOSED_TOP_SX,
+  gridTemplateRows: 'auto 1fr auto auto',
+  gridTemplateAreas:
+    '"name photo menu" "chip photo menu" "chip conditions menu" "lines lines lines"',
   [WIDE_CARD]: {
-    gridTemplateColumns: WIDE_COLUMNS,
-    gridTemplateAreas: '"name conditions photo menu" "rest rest rest rest"',
+    ...CLOSED_TOP_SX[WIDE_CARD],
+    gridTemplateRows: 'auto 1fr auto',
+    gridTemplateAreas:
+      '"name conditions photo menu" "chip chip photo menu" "lines lines lines lines"',
   },
 } as const;
 
@@ -174,7 +178,7 @@ export function RowCard({
           </Typography>
           <Typography
             variant="subtitle1"
-            sx={{ lineHeight: 1.3, mt: 0.25, overflowWrap: 'anywhere' }}
+            sx={{ lineHeight: 1.3, mt: 0.25, overflowWrap: 'anywhere', fontWeight: 700 }}
           >
             {title}
           </Typography>
@@ -190,14 +194,18 @@ export function RowCard({
         </Box>
         {!flat && <Box sx={{ gridArea: 'photo', justifySelf: 'end', ml: GAP }}>{photo}</Box>}
         {!trip && <Box sx={{ gridArea: 'menu', ml: GAP, width: MENU_WIDTH }}>{menu}</Box>}
-        <Box sx={{ gridArea: 'rest', minWidth: 0 }}>
-          {open && <OpenPart>{open.lines}</OpenPart>}
+        <Box sx={{ gridArea: 'chip', minWidth: 0 }}>
           {chip && (
             <Box sx={{ mt: 0.5 }}>
-              <BookingChip booking={chip} detailsOnMobile={expanded} />
+              <BookingChip booking={chip} />
             </Box>
           )}
         </Box>
+        {open && (
+          <Box sx={{ gridArea: 'lines', minWidth: 0 }}>
+            <OpenPart>{open.lines}</OpenPart>
+          </Box>
+        )}
       </Box>
       {open && (
         <OpenPart>

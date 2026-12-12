@@ -6,7 +6,6 @@ import {
   portCallRowLabel,
   portCallsInOrder,
   portCallWhenLabel,
-  stayWhenLabel,
   transitDurationMinutes,
   transitWhenLabel,
 } from './entityDetails';
@@ -15,23 +14,6 @@ import { includedInLabel } from './mealOptions';
 import type { Activity, Package, PortCall, Stay, Transit, TripData } from './types';
 
 const usd = (amount: number) => ({ amount, currency: 'USD' });
-
-describe('stayWhenLabel', () => {
-  it('dates both ends and counts the nights once a stay spans days', () => {
-    expect(stayWhenLabel({ checkInAt: '2027-07-17T15:00', checkOutAt: '2027-07-24T07:30' })).toBe(
-      'Sat Jul 17, 3:00pm in → Sat Jul 24, 7:30am out · 7 nights',
-    );
-    expect(stayWhenLabel({ checkInAt: '2027-07-17T15:00', checkOutAt: '2027-07-18T11:00' })).toBe(
-      'Sat Jul 17, 3:00pm in → Sun Jul 18, 11:00am out · 1 night',
-    );
-  });
-
-  it('keeps a same-day stay to its times', () => {
-    expect(stayWhenLabel({ checkInAt: '2027-07-17T09:00', checkOutAt: '2027-07-17T17:00' })).toBe(
-      '9:00am in · 5:00pm out',
-    );
-  });
-});
 
 // A transit between places keeping their clocks in `from` and `to` (none when null).
 const between = (

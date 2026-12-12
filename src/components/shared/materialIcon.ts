@@ -11,11 +11,13 @@ import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import CallIcon from '@mui/icons-material/Call';
 import CallMergeIcon from '@mui/icons-material/CallMerge';
 import CelebrationIcon from '@mui/icons-material/Celebration';
+import CheckIcon from '@mui/icons-material/Check';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CloseIcon from '@mui/icons-material/Close';
 import CloudIcon from '@mui/icons-material/Cloud';
 import CloudQueueIcon from '@mui/icons-material/CloudQueue';
 import CommuteIcon from '@mui/icons-material/Commute';
+import ContentCopyIcon from '@mui/icons-material/ContentCopy';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DirectionsIcon from '@mui/icons-material/Directions';
 import DirectionsBikeIcon from '@mui/icons-material/DirectionsBike';
@@ -168,6 +170,8 @@ const ICONS: Record<string, IconComponent> = {
   filter_list: FilterListIcon,
   link: LinkIcon,
   commute: CommuteIcon,
+  content_copy: ContentCopyIcon,
+  check: CheckIcon,
   celebration: CelebrationIcon,
   add: AddIcon,
   close: CloseIcon,

@@ -323,22 +323,21 @@ const StayNode = memo(function StayNode({
   const { openEdit, deleteEntity } = useEdit();
   const { requestMove } = useMoveToDay();
   const { booking, notes } = rowShows(item);
-  // Boarding and getting off are moments in the day, so they carry their time.
+  // Checking in and out are moments in the day, so they carry their time.
   const relation = stayRelation(stay, date);
   const leaving = relation === 'Check out';
-  const at = !stay.onboard
-    ? null
-    : leaving
-      ? stay.checkOutAt
-      : relation === 'Check in'
-        ? stay.checkInAt
-        : null;
+  const at = leaving ? stay.checkOutAt : relation === 'Check in' ? stay.checkInAt : null;
   const clock = useClockSuffix(
     at ? { at, zone: stayZone(stay, leaving ? 'Check out' : 'Check in') } : null,
   );
   // Boarding is a window: from check-in until all aboard.
   const closesAt = relation === 'Check in' ? stay.onboard?.boardingEndsAt : undefined;
   const closes = closesAt ? `–${formatTime(closesAt)}` : '';
+  // A stay in and out on the same day shows both times.
+  const sameDay =
+    relation === 'Overnight'
+      ? `${formatTime(stay.checkInAt)}–${formatTime(stay.checkOutAt)}`
+      : null;
   const rowId = morning ? stayMorningRowId(stay._id) : stayRowId(stay._id, item.key);
   return (
     <TimelineRow dragHandle={dragHandle} travel={travel} pinId={rowId}>
@@ -346,7 +345,13 @@ const StayNode = memo(function StayNode({
         selected={selected}
         notes={notes}
         booking={booking}
-        overline={at ? `${formatTime(at)}${closes}${clock} · ${relation}` : relation}
+        overline={
+          at
+            ? `${relation} · ${formatTime(at)}${closes}${clock}`
+            : sameDay
+              ? `${relation} · ${sameDay}`
+              : relation
+        }
         name={name}
         title={name}
         conditions={<PlaceConditionsLine place={place} date={date} />}

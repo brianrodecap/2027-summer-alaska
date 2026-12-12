@@ -12,11 +12,10 @@ import {
   instantOf,
   packageTotal,
   packageUnits,
-  stayNights,
   wallClockMs,
   zoneShortName,
 } from './tripModel';
-import type { Package, PortCall, Stay, Transit } from './types';
+import type { Package, PortCall, Transit } from './types';
 
 // "3:00pm in · 11:00am out" on one day; once the two ends fall on different
 // days each gets its date: "Sat Jul 17, 3:00pm in → Sat Jul 24, 7:30am out".
@@ -30,13 +29,6 @@ export function spanLabel(
     multiDay ? `${formatDateLabel(dateOnly(iso))}, ${formatTime(iso)}` : formatTime(iso);
   const tail = end ? `${at(end)} ${words.end}` : (words.endMissing ?? '');
   return `${at(start)} ${words.start}${multiDay ? ' → ' : ' · '}${tail}`;
-}
-
-// "Sat Jul 17, 3:00pm in → Sat Jul 24, 7:30am out · 7 nights".
-export function stayWhenLabel(stay: Pick<Stay, 'checkInAt' | 'checkOutAt'>): string {
-  const span = spanLabel(stay.checkInAt, stay.checkOutAt, { start: 'in', end: 'out' });
-  const nights = stayNights(stay);
-  return nights > 0 ? `${span} · ${countLabel(nights, 'night')}` : span;
 }
 
 type TransitTimes = Pick<Transit, 'departsAt' | 'arrivesAt' | 'from' | 'to'>;

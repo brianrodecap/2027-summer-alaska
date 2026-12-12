@@ -1,4 +1,4 @@
-import { stayWhenLabel } from '../../model/entityDetails';
+import { splitAtPropertyFees } from '../../model/bookingDetails';
 import { dotted, hasPlaceInfo, lodgingBits } from '../../model/formatting';
 import { stayRoom, stayRowPlace } from '../../model/stayPlaces';
 import { dateOnly, stayNights, stayZone } from '../../model/tripModel';
@@ -7,17 +7,15 @@ import { useHeroImageSelect } from '../../state/useHeroImageSelect';
 import { useStayPlaceImagePersist } from '../../state/usePlaceImagePersist';
 import { BookingClockNote } from '../day/BookingClockNote';
 import { BookingDetails } from '../shared/BookingDetails';
-import { CardLine, GoogleBox } from './CardParts';
+import { GoogleBox } from './CardParts';
 import { PackagesSection, PortCallsSection } from './DetailSections';
 import { PlacePanel } from './PlacePanel';
 
 // What a stay's card adds when it opens.
 
 export function StayLines({ stay }: { stay: EnrichedStay }) {
-  const bits = dotted(lodgingBits(stayRoom(stay)));
   return (
     <>
-      <CardLine>{stayWhenLabel(stay)}</CardLine>
       <BookingClockNote
         at={stay.checkInAt}
         bookingZone={stayZone(stay)}
@@ -30,17 +28,30 @@ export function StayLines({ stay }: { stay: EnrichedStay }) {
         placeZone={stayRowPlace(stay, 'Check out')?.timeZone}
         label="Check-out"
       />
-      {bits && <CardLine quiet>{bits}</CardLine>}
     </>
   );
 }
 
 export function StayExtras({ stay }: { stay: EnrichedStay }) {
   const date = dateOnly(stay.checkInAt);
+  const room = dotted(lodgingBits(stayRoom(stay)));
+  const nights = stayNights(stay);
+  // Without a booking there are no charges to add a fee to.
+  const { fees, rest } = stay.booking
+    ? splitAtPropertyFees(stay.packages, nights, stay.booking.status)
+    : { fees: [], rest: stay.packages };
   return (
     <>
-      {stay.booking && <BookingDetails booking={stay.booking} date={date} entityId={stay._id} />}
-      <PackagesSection packages={stay.packages} nights={stayNights(stay)} date={date} />
+      {stay.booking && (
+        <BookingDetails
+          booking={stay.booking}
+          date={date}
+          entityId={stay._id}
+          room={room}
+          fees={fees}
+        />
+      )}
+      <PackagesSection packages={rest} nights={nights} date={date} />
       <PortCallsSection calls={stay.portCalls} />
     </>
   );

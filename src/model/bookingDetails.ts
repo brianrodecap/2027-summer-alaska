@@ -5,8 +5,8 @@
 import {
   bookedThroughName,
   bookedThroughNumber,
-  bookingCost,
   bookingFixedCharges,
+  sumMoney,
   travelerPrices,
 } from './bookings';
 import { dotted } from './formatting';
@@ -16,8 +16,10 @@ import {
   formatLongDate,
   formatMoney,
   lineBucket,
+  packageTotal,
+  packageUnits,
 } from './tripModel';
-import type { Booking, BookingStatus, Payable } from './types';
+import type { Booking, BookingStatus, FixedCharge, Package, Payable } from './types';
 
 // "Booked", "Requested".
 export function statusLabel(status: BookingStatus): string {
@@ -78,34 +80,74 @@ export function bookedThroughLabel(bookedThrough: Booking['bookedThrough']): str
   return conf ? `${name} · Conf# ${conf}` : name;
 }
 
-// The chip's facts after the status: the cost, then the confirmation number.
-// A blank number (empty or spaces) is left out.
-export function bookingChipDetails(booking: Booking): string[] {
-  const bits: string[] = [];
-  const cost = formatMoney(bookingCost(booking));
-  if (cost) bits.push(cost);
-  const conf = booking.confirmationNumber?.trim();
-  if (conf) bits.push(`Conf# ${conf}`);
-  return bits;
+// A booking's confirmation number; null when it is blank (empty or spaces).
+export const confirmationOf = (booking: Booking): string | null =>
+  booking.confirmationNumber?.trim() || null;
+
+// A fee paid at the property (a resort fee, parking) is a line of its holder's
+// charges, not a package: a package is what the booking includes or adds, with
+// benefits or named travelers, and a status and confirmation number of its own.
+// A fee with benefits, travelers, its own confirmation number or a status other than
+// its holder's stays a package. Returns the fees as charges (a nightly rate times the
+// nights) and the packages that remain.
+export function splitAtPropertyFees(
+  packages: Package[] | null | undefined,
+  nights: number | null,
+  holderStatus: BookingStatus,
+): { fees: FixedCharge[]; rest: Package[] } {
+  const fees: FixedCharge[] = [];
+  const rest: Package[] = [];
+  for (const pkg of packages ?? []) {
+    const units = packageUnits(pkg, nights);
+    const isFee =
+      pkg.payable === 'atProperty' &&
+      !pkg.benefits?.length &&
+      !pkg.travelers?.length &&
+      !pkg.confirmationNumber?.trim() &&
+      pkg.status === holderStatus;
+    const amount = isFee ? packageTotal(pkg, units) : null;
+    if (!amount || !pkg.cost) {
+      rest.push(pkg);
+      continue;
+    }
+    fees.push({
+      label: units > 1 ? `${pkg.name} (${units} nights × ${formatMoney(pkg.cost)})` : pkg.name,
+      amount,
+      payable: 'atProperty',
+    });
+  }
+  return { fees, rest };
 }
 
-// What the booking details panel lists — the payment summary, the seller, each
-// traveler's fare lines and each fixed charge — and whether it shows at all (when
-// it has any of those) and opens on its own (while money is still due). It has no
-// total line: the booking chip above it states the total.
-export function bookingPanel(booking: Booking, date: string | null, today: string) {
+// What the booking details panel lists — each traveler's fare lines and each fixed
+// charge (with any `fees` of its holder), their total, the payment summary and the
+// seller — and whether it shows at all (when it has any of those) and opens on its
+// own (while money is still due). The total shows only when it adds lines up.
+export function bookingPanel(
+  booking: Booking,
+  date: string | null,
+  today: string,
+  fees: FixedCharge[] = [],
+) {
   const payments = bookingPaymentSummary(booking, date, today);
   const summary = paymentSummaryLine(booking, payments);
   const seller = bookedThroughLabel(booking.bookedThrough);
   const travelers = travelerPrices(booking);
-  const fixed = bookingFixedCharges(booking) ?? [];
-  const lineCount = travelers.reduce((n, t) => n + t.lines.length, 0) + fixed.length;
+  const fixed = [...(bookingFixedCharges(booking) ?? []), ...fees];
+  const amounts = [
+    ...travelers.flatMap((t) => t.lines.map((l) => l.amount)),
+    ...fixed.map((c) => c.amount),
+  ];
+  // A total across currencies would add unlike amounts.
+  const oneCurrency = amounts.every((m) => m.currency === amounts[0].currency);
+  const total = amounts.length > 1 && oneCurrency ? sumMoney(amounts) : null;
   return {
     summary,
     seller,
     travelers,
     fixed,
-    show: Boolean(summary || seller || lineCount > 0),
+    total,
+    show: Boolean(summary || seller || amounts.length > 0),
     startOpen: payments.due.length > 0,
   };
 }

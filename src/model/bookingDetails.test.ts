@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bookedThroughLabel,
-  bookingChipDetails,
   bookingPanel,
   paymentSummaryLine,
   priceLineLabel,
+  splitAtPropertyFees,
 } from './bookingDetails';
 import { travelerPrices } from './bookings';
 import { bookingPaymentSummary } from './tripModel';
-import type { Booking } from './types';
+import type { Booking, Package } from './types';
 
 const usd = (amount: number) => ({ amount, currency: 'USD' });
 const today = '2026-10-11';
@@ -196,23 +196,6 @@ describe('bookedThroughLabel', () => {
       'Expedia · Conf# 7261',
     );
   });
-});
-
-describe('bookingChipDetails', () => {
-  it('lists the cost, then the confirmation number', () => {
-    const [cost, conf] = bookingChipDetails({ ...fare, confirmationNumber: 'ABC123' });
-    expect(cost).toMatch(/\$/);
-    expect(conf).toBe('Conf# ABC123');
-  });
-
-  it('leaves out a blank confirmation number', () => {
-    for (const confirmationNumber of ['', '   ', null]) {
-      expect(bookingChipDetails({ ...fare, confirmationNumber })).toEqual(
-        bookingChipDetails({ ...fare, confirmationNumber: null }),
-      );
-      expect(bookingChipDetails({ ...fare, confirmationNumber }).join(' ')).not.toContain('Conf#');
-    }
-  });
 
   it("leaves out a seller's blank confirmation number", () => {
     expect(bookedThroughLabel({ name: 'Expedia', confirmationNumber: '  ' })).toBe('Expedia');
@@ -235,5 +218,74 @@ describe('bookingPanel', () => {
   it('is left out when there is nothing to list', () => {
     const bare: Booking = { _id: 'b2', status: 'booked', confirmationNumber: null, pricing: null };
     expect(panel(bare, today).show).toBe(false);
+  });
+});
+
+const pkg = (over: Partial<Package>): Package => ({
+  _id: 'p1',
+  name: 'Resort fee',
+  status: 'booked',
+  cost: usd(20),
+  confirmationNumber: null,
+  benefits: null,
+  travelers: null,
+  payable: 'atProperty',
+  ...over,
+});
+
+describe('splitAtPropertyFees', () => {
+  it('turns a fee paid at the property into a charge, and keeps real packages', () => {
+    const drinks = pkg({ _id: 'p2', name: 'Drinks', benefits: ['Wine'] });
+    const dining = pkg({ _id: 'p3', name: 'Dining', travelers: ['t1'] });
+    const prepaid = pkg({ _id: 'p4', name: 'Parking', payable: undefined });
+    const { fees, rest } = splitAtPropertyFees([pkg({}), drinks, dining, prepaid], 2, 'booked');
+    expect(fees).toEqual([{ label: 'Resort fee', amount: usd(20), payable: 'atProperty' }]);
+    expect(rest).toEqual([drinks, dining, prepaid]);
+  });
+
+  it('charges a nightly rate for every night', () => {
+    const { fees } = splitAtPropertyFees(
+      [pkg({ name: 'Parking', per: 'night', cost: usd(25) })],
+      3,
+      'booked',
+    );
+    expect(fees[0].amount).toEqual(usd(75));
+    expect(fees[0].label).toContain('3 nights');
+  });
+
+  it('keeps a fee that has its own confirmation number or status', () => {
+    const numbered = pkg({ _id: 'p5', confirmationNumber: 'RF123' });
+    const asked = pkg({ _id: 'p6', status: 'requested' });
+    expect(splitAtPropertyFees([numbered, asked], 1, 'booked').rest).toEqual([numbered, asked]);
+  });
+
+  it('keeps a package without a price', () => {
+    const free = pkg({ cost: null });
+    expect(splitAtPropertyFees([free], 1, 'booked')).toEqual({ fees: [], rest: [free] });
+  });
+});
+
+describe('bookingPanel total', () => {
+  const lodging: Booking = {
+    _id: 'b2',
+    status: 'booked',
+    confirmationNumber: null,
+    pricing: { perTraveler: [], fixed: [{ label: 'Room', amount: usd(100) }] },
+  };
+  const feeLine = { label: 'Resort fee', amount: usd(20), payable: 'atProperty' as const };
+
+  it('adds up every line, the holder fees too', () => {
+    const panel = bookingPanel(lodging, '2027-07-01', today, [feeLine]);
+    expect(panel.total).toEqual(usd(120));
+    expect(panel.fixed.map((c) => c.label)).toEqual(['Room', 'Resort fee']);
+  });
+
+  it('has no total across currencies', () => {
+    const cad = { ...feeLine, amount: { amount: 60, currency: 'CAD' } };
+    expect(bookingPanel(lodging, '2027-07-01', today, [cad]).total).toBeNull();
+  });
+
+  it('has no total for a single line', () => {
+    expect(bookingPanel(lodging, '2027-07-01', today).total).toBeNull();
   });
 });
