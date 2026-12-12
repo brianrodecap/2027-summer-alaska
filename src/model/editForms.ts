@@ -30,6 +30,7 @@ import {
   entityLabel,
   flatRowProblem,
   hasDirectVariant,
+  instantOf,
   isNonNegativeNumber,
   mealOptionLabel,
   orderInstant,
@@ -426,6 +427,15 @@ export function entityDateOnly(kind: EditKind, entity: Entity, today: string): s
   return resolveActivityDate(entity as Activity) ?? today;
 }
 
+// The same wall time on the same clock, or the same instant on two known clocks. A wall
+// time on an unknown clock isn't the same as one on a known clock.
+function sameMoment(a: ZonedTime, b: ZonedTime): boolean {
+  // Equal wall time on equal (even unknown) clocks stays the same moment.
+  if (a.at === b.at && a.zone === b.zone) return true;
+  const instant = instantOf(a.at, a.zone);
+  return instant !== null && instant === instantOf(b.at, b.zone);
+}
+
 // Finds an existing Activity that the wizard's in-progress meal would
 // otherwise sit alongside as an unmodeled duplicate — breakfast/lunch/dinner
 // match on day + meal type alone (any two Lunches that day are the same
@@ -449,8 +459,8 @@ export function findDuplicateMealActivity(
   mealType: MealType | '',
   startsDate: string | null,
   startsTime: string | null,
-  // The clock the meal's time is read on (activityZone): the same wall time on another
-  // clock is another moment, so it is not the same snack.
+  // The clock the meal's time is read on (activityZone): a snack is the same one at the
+  // same moment, whatever clock each is stated on.
   zone: string | null,
   scenarioId: string | null,
   excludeId?: string,
@@ -462,7 +472,10 @@ export function findDuplicateMealActivity(
     const startAt = `${startsDate}T${startsTime}`;
     return (
       candidates.find(
-        (a) => a.mealType === 'snack' && a.startAt === startAt && activityZone(a) === zone,
+        (a) =>
+          a.mealType === 'snack' &&
+          a.startAt !== null &&
+          sameMoment({ at: startAt, zone }, { at: a.startAt, zone: activityZone(a) }),
       ) ?? null
     );
   }

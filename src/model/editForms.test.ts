@@ -678,6 +678,20 @@ describe('which existing meal a new snack duplicates', () => {
     ).toBeNull();
   });
 
+  it('is the same snack at the same moment on two known clocks', () => {
+    // 15:00 in Anchorage is 13:00 in Honolulu in July.
+    expect(
+      findDuplicateMealActivity(
+        [snack('America/Anchorage')],
+        'snack',
+        '2027-07-02',
+        '13:00',
+        'Pacific/Honolulu',
+        null,
+      )?._id,
+    ).toBe('snack');
+  });
+
   it('reads a snack with no stated clock on its place’s', () => {
     const atPlace = {
       ...snack(null),
