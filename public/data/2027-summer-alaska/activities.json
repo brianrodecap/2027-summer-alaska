@@ -1479,70 +1479,12 @@
     "date": null
   },
   {
-    "_id": "act_jul2_4",
-    "legId": "leg_parks",
-    "scenarioId": null,
-    "startAt": "2027-07-02T15:00",
-    "durationMinutes": 60,
-    "timeLabel": null,
-    "text": null,
-    "place": {
-      "id": "ChIJRabRJduQtVYRO5fDE4treEU",
-      "label": "Wrangell-St. Elias Visitor Center",
-      "images": [
-        {
-          "uri": "https://www.nps.gov/wrst/planyourvisit/images/Copper-Center-Visitor-Center-HQVC.JPG?maxwidth=1300&autorotate=false",
-          "credit": "NPS / Mike Townsend, public domain",
-          "caption": "Wrangell-St. Elias Visitor Center, Copper Center"
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [],
-    "date": null
-  },
-  {
-    "_id": "act_jul2_5",
-    "legId": "leg_parks",
-    "scenarioId": null,
-    "startAt": "2027-07-02T16:15",
-    "durationMinutes": 45,
-    "timeLabel": null,
-    "text": null,
-    "place": {
-      "id": "ChIJD_gXFWOWtVYRvSRwYiqDR2M",
-      "label": "George I. Ashby Memorial Museum",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJD_gXFWOWtVYRvSRwYiqDR2M"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": [],
-    "date": null
-  },
-  {
     "_id": "act_jul2_6",
     "legId": "leg_parks",
     "scenarioId": null,
-    "startAt": "2027-07-02T18:30",
+    "startAt": null,
     "durationMinutes": null,
-    "timeLabel": null,
+    "timeLabel": "Evening",
     "text": null,
     "place": null,
     "bookingId": null,
@@ -1570,7 +1512,7 @@
     ],
     "travelers": null,
     "images": [],
-    "date": null
+    "date": "2027-07-02"
   },
   {
     "_id": "act_jul3_1",
@@ -5011,36 +4953,6 @@
     "date": null
   },
   {
-    "_id": "fc0a0421-4e0e-4bb2-8fa5-7cca154c98de",
-    "legId": "leg_parks",
-    "scenarioId": null,
-    "startAt": null,
-    "durationMinutes": null,
-    "timeLabel": "Afternoon",
-    "date": "2027-07-02",
-    "text": null,
-    "place": {
-      "id": "ChIJmb_m9FyFtVYRcM6RvzyFDFg",
-      "label": "Copper Valley Air Service",
-      "images": [
-        {
-          "placePhoto": {
-            "placeId": "ChIJmb_m9FyFtVYRcM6RvzyFDFg"
-          },
-          "credit": null,
-          "caption": null
-        }
-      ]
-    },
-    "bookingId": null,
-    "mealType": null,
-    "diningFormat": null,
-    "includedIn": null,
-    "options": null,
-    "travelers": null,
-    "images": []
-  },
-  {
     "_id": "act_jul5_4",
     "legId": "leg_parks",
     "scenarioId": null,
@@ -5744,5 +5656,93 @@
     "travelers": null,
     "images": [],
     "date": null
+  },
+  {
+    "_id": "act_jul2_5",
+    "legId": "leg_parks",
+    "scenarioId": null,
+    "startAt": "2027-07-02T17:53",
+    "durationMinutes": 45,
+    "timeLabel": null,
+    "text": null,
+    "place": {
+      "id": "ChIJD_gXFWOWtVYRvSRwYiqDR2M",
+      "label": "George I. Ashby Memorial Museum",
+      "images": [
+        {
+          "placePhoto": {
+            "placeId": "ChIJD_gXFWOWtVYRvSRwYiqDR2M"
+          },
+          "credit": null,
+          "caption": null
+        }
+      ]
+    },
+    "bookingId": null,
+    "mealType": null,
+    "diningFormat": null,
+    "includedIn": null,
+    "options": null,
+    "travelers": null,
+    "images": [],
+    "date": null
+  },
+  {
+    "_id": "act_jul2_4",
+    "legId": "leg_parks",
+    "scenarioId": null,
+    "startAt": "2027-07-02T16:53",
+    "durationMinutes": 60,
+    "timeLabel": null,
+    "text": null,
+    "place": {
+      "id": "ChIJRabRJduQtVYRO5fDE4treEU",
+      "label": "Wrangell-St. Elias Visitor Center",
+      "images": [
+        {
+          "uri": "https://www.nps.gov/wrst/planyourvisit/images/Copper-Center-Visitor-Center-HQVC.JPG?maxwidth=1300&autorotate=false",
+          "credit": "NPS / Mike Townsend, public domain",
+          "caption": "Wrangell-St. Elias Visitor Center, Copper Center"
+        }
+      ]
+    },
+    "bookingId": null,
+    "mealType": null,
+    "diningFormat": null,
+    "includedIn": null,
+    "options": null,
+    "travelers": null,
+    "images": [],
+    "date": null
+  },
+  {
+    "_id": "fc0a0421-4e0e-4bb2-8fa5-7cca154c98de",
+    "legId": "leg_parks",
+    "scenarioId": null,
+    "startAt": "2027-07-02T15:53",
+    "durationMinutes": null,
+    "timeLabel": null,
+    "date": null,
+    "text": null,
+    "place": {
+      "id": "ChIJmb_m9FyFtVYRcM6RvzyFDFg",
+      "label": "Copper Valley Air Service",
+      "images": [
+        {
+          "placePhoto": {
+            "placeId": "ChIJmb_m9FyFtVYRcM6RvzyFDFg"
+          },
+          "credit": null,
+          "caption": null
+        }
+      ]
+    },
+    "bookingId": null,
+    "mealType": null,
+    "diningFormat": null,
+    "includedIn": null,
+    "options": null,
+    "travelers": null,
+    "images": []
   }
 ]
