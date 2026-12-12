@@ -1,5 +1,4 @@
 import Chip from '@mui/material/Chip';
-import Stack from '@mui/material/Stack';
 import type { ReactNode, Ref } from 'react';
 
 import { activityCardAdds } from '../../model/activityCard';
@@ -125,28 +124,27 @@ export function MealRow({
           : undefined
       }
       menu={menu}
+      chips={
+        formatShown &&
+        options.map((option, i) => {
+          const active = i === index;
+          return (
+            <Chip
+              key={i}
+              data-testid={`meal-option-${activity._id}-${i}`}
+              label={chipLabels[i]}
+              icon={renderMaterialIcon(DINING_FORMAT_ICON[option.diningFormat], {
+                fontSize: 'small',
+              })}
+              color={active ? 'primary' : 'default'}
+              variant={active ? 'filled' : 'outlined'}
+              onClick={() => selectMealOption(activity._id, option._id)}
+            />
+          );
+        })
+      }
     >
       <OverlapWarnings warnings={liveWarnings(activity, day)} />
-      {formatShown && (
-        <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
-          {options.map((option, i) => {
-            const active = i === index;
-            return (
-              <Chip
-                key={i}
-                data-testid={`meal-option-${activity._id}-${i}`}
-                label={chipLabels[i]}
-                icon={renderMaterialIcon(DINING_FORMAT_ICON[option.diningFormat], {
-                  fontSize: 'small',
-                })}
-                color={active ? 'primary' : 'default'}
-                variant={active ? 'filled' : 'outlined'}
-                onClick={() => selectMealOption(activity._id, option._id)}
-              />
-            );
-          })}
-        </Stack>
-      )}
     </RowCard>
   );
 }

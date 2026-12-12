@@ -17,7 +17,9 @@ import { TripDayContext } from './tripDayContext';
 const MENU_WIDTH = 26;
 const GAP = { xs: 0.75, sm: 1 } as const;
 
-// The card's top. The conditions go beside the name where the card is wide enough
+// The card's top. The chips sit at its bottom left, inside this grid: beside the photo
+// where the card is narrow, under the name where it is wide; never in a row of their
+// own. The conditions go beside the name where the card is wide enough
 // for both, else under the photo: a phone's cards are narrow, and so are a nested
 // plan's. On a closed card the booking chip fills the room beside the photo; an open
 // card has more to say, which takes the full width.
@@ -97,6 +99,7 @@ export function RowCard({
   conditions,
   photo,
   menu,
+  chips,
   cardId,
   details: cardDetails,
   selected,
@@ -112,6 +115,8 @@ export function RowCard({
   conditions?: ReactNode;
   photo: ReactNode;
   menu?: ReactNode;
+  // Small chips at the card's bottom left, after the booking chip, beside the photo.
+  chips?: ReactNode;
   cardId?: string; // expandedRows.ts's cardId
   details?: CardDetails;
   selected?: boolean;
@@ -194,13 +199,23 @@ export function RowCard({
         </Box>
         {!flat && <Box sx={{ gridArea: 'photo', justifySelf: 'end', ml: GAP }}>{photo}</Box>}
         {!trip && <Box sx={{ gridArea: 'menu', ml: GAP, width: MENU_WIDTH }}>{menu}</Box>}
-        <Box sx={{ gridArea: 'chip', minWidth: 0 }}>
-          {chip && (
-            <Box sx={{ mt: 0.5 }}>
-              <BookingChip booking={chip} />
-            </Box>
-          )}
-        </Box>
+        {(chip || chips) && (
+          <Box
+            sx={{
+              gridArea: 'chip',
+              minWidth: 0,
+              alignSelf: 'end',
+              pt: 0.5,
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 1,
+            }}
+          >
+            {chip && <BookingChip booking={chip} />}
+            {chips}
+          </Box>
+        )}
         {open && (
           <Box sx={{ gridArea: 'lines', minWidth: 0 }}>
             <OpenPart>{open.lines}</OpenPart>
