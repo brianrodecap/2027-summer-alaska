@@ -48,6 +48,8 @@ const OPEN_TOP_SX = {
 } as const;
 
 // What a tap must reach on its own, above the card's own "open" button.
+// A control of another kind goes in this list. Not inputs wholesale: MUI places its own
+// (absolutely), and `position: relative` here would undo that.
 const ABOVE_OPEN_SX = {
   '& a, & button:not([data-card-open]), & [role="button"], & .MuiAlert-root': {
     position: 'relative',

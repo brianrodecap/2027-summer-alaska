@@ -5,8 +5,10 @@ import { TEST_TODAY } from '../test/today';
 import {
   carriedEnd,
   isAboardHop,
+  isVia,
   mapEmbedUrls,
   mapPinNumbers,
+  mapRefRowId,
   mapRouteNodes,
   mapStopLabels,
   numberedMapStops,
@@ -17,7 +19,8 @@ import {
 } from './dayMap';
 import { dayLegs, legKeyFinder } from './listHops';
 import { buildLiveDays } from './liveDays';
-import { buildTripView } from './tripModel';
+import { dragIdOf } from './reorder';
+import { buildTripView, flattenStayBoundaries } from './tripModel';
 import type {
   Activity,
   LodgingStay,
@@ -132,9 +135,11 @@ function live(
     routeVariantIds: options.routeVariantIds ?? new Map(),
     mealOptionPicks: new Map(),
   });
-  const visits = days.find((d) => d.date === date)!.visits!;
+  const day = days.find((d) => d.date === date)!;
+  const visits = day.visits!;
   return {
     visits,
+    rows: day.rows,
     stops: mapStopLabels(visits),
     embed: mapEmbedUrls(visits),
     urls: routeUrls(visits),
@@ -169,6 +174,15 @@ describe("the map's numbers by day list row", () => {
         ['activity-a4', 4],
       ]),
     );
+  });
+
+  it('walks a day’s visits once, and again for visits that changed', () => {
+    const { visits } = live(dayOfVisits(), '2027-06-02');
+    expect(mapRouteNodes(visits)).toBe(mapRouteNodes(visits));
+    expect(mapPinNumbers(visits)).toBe(mapPinNumbers(visits));
+    const changed = { ...visits, rest: visits.rest.slice(1) };
+    expect(mapRouteNodes(changed)).not.toBe(mapRouteNodes(visits));
+    expect(mapRouteNodes(changed)).toHaveLength(mapRouteNodes(visits).length - 1);
   });
 
   it('gives one pin per place every number of its rows', () => {
@@ -241,6 +255,72 @@ describe("the map's numbers by day list row", () => {
     expect(pinLabel([3])).toBe('3');
     expect(pinLabel([1, 2, 7])).toBe('1–2, 7');
     expect(pinLabel([3, 5, 7])).toBe('3, 5, 7');
+  });
+});
+
+// A map pin and the day-list row it stands for are found by one id: the two
+// functions that name them must agree for every kind of row. (A stay's card id
+// also carries its own time, so stays are left to their own tests.)
+describe('a map pin is named as its day-list row is', () => {
+  it('names a drive end, a drive stage, a port call and an activity as their rows are', () => {
+    const data = tripData();
+    data.routes.push({
+      _id: 'r1',
+      from: place('p_Origin', 'Origin'),
+      to: place('p_Dest', 'Dest'),
+      variants: [
+        {
+          id: 'direct',
+          tone: 'direct',
+          label: 'Direct',
+          places: [{ kind: 'waypoint', place: place('p_Mid', 'Mid'), travel: { minutes: 150 } }],
+          finalTravel: { minutes: 60 },
+        },
+      ],
+      images: [],
+    });
+    data.transits.push(
+      transit('night', 'Origin', 'Dest', {
+        departsAt: '2027-06-02T22:00',
+        arrivesAt: null,
+        routeId: 'r1',
+        showEndpointsOnMap: true,
+      }),
+      transit('ferry', 'Port', 'Dock', {
+        mode: 'ferry',
+        departsAt: '2027-06-03T08:00',
+        arrivesAt: '2027-06-03T09:00',
+      }),
+    );
+    data.activities.push(activity('snack', '2027-06-03T01:00', 'Snack'));
+    data.stays.push(
+      stay('ship', 'Ship', '2027-06-01T15:00', '2027-06-04T08:00', {
+        ...shipStay('Ship'),
+        portCalls: [
+          {
+            kind: 'port',
+            place: place('p_DockA', 'DockA'),
+            arrivesAt: '2027-06-03T12:00',
+            departsAt: '2027-06-03T16:00',
+          },
+        ],
+      }),
+    );
+    const { visits, rows } = live(data, '2027-06-03');
+    const rowIds = new Set(
+      flattenStayBoundaries(rows)
+        .filter((row) => row.type !== 'stay')
+        .map((row) => dragIdOf(row, '2027-06-03')),
+    );
+    const refs = mapRouteNodes(visits)
+      .filter((node) => !node.offDay && node.ref.kind !== 'stay' && !isVia(node.ref))
+      .map((node) => node.ref);
+    expect(new Set(refs.map((ref) => ref.kind))).toEqual(
+      new Set(['transit', 'transit-stage', 'port', 'activity']),
+    );
+    for (const ref of refs) expect(rowIds, ref.kind).toContain(mapRefRowId(ref));
+    // and no two pins share a row
+    expect(new Set(refs.map(mapRefRowId)).size).toBe(refs.length);
   });
 });
 

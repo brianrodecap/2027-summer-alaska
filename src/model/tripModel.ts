@@ -1914,10 +1914,9 @@ export interface DayMapRouteNode {
 }
 
 // Collapses mapRouteNodes' own chronological node list down to one stop per
-// place id — a separate function so a caller already holding that node list
-// (e.g. DayMapSidebar, which also needs the undeduped list for its route line)
-// can dedupe it directly rather than re-walking the day a second time.
-export function dedupeDayMapPlaceStops(nodes: DayMapRouteNode[]): DayMapPlaceStop[] {
+// place id — a separate function because DayMapSidebar also needs the undeduped
+// list for its route line.
+export function dedupeDayMapPlaceStops(nodes: readonly DayMapRouteNode[]): DayMapPlaceStop[] {
   const byPlaceId = new Map<string, DayMapPlaceStop>();
   for (const { place, ref } of nodes) {
     // mapRouteNodes only ever pushes a node once place.id is truthy.

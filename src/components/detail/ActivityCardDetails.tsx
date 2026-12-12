@@ -1,9 +1,11 @@
-import { activityCardLines } from '../../model/activityCard';
-import { cardTravelers } from '../../model/cardTravelers';
-import { hasPlaceInfo } from '../../model/formatting';
-import { bookingHolder } from '../../model/mealOptions';
+import {
+  activityCardLines,
+  activityExtras,
+  activityPlace,
+  activityPlaceInfo,
+} from '../../model/activityCard';
 import { activityZone, resolveActivityDate } from '../../model/tripModel';
-import type { Booking, EnrichedActivity, EnrichedMealOption, Place } from '../../model/types';
+import type { EnrichedActivity, EnrichedMealOption, Place } from '../../model/types';
 import { useHeroImageSelect } from '../../state/useHeroImageSelect';
 import { useActivityPlaceImagePersist } from '../../state/usePlaceImagePersist';
 import { useTravelerNames } from '../../state/useTravelerNames';
@@ -23,13 +25,10 @@ interface Props {
   option?: EnrichedMealOption;
 }
 
-const placeOf = ({ activity, option }: Props): Place | null =>
-  option ? option.place : activity.place;
-
 export function ActivityLines(props: Props & { title: string; formatShown?: boolean }) {
   const { activity } = props;
   const { data } = useTripData();
-  const place = placeOf(props);
+  const place = activityPlace(props.activity, props.option);
   const { namedPlace, mealLine } = activityCardLines({ ...props, data });
   return (
     <>
@@ -46,20 +45,17 @@ export function ActivityLines(props: Props & { title: string; formatShown?: bool
 
 export function ActivityExtras({ activity, option }: Props) {
   const names = useTravelerNames();
-  const holder = bookingHolder<{ _id: string; booking: Booking | null }>(activity, option);
+  const { travelers, booking, bookingHolderId, packages } = activityExtras({
+    activity,
+    option,
+    names,
+  });
   const date = resolveActivityDate(activity);
   return (
     <>
-      <TravelerList
-        travelers={cardTravelers({
-          going: option ? option.travelers : activity.travelers,
-          names,
-        })}
-      />
-      {holder.booking && (
-        <BookingDetails booking={holder.booking} date={date} entityId={holder._id} />
-      )}
-      <PackagesSection packages={activity.packages} date={date} />
+      <TravelerList travelers={travelers} />
+      {booking && <BookingDetails booking={booking} date={date} entityId={bookingHolderId} />}
+      <PackagesSection packages={packages} date={date} />
     </>
   );
 }
@@ -80,6 +76,6 @@ function ActivityPlace({ activity, option, place }: Props & { place: Place }) {
 }
 
 export function ActivityGoogle(props: Props) {
-  const place = placeOf(props);
-  return place && hasPlaceInfo(place) ? <ActivityPlace {...props} place={place} /> : null;
+  const place = activityPlaceInfo(props.activity, props.option);
+  return place ? <ActivityPlace {...props} place={place} /> : null;
 }

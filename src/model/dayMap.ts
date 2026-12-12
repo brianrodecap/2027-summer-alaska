@@ -596,10 +596,25 @@ export function routeUrls(visits: DayVisits): string[] {
   });
 }
 
+// What is worked out from a day's visits alone is worked out once per `visits`
+// object, which a day keeps until it changes: the map, each card list and the day's
+// travel row all ask for the same walk. A result is shared by all of them: never
+// change it, or anything it points to.
+function oncePerVisits<R extends object>(work: (visits: DayVisits) => R): (visits: DayVisits) => R {
+  const done = new WeakMap<DayVisits, R>();
+  return (visits) => {
+    let result = done.get(visits);
+    if (result === undefined) done.set(visits, (result = work(visits)));
+    return result;
+  };
+}
+
 // One node per chronological occurrence of a place that has a real id (never
 // deduped — the route line needs a place visited twice drawn twice), each
 // with the reference the map sidebar uses to open the matching row's detail.
-export function mapRouteNodes(visits: DayVisits): DayMapRouteNode[] {
+export const mapRouteNodes = oncePerVisits(walkRouteNodes);
+
+function walkRouteNodes(visits: DayVisits): readonly DayMapRouteNode[] {
   const nodes: DayMapRouteNode[] = [];
   const all: (DayVisit & OffDay)[] = [...visits.checkOuts, ...visits.rest, ...visits.checkIns];
   for (const v of all) {
@@ -683,7 +698,9 @@ export const isVia = (ref: DayMapPlaceRef) =>
 // The day's numbered rows, in the day list's order: every map node with a row on
 // this day, except a via, plus the morning card of each stay in progress, which opens its own
 // list — the day's, or its plan's (the map's route only ends there).
-function pinSequence(visits: DayVisits): { id: string; ref: DayMapPlaceRef }[] {
+const pinSequence = oncePerVisits(numberRows);
+
+function numberRows(visits: DayVisits): readonly { id: string; ref: DayMapPlaceRef }[] {
   const nodes = mapRouteNodes(visits).filter((node) => !node.offDay && !isVia(node.ref));
   // Morning cards not yet placed, by the plan (or null, the day) whose list they open.
   const mornings = new Map<string | null, { id: string; ref: DayMapPlaceRef }[]>();
@@ -712,9 +729,10 @@ function pinSequence(visits: DayVisits): { id: string; ref: DayMapPlaceRef }[] {
 // The day map's number for each row it shows, by row id: counting up in the list's
 // order, never reused. A row the map leaves out (no real place, a routed drive's
 // own ends) has none.
-export function mapPinNumbers(visits: DayVisits): Map<string, number> {
-  return new Map(pinSequence(visits).map(({ id }, i): [string, number] => [id, i + 1]));
-}
+export const mapPinNumbers = oncePerVisits(
+  (visits): ReadonlyMap<string, number> =>
+    new Map(pinSequence(visits).map(({ id }, i): [string, number] => [id, i + 1])),
+);
 
 // The day map's pins, one per place, each with the numbers of every row there.
 export function numberedMapStops(visits: DayVisits) {

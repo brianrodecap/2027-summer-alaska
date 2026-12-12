@@ -25,10 +25,9 @@ import { alpha, useTheme } from '@mui/material/styles';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { APIProvider } from '@vis.gl/react-google-maps';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { getGoogleApiKey, hasGoogleApiKey } from '../../config/apiKeys';
+import { hasGoogleApiKey } from '../../config/apiKeys';
 import { useKeptEntries } from '../../hooks/useKeptEntries';
 import { usePlaceCoordinates } from '../../hooks/usePlaceCoordinates';
 import { usePlayback } from '../../hooks/usePlayback';
@@ -84,6 +83,7 @@ import {
 } from '../../model/tripModel';
 import type { Place, Route, RouteEndpoint, RoutePlaceEntry, RouteVariant } from '../../model/types';
 import { useTripData } from '../../state/useTripData';
+import { GoogleMapProvider } from '../shared/GoogleMapProvider';
 import { materialIcon } from '../shared/materialIcon';
 import { MapCallout } from '../shared/PlannerMapParts';
 import { PreviewBar } from '../shared/PreviewBar';
@@ -873,60 +873,54 @@ function RoutesPlanner({
         </Stack>
 
         <Box sx={{ order: { xs: 1, md: 2 }, minHeight: 0, position: 'relative' }}>
-          {hasGoogleApiKey() ? (
-            <APIProvider apiKey={getGoogleApiKey()}>
-              <RoutePlannerMap
-                routes={mapRoutes}
-                coords={coords}
-                selectedId={selectedId}
-                activeVariant={activeVariant}
-                // the list holds still while a preview moves the camera
-                onBounds={previewVariant ? ignoreBounds : setBounds}
-                onSelectRoute={select}
-                onSelectVariant={setVariant}
-                ghost={aiGhost && aiGhost.length > 1 ? aiGhost : savedMiles > 0 ? proposed : null}
-                preview={
-                  previewAt
-                    ? {
-                        leg: previewAt.leg,
-                        fraction: previewAt.fraction,
-                        reversed: previewReversed,
-                      }
-                    : null
-                }
-                onPlaceClick={placeClicked}
-                hidden={hidden}
-                backdrop={backdrop}
-                activeStop={pending ? null : previewStop}
-              >
-                {pickedHere && current && (
-                  <MapCallout position={pickedHere.at} onClose={() => setPicked(null)}>
-                    <Typography variant="body2" noWrap sx={{ maxWidth: 220, mr: 1 }}>
-                      {pickedHere.place.label}
-                    </Typography>
-                    <Button
-                      size="small"
-                      disabled={pending !== null}
-                      onClick={() => addPicked('waypoint')}
-                    >
-                      Add waypoint
-                    </Button>
-                    <Button
-                      size="small"
-                      disabled={pending !== null || current.tone === DEFAULT_ROUTE_TONE}
-                      onClick={() => addPicked('via')}
-                    >
-                      Add via
-                    </Button>
-                  </MapCallout>
-                )}
-              </RoutePlannerMap>
-            </APIProvider>
-          ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-              Add a Google API key in Settings to show the map.
-            </Typography>
-          )}
+          <GoogleMapProvider>
+            <RoutePlannerMap
+              routes={mapRoutes}
+              coords={coords}
+              selectedId={selectedId}
+              activeVariant={activeVariant}
+              // the list holds still while a preview moves the camera
+              onBounds={previewVariant ? ignoreBounds : setBounds}
+              onSelectRoute={select}
+              onSelectVariant={setVariant}
+              ghost={aiGhost && aiGhost.length > 1 ? aiGhost : savedMiles > 0 ? proposed : null}
+              preview={
+                previewAt
+                  ? {
+                      leg: previewAt.leg,
+                      fraction: previewAt.fraction,
+                      reversed: previewReversed,
+                    }
+                  : null
+              }
+              onPlaceClick={placeClicked}
+              hidden={hidden}
+              backdrop={backdrop}
+              activeStop={pending ? null : previewStop}
+            >
+              {pickedHere && current && (
+                <MapCallout position={pickedHere.at} onClose={() => setPicked(null)}>
+                  <Typography variant="body2" noWrap sx={{ maxWidth: 220, mr: 1 }}>
+                    {pickedHere.place.label}
+                  </Typography>
+                  <Button
+                    size="small"
+                    disabled={pending !== null}
+                    onClick={() => addPicked('waypoint')}
+                  >
+                    Add waypoint
+                  </Button>
+                  <Button
+                    size="small"
+                    disabled={pending !== null || current.tone === DEFAULT_ROUTE_TONE}
+                    onClick={() => addPicked('via')}
+                  >
+                    Add via
+                  </Button>
+                </MapCallout>
+              )}
+            </RoutePlannerMap>
+          </GoogleMapProvider>
           {selected && current && !previewVariant && (
             <Box
               sx={{

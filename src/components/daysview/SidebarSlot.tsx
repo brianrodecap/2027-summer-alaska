@@ -1,15 +1,13 @@
 import Box from '@mui/material/Box';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
-import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { APIProvider } from '@vis.gl/react-google-maps';
 
-import { getGoogleApiKey, hasGoogleApiKey } from '../../config/apiKeys';
 import type { Day } from '../../model/types';
 import { AssistantPanel } from '../assistant/AssistantPanel';
 import { STICKY_PANE_SX } from '../day/dayLayout';
 import { DayMapSidebar } from '../day/DayMapSidebar';
+import { GoogleMapProvider } from '../shared/GoogleMapProvider';
 import type { SidebarView } from './useSidebarView';
 
 // Full viewport height, outside the day list's own scrolling content — one
@@ -58,14 +56,10 @@ export function SidebarSlot({
             <Tab value="assistant" label="Assistant" />
           </Tabs>
           <Box sx={{ flex: 1, minHeight: 0 }}>
-            {view === 'map' && !hasGoogleApiKey() ? (
-              <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-                Add a Google API key in Settings to show the map.
-              </Typography>
-            ) : view === 'map' ? (
-              <APIProvider apiKey={getGoogleApiKey()}>
+            {view === 'map' ? (
+              <GoogleMapProvider>
                 <DayMapSidebar activeDay={activeDay} />
-              </APIProvider>
+              </GoogleMapProvider>
             ) : (
               <AssistantPanel focusDay={activeDay} fitViewport />
             )}

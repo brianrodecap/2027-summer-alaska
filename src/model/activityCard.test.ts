@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { activityCardAdds, type ActivityCardInput, activityCardLines } from './activityCard';
+import {
+  activityCardAdds,
+  type ActivityCardInput,
+  activityCardLines,
+  activityExtras,
+} from './activityCard';
 import type { EnrichedActivity, EnrichedMealOption, Note } from './types';
 
 const activity = (over: object = {}) =>
@@ -70,6 +75,28 @@ describe('whether an activity card opens', () => {
     // the kind of meal, where no chips say it
     const cabin = option({ place: { id: null, label: 'Cabin' } });
     expect(adds({ option: cabin, title: 'Cabin' })).toBe(true);
+  });
+});
+
+describe("an activity card's extras", () => {
+  it("are the selected candidate's own for a meal, the activity's for anything else", () => {
+    const own = activity({
+      travelers: ['Ann Lee'],
+      booking: { _id: 'ab' },
+      packages: [{ _id: 'p' }],
+    });
+    const meal = option({ travelers: ['Bo Lee'], booking: { _id: 'mb' } });
+    const shown = (o?: EnrichedMealOption) =>
+      activityExtras({ activity: own, option: o, names }).travelers?.map((t) => t.name);
+    expect(shown()).toEqual(['Ann']);
+    expect(shown(meal)).toEqual(['Bo']);
+    expect(activityExtras({ activity: own, names }).packages).toEqual([{ _id: 'p' }]);
+    const held = (o?: EnrichedMealOption) => {
+      const { booking, bookingHolderId } = activityExtras({ activity: own, option: o, names });
+      return [booking?._id, bookingHolderId];
+    };
+    expect(held(meal)).toEqual(['mb', 'o1']);
+    expect(held()).toEqual(['ab', 'a1']);
   });
 });
 

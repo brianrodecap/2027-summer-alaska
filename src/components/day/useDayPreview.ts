@@ -29,7 +29,7 @@ export function useDayPreview({
 }: {
   day: Day;
   planId: string;
-  nodes: DayMapRouteNode[];
+  nodes: readonly DayMapRouteNode[];
   coords: ReadonlyMap<string, Coordinates>;
   legInto: ReadonlyMap<number, PreviewLeg>;
   paths: ReadonlyMap<string, Coordinates[]>;

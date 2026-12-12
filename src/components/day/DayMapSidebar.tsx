@@ -132,7 +132,7 @@ interface RouteSegment {
 // skipped entirely: no edge at all. Each routes by the mode the reader picked for
 // that leg in the day list, a drive otherwise.
 function buildRouteSegments(
-  nodes: DayMapRouteNode[],
+  nodes: readonly DayMapRouteNode[],
   coords: Map<string, Coordinates>,
   overrides: TravelModeOverride[],
   legs: TravelLeg[],
@@ -315,7 +315,8 @@ function PlaceMarker({
 // viewport has room), and what a narrower screen's map dialog (DayMapPanel) shows.
 // Drawn like the route planner's map (RoutePlannerMap): the plan the reader has picked as a road path in its color,
 // every place a numbered ring. Needs the Maps JavaScript API (loaded lazily by
-// the APIProvider SidebarSlot or DayMapPanel puts around this component, mounted
+// the provider around this component (GoogleMapProvider in SidebarSlot, APIProvider in
+// DayMapPanel), mounted
 // only while the map shows) and a real Map ID
 // (GOOGLE_MAPS_MAP_ID) for AdvancedMarker to render at all.
 //
@@ -361,7 +362,7 @@ function DayMapSidebarContent({ day, onRevealed }: { day: Day; onRevealed?: () =
   };
   // The nodes of the plan the reader has picked, one per chronological occurrence
   // of a place (a round-trip Transit's shared from/to needs two nodes, one marker).
-  const routeNodes = useMemo(() => mapRouteNodes(day.visits), [day.visits]);
+  const routeNodes = mapRouteNodes(day.visits);
   const numberedStops = useMemo(() => numberedMapStops(day.visits), [day.visits]);
   const stops = useMemo(() => numberedStops.map(({ stop }) => stop), [numberedStops]);
   // The route planner's line color for the picked plan: the ideal plan's first.
