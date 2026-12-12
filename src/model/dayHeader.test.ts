@@ -2,9 +2,18 @@ import { describe, expect, it } from 'vitest';
 
 import { shipStay } from '../test/onboardStays';
 import { TEST_TODAY } from '../test/today';
+import { arrivingTransitOf, primaryStayOf } from './dayHeader';
 import { buildLiveDays, type LiveDays } from './liveDays';
 import { buildTripView } from './tripModel';
-import type { Activity, Scenario, Stay, Transit, TripData } from './types';
+import type {
+  Activity,
+  EnrichedStay,
+  EnrichedTransit,
+  Scenario,
+  Stay,
+  Transit,
+  TripData,
+} from './types';
 
 const BEFORE = '2027-07-09';
 const DATE = '2027-07-10';
@@ -143,5 +152,50 @@ describe('a live day’s header reads only the plans picked', () => {
       ],
     };
     expect(on(liveDays(trip, []), DATE).location).toBe('Early gate');
+  });
+});
+
+describe('ties in the day header', () => {
+  const stay = (_id: string, checkInAt: string, scenarioId: string | null = null) =>
+    ({ _id, checkInAt, checkOutAt: `${AFTER}T11:00`, scenarioId }) as EnrichedStay;
+  const both = <T>(items: T[], pick: (list: T[]) => unknown) => [
+    pick([...items]),
+    pick([...items].reverse()),
+  ];
+
+  it('picks the unscoped stay, then the latest check-in, in either list order', () => {
+    const unscoped = stay('s_plain', `${DATE}T16:00`);
+    const early = stay('s_early', `${DATE}T12:00`, 'c_a');
+    const late = stay('s_late', `${DATE}T18:00`, 'c_b');
+    for (const picked of both([early, late, unscoped], (l) => primaryStayOf(DATE, l))) {
+      expect(picked).toBe(unscoped);
+    }
+    for (const picked of both([early, late], (l) => primaryStayOf(DATE, l))) {
+      expect(picked).toBe(late);
+    }
+    const twin = stay('s_a', `${DATE}T12:00`);
+    const other = stay('s_b', `${DATE}T12:00`);
+    for (const picked of both([other, twin], (l) => primaryStayOf(DATE, l))) {
+      expect(picked).toBe(twin);
+    }
+  });
+
+  it('names the arrival that is latest in real time, in either list order', () => {
+    const arrival = (_id: string, timeZone: string) =>
+      ({ _id, legId: 'leg_t', to: { id: _id, label: _id, timeZone } }) as EnrichedTransit;
+    // 10:00 in Anchorage is later than 11:00 in New York.
+    const anchorage = arrival('t_akd', 'America/Anchorage');
+    const newYork = arrival('t_edt', 'America/New_York');
+    const arrivals = new Map([
+      ['t_akd', `${DATE}T10:00`],
+      ['t_edt', `${DATE}T11:00`],
+    ]);
+    const frame = { date: DATE, legIds: ['leg_t'] };
+    const clock = { at: [], zone: [] };
+    for (const picked of both([newYork, anchorage], (l) =>
+      arrivingTransitOf(frame, l, arrivals, clock),
+    )) {
+      expect(picked).toBe(anchorage);
+    }
   });
 });

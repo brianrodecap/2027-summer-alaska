@@ -1530,23 +1530,6 @@ function truncateSummary(text: string): string {
   return text.length > 140 ? `${text.slice(0, 137)}…` : text;
 }
 
-// Resolves competing candidates by trying each predicate in turn (most
-// specific tier first) and falling back to the first item if none match —
-// the "ideal wins, otherwise whichever's there" convention used throughout
-// for scenario-branch ties, and its variants (an extra outright-wins tier
-// ahead of the ideal-tone check, for callers like primaryStay below where
-// some candidates aren't scenario-scoped at all).
-export function pickByPriority<T>(
-  items: T[],
-  ...predicates: Array<(item: T) => boolean>
-): T | null {
-  for (const predicate of predicates) {
-    const match = items.find(predicate);
-    if (match) return match;
-  }
-  return items[0] ?? null;
-}
-
 // Which scenario is on screen is decided once, upstream — resolveActiveScenarios
 // (scenarioGroups.ts) turns the reader's picks into an active scenario per
 // group, and layoutDay marks that track `active`. This is the one reader of

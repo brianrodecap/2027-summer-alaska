@@ -14,7 +14,6 @@ import {
   isResolved,
   orderedPlaces,
   orderInstant,
-  pickByPriority,
 } from './tripModel';
 import type { Day, DayRow, EnrichedStay, EnrichedTransit, ScenarioTrack } from './types';
 import { isAtSea } from './weather';
@@ -28,6 +27,9 @@ import { isAtSea } from './weather';
 export function resolveActiveScenarioId(day: Pick<Day, 'scenarioTracks'> | null): string | null {
   return day ? (activeTrackOf(day.scenarioTracks)?.scenario._id ?? null) : null;
 }
+
+const byId = (a: { _id: string }, b: { _id: string }) =>
+  a._id < b._id ? -1 : a._id > b._id ? 1 : 0;
 
 export interface LiveHeaderInput {
   frame: Pick<Day, 'date' | 'leg' | 'legIds' | 'stays' | 'transits'>;
@@ -47,28 +49,43 @@ export type LiveHeader = Pick<
 // The stay whose checkout is today but check-in wasn't (only touching this day
 // on the way out) is skipped in favor of wherever the day actually ends up.
 // When more than one live Stay claims the same night, an unscoped Stay wins
-// outright: it happens whichever branch is taken.
+// outright (it happens whichever branch is taken), then the one checked in latest
+// (stays sharing a night are read on one clock), then the smaller id: never the
+// order of the list.
 export function primaryStayOf(date: string, stays: EnrichedStay[]): EnrichedStay | null {
   const eligible = stays.filter(
     (s) => !(dateOnly(s.checkOutAt) === date && dateOnly(s.checkInAt) !== date),
   );
-  return pickByPriority(eligible, (s) => !s.scenarioId);
+  const unscoped = eligible.filter((s) => !s.scenarioId);
+  const [first] = (unscoped.length ? unscoped : eligible).sort(
+    (a, b) => (a.checkInAt === b.checkInAt ? 0 : a.checkInAt < b.checkInAt ? 1 : -1) || byId(a, b),
+  );
+  return first ?? null;
 }
 
 // Looked up against every one of the day's legs' Transits, not just the ones
 // departing today — a day with nothing else to name itself after still needs
-// to know one arrived here.
-function arrivingTransitOf(
+// to know one arrived here. The latest arrival by real time names the day, the
+// smaller id on a tie.
+export function arrivingTransitOf(
   frame: Pick<Day, 'date' | 'legIds'>,
   transits: Iterable<EnrichedTransit>,
   arrivalOf: ReadonlyMap<string, string>,
+  clock: TripClock,
 ): EnrichedTransit | undefined {
   const legIds = new Set(frame.legIds);
+  const arrivals: Array<{ transit: EnrichedTransit; at: number }> = [];
   for (const transit of transits) {
     const arrival = arrivalOf.get(transit._id);
-    if (legIds.has(transit.legId) && arrival && dateOnly(arrival) === frame.date) return transit;
+    if (legIds.has(transit.legId) && arrival && dateOnly(arrival) === frame.date) {
+      arrivals.push({
+        transit,
+        at: orderInstant({ at: arrival, zone: transit.to.timeZone ?? null }, clock),
+      });
+    }
   }
-  return undefined;
+  arrivals.sort((a, b) => b.at - a.at || byId(a.transit, b.transit));
+  return arrivals[0]?.transit;
 }
 
 // What names the day: the stay it ends in, else where a Transit arrives, else
@@ -97,7 +114,7 @@ export function liveHeader(input: LiveHeaderInput): LiveHeader {
   const stays = frame.stays.filter(live);
   const transits = frame.transits.filter(live);
   const primaryStay = primaryStayOf(frame.date, stays);
-  const arriving = arrivingTransitOf(frame, input.transits, input.arrivalOf);
+  const arriving = arrivingTransitOf(frame, input.transits, input.arrivalOf, input.clock);
   const location = locationOf(frame.leg, primaryStay, arriving, transits, input.clock);
 
   // Sunrise/sunset track wherever the day actually starts and ends — the
