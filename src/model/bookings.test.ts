@@ -13,6 +13,7 @@ import {
   faresByTraveler,
   finalPaymentDue,
   fixedCost,
+  isOpenBooking,
   namedBookedThrough,
   perTravelerCost,
   travelerPrices,
@@ -98,6 +99,16 @@ function roundTripData(): TripData {
     bookings: [roundTrip],
   });
 }
+
+describe('isOpenBooking', () => {
+  it('is a booking being planned or only requested', () => {
+    expect(isOpenBooking('planning')).toBe(true);
+    expect(isOpenBooking('requested')).toBe(true);
+    expect(isOpenBooking('booked')).toBe(false);
+    expect(isOpenBooking('cancelled')).toBe(false);
+    expect(isOpenBooking(undefined)).toBe(false);
+  });
+});
 
 describe('bookingCost', () => {
   it('sums per-traveler fares to the cent rather than storing a total', () => {

@@ -16,6 +16,7 @@ import {
   variantSummary,
 } from '../../model/routePlanner';
 import type { Route } from '../../model/types';
+import { clampLines } from '../shared/clampLines';
 import { materialIcon } from '../shared/materialIcon';
 import { WarningBadge } from '../shared/WarningBadge';
 
@@ -139,10 +140,7 @@ export function VariantCards({
                 variant="body2"
                 sx={{
                   fontWeight: 700,
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
+                  ...clampLines(2),
                   minHeight: '2.6em',
                 }}
               >

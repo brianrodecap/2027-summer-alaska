@@ -8,7 +8,14 @@
 //     and their messages go back to the AI to fix, never get repaired here;
 //   - queueFromProposals turns checked proposals into review drafts.
 // IMPORT_CONVENTIONS is how this trip is modeled, in one list the AI gets.
-import { bookingById, bookingOf, isBought, namedBookedThrough, payableLines } from './bookings';
+import {
+  bookingById,
+  bookingOf,
+  isBought,
+  isOpenBooking,
+  namedBookedThrough,
+  payableLines,
+} from './bookings';
 import { isDateTime } from './dateTime';
 import type { QueuedImport } from './documentImport';
 import {
@@ -1442,7 +1449,7 @@ function placeholderErrors(p: ChangeProposal, state: ProposalState, entry: Activ
     return (
       resolveActivityDate(a) === date &&
       (a.mealType ?? null) === (entry.mealType ?? null) &&
-      (status === 'planning' || status === 'requested')
+      isOpenBooking(status)
     );
   });
   if (!held.length) return [];

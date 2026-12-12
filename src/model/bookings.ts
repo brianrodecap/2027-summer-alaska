@@ -41,9 +41,14 @@ export function bookingOf(
   return bookingById(data.bookings, entity?.bookingId);
 }
 
-// A booking that is a real purchase or an open request, not just a plan.
+// A booking that is a real purchase or a pending request, not just a plan.
 export const isBought = (status: BookingStatus | undefined) =>
   status === 'booked' || status === 'requested';
+
+// A booking still to make: being planned, or asked for and not yet confirmed.
+// 'requested' is in this and isBought: it is paid for in the budget and still to confirm.
+export const isOpenBooking = (status: BookingStatus | undefined) =>
+  status === 'planning' || status === 'requested';
 
 // Sums Money values to the cent, in the first one's currency. null for none.
 export function sumMoney(amounts: Money[]): Money | null {

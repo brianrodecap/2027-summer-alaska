@@ -1,26 +1,19 @@
 // What Trip mode's top card says right now, on today's day: when to leave, the next
 // stop, tonight's room, or tomorrow's start. Pure: the caller passes the time, the
 // day (and the one after), and what the drive lookups have answered so far.
-import { clockSuffix } from './dayClocks';
 import { primaryStayOf } from './dayHeader';
-import { isScheduled } from './dayMap';
 import type { DriveInfo } from './directions';
-import { portCallRowLabel } from './entityDetails';
 import { dayLegs, type TravelLeg } from './listHops';
 import { spanOf } from './nowLine';
 import { planChoices } from './planChoices';
 import { dragIdOf } from './reorder';
-import { stayName } from './stayPlaces';
+import { deadlineOf, itemOf, leaves, type PlainRow, type RowItem, timeText } from './rowItem';
 import {
-  activityHeadline,
   addDaysStr,
   flattenStayBoundaries,
-  formatTime,
   orderInstant,
   stayRowBoundary,
-  stayZone,
   wallClockAt,
-  type ZonedTime,
 } from './tripModel';
 import type { Day, DayRow, EnrichedStay } from './types';
 
@@ -31,42 +24,33 @@ export const TOMORROW_FROM = '22:00';
 // How many items are listed under the card's headline.
 const LISTED = 3;
 
-type PlainRow = Exclude<DayRow, { type: 'box' }>;
-
-export interface GlanceItem {
-  key: string;
-  title: string;
-  // "6:30am", with the clock's name on a day the clock moves, or "Afternoon".
-  time: string;
-}
-
 export type Glance =
   | {
       kind: 'leave';
       leaveBy: string;
-      item: GlanceItem;
+      item: RowItem;
       minutes: number;
       miles: number;
-      next: GlanceItem[];
+      next: RowItem[];
     }
   | {
       kind: 'next';
-      item: GlanceItem;
+      item: RowItem;
       // The item's time is when the party gets there, not when something starts.
       arriving: boolean;
       // The drive to it, where it is looked up.
       miles: number | null;
       from: string | null;
-      next: GlanceItem[];
+      next: RowItem[];
     }
-  | { kind: 'tonight'; stay: EnrichedStay; next: GlanceItem[] }
+  | { kind: 'tonight'; stay: EnrichedStay; next: RowItem[] }
   | {
       kind: 'tomorrow';
       title: string;
-      item: GlanceItem | null;
+      item: RowItem | null;
       // The labels of each plan still to be chosen between.
       choices: string[][];
-      next: GlanceItem[];
+      next: RowItem[];
     };
 
 // A day's rows in the order the list shows them, boxes opened into their open tabs.
@@ -85,58 +69,6 @@ function listed(rows: DayRow[]): PlainRow[] {
 function isPlan(row: PlainRow): boolean {
   if (row.type === 'stay') return stayRowBoundary(row) === null;
   return !(row.type === 'transit' && row.phase === 'stage' && row.stage.kind === 'via');
-}
-
-// Whether a row is a flight, ferry, bus or ship leaving.
-function leaves(row: PlainRow): boolean {
-  if (row.type === 'port') return row.phase === 'depart';
-  return row.type === 'transit' && row.phase === 'depart' && isScheduled(row.transit);
-}
-
-// The time a row can't be late for, on its own clock; null for one that can slip.
-function deadlineOf(row: PlainRow): ZonedTime | null {
-  if (row.type === 'activity') return row.event.fuzzy ? null : row.event;
-  if (row.type !== 'stay') return leaves(row) ? row.event : null;
-  // A ship or train is boarded until it says so.
-  const { stay, relation, event } = row;
-  if (!stay.onboard || relation !== 'Check in' || !event) return null;
-  const closes = stay.onboard.boardingEndsAt;
-  return closes ? { at: closes, zone: stayZone(stay) } : event;
-}
-
-function titleOf(row: PlainRow, day: Day): string {
-  switch (row.type) {
-    case 'activity': {
-      const picked = day.selectedMeals.get(row.activity._id);
-      return picked?.place?.label ?? activityHeadline(row.activity);
-    }
-    case 'transit':
-      if (row.phase === 'stage') return row.stage.place.label;
-      return row.phase === 'depart'
-        ? `Depart ${row.transit.from.label}`
-        : `Arrive ${row.transit.to.label}`;
-    case 'port':
-      return `${portCallRowLabel(row.call, row.phase)} · ${row.call.place.label}`;
-    case 'stay':
-      return `${row.relation} · ${stayName(row.stay) ?? 'Lodging still open'}`;
-  }
-}
-
-function timeText(day: Day, time: ZonedTime): string {
-  // The card shows a time apart from its row, so it names the clock whenever the day moves it.
-  return `${formatTime(time.at)}${clockSuffix(day, time, true)}`;
-}
-
-function itemOf(row: PlainRow, day: Day): GlanceItem {
-  const { event } = row;
-  const label = row.type === 'activity' && event?.fuzzy ? row.activity.timeLabel : null;
-  // Boarding is timed by when it closes.
-  const time = deadlineOf(row) ?? event;
-  return {
-    key: dragIdOf(row, day.date),
-    title: titleOf(row, day),
-    time: label ?? (time ? timeText(day, time) : ''),
-  };
 }
 
 // Whether a row is still ahead: one with a deadline until then, a part of the day

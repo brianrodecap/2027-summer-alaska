@@ -2,40 +2,16 @@ import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import Alert from '@mui/material/Alert';
 import AlertTitle from '@mui/material/AlertTitle';
 import Stack from '@mui/material/Stack';
-import { alpha, type Theme, useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 
-import type { NwsAlert, NwsSeverity } from '../../model/nwsAlerts';
+import type { NwsAlert } from '../../model/nwsAlerts';
 import { formatTime } from '../../model/tripModel';
 import type { Day } from '../../model/types';
-import { AQI_MODERATE_COLOR, CLOUD_COLOR, RAIN_COLOR } from '../../model/weatherColors';
+import { severityColor } from './alertColor';
+import { useAttentionNow } from './useAttentionNow';
 import { useDayAlerts } from './useDayAlerts';
-
-// This site's own theme repurposes MUI Alert's built-in `error` color as the
-// "alternate scenario" gold accent (see theme.ts's own note), not danger-red
-// — so a genuine severe-weather alert can't just reach for severity="error"
-// the way a stock MUI app would, or "Extreme" would render in the same color
-// as an unrelated day's backup-plan tab. Extreme/Severe instead read the
-// theme's dedicated `conditions.alertExtreme`/`alertSevere` reds (nothing else
-// on the site uses them, since no other reading here ever needed to say "this
-// can hurt someone"); the rest are fixed, domain-accurate weatherColors.ts
-// values: AQI_BANDS' exact amber for Moderate, so amber means "use some
-// caution" in the header too, and blue and grey for Minor and Unknown.
-function severityColor(severity: NwsSeverity, palette: Theme['palette']): string {
-  switch (severity) {
-    case 'Extreme':
-      return palette.conditions.alertExtreme;
-    case 'Severe':
-      return palette.conditions.alertSevere;
-    case 'Moderate':
-      return AQI_MODERATE_COLOR;
-    case 'Minor':
-      return RAIN_COLOR;
-    case 'Unknown':
-      return CLOUD_COLOR;
-  }
-}
 
 function AlertCard({ alert }: { alert: NwsAlert }) {
   const [expanded, setExpanded] = useState(false);
@@ -86,11 +62,12 @@ function AlertCard({ alert }: { alert: NwsAlert }) {
 // today/tomorrow (useDayAlerts); every other day renders nothing, no skeleton
 // either, since there's nothing to wait on.
 export function DayAlertsBanner({ day }: { day: Day }) {
-  const { alerts } = useDayAlerts(day.date, [
-    day.weatherPlace?.id ?? null,
-    day.sunsetPlace?.id ?? null,
-    day.sunrisePlace?.id ?? null,
-  ]);
+  // On today's day in Trip mode they are in the list of what can bite instead.
+  return useAttentionNow(day) === null ? <Alerts day={day} /> : null;
+}
+
+function Alerts({ day }: { day: Day }) {
+  const { alerts } = useDayAlerts(day);
   if (!alerts.length) return null;
   return (
     <Stack spacing={1} sx={{ px: 2, pt: 2 }}>

@@ -8,6 +8,7 @@ import { useContext, useState } from 'react';
 import type { Note } from '../../model/types';
 import { useNoteEdit } from '../../state/useNoteEdit';
 import { TripDayContext } from '../day/tripDayContext';
+import { clampLines } from './clampLines';
 import { LinkifiedText } from './LinkifiedText';
 import { NOTE_ICON, sortNotes } from './noteKind';
 
@@ -18,13 +19,6 @@ const FOOTNOTE_SX = {
   color: 'text.secondary',
   backgroundColor: 'transparent',
   '& .MuiAlert-icon': { color: 'inherit' },
-};
-
-const CLAMPED_SX = {
-  display: '-webkit-box',
-  WebkitLineClamp: 2,
-  WebkitBoxOrient: 'vertical' as const,
-  overflow: 'hidden',
 };
 
 const FADE_MASK = 'linear-gradient(to bottom, black 55%, transparent 100%)';
@@ -72,7 +66,7 @@ function NoteChip({ note, expanded }: { note: Note; expanded: boolean }) {
   );
 
   const textSx = {
-    ...(clamp && CLAMPED_SX),
+    ...(clamp && clampLines(2)),
     ...(clamp && truncatable && { maskImage: FADE_MASK, WebkitMaskImage: FADE_MASK }),
   };
   const isFootnote = note.kind === 'footnote';

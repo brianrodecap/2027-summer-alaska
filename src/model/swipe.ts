@@ -15,3 +15,14 @@ export function swipeStep(from: Point, to: Point, screenWidth: number): -1 | 0 |
   if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < 2 * Math.abs(to.y - from.y)) return 0;
   return dx < 0 ? 1 : -1;
 }
+
+// How far a row slides left to show its button, in px.
+export const REVEAL_PX = 84;
+
+// How far a row is dragged: from where it rests (0 closed, -REVEAL_PX open) by `dx`,
+// never past either end.
+export const dragOffset = (open: boolean, dx: number): number =>
+  Math.max(-REVEAL_PX, Math.min(0, (open ? -REVEAL_PX : 0) + dx));
+
+// Whether a row let go at `offset` stays open: past halfway to the button.
+export const snapsOpen = (offset: number): boolean => offset <= -REVEAL_PX / 2;

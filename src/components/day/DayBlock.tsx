@@ -10,6 +10,7 @@ import { useNoteEdit } from '../../state/useNoteEdit';
 import { usePhone } from '../../state/usePhone';
 import { DEFAULT_NOTE_KIND } from '../shared/noteKind';
 import { NotesCluster } from '../shared/Notes';
+import { AttentionList } from './AttentionList';
 import { DayAlertsBanner } from './DayAlertsBanner';
 import { DayControls } from './DayControls';
 import { DayHeader } from './DayHeader';
@@ -139,6 +140,7 @@ export const DayBlock = memo(function DayBlock({
       <div ref={setHeader}>
         {poster && <DayPoster day={day} tripStart={poster.tripStart} controls={controls} />}
         {trip && <GlanceCard day={day} />}
+        {trip && <AttentionList day={day} />}
         {trip && <PlanStrip day={day} />}
         <DayAlertsBanner day={day} />
         <DayHeader

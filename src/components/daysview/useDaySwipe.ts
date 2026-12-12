@@ -5,10 +5,10 @@ import { swipeStep } from '../../model/swipe';
 import { neighborDate } from './selectedDay';
 
 // Whether the touch starts on something that uses a sideways drag itself, such as a
-// row of photos, between the touched element and the swipe area.
+// row of photos or a row swiped for its own button, between the touched element and the swipe area.
 function dragsSideways(target: Element, area: Element): boolean {
   for (let el: Element | null = target; el && el !== area; el = el.parentElement) {
-    if (el.matches('input, textarea')) return true;
+    if (el.matches('input, textarea, [data-no-day-swipe]')) return true;
     if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) {
       return true;
     }

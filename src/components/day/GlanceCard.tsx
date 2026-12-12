@@ -8,9 +8,11 @@ import { type ReactNode, useMemo } from 'react';
 import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import { bookingPanel, statusLabel } from '../../model/bookingDetails';
+import { isOpenBooking } from '../../model/bookings';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
-import { type Glance, glanceFor, type GlanceItem } from '../../model/glance';
+import { type Glance, glanceFor } from '../../model/glance';
 import { dayLegs } from '../../model/listHops';
+import type { RowItem } from '../../model/rowItem';
 import { stayName, stayRoom } from '../../model/stayPlaces';
 import { addDaysStr, dateOnly } from '../../model/tripModel';
 import type { Day, EnrichedStay } from '../../model/types';
@@ -54,7 +56,7 @@ function TonightCard({
 }: {
   stay: EnrichedStay;
   today: string;
-  next: GlanceItem[];
+  next: RowItem[];
 }) {
   const place = stay.lodging?.place;
   const { details } = usePlaceDetails(place?.id ?? null);
@@ -66,8 +68,7 @@ function TonightCard({
   const payment =
     booking &&
     (dotted([
-      (booking.status === 'requested' || booking.status === 'planning') &&
-        statusLabel(booking.status),
+      isOpenBooking(booking.status) && statusLabel(booking.status),
       bookingPanel(booking, dateOnly(stay.checkInAt), today).summary,
     ]) ??
       statusLabel(booking.status));
@@ -99,7 +100,7 @@ interface Content {
   label: string;
   headline: string;
   detail: string | null;
-  next: GlanceItem[];
+  next: RowItem[];
   action?: ReactNode;
 }
 
