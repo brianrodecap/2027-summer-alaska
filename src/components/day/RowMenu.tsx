@@ -22,7 +22,7 @@ const EventIcon = materialIcon('event');
 // opens a standard MUI dropdown Menu. It takes its own place in the card's header,
 // so long row text can never be covered by it. Delete goes through its own
 // ConfirmDialog rather than firing straight from the menu item — same rule as
-// every other delete path in the app (EditDialog, RouteEditDialog,
+// every other delete path in the app (EditDialog, RouteMenu,
 // NoteEditDialog).
 export function RowMenu({
   entity,

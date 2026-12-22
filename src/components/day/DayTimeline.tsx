@@ -36,7 +36,7 @@ import {
   dayClocksOf,
 } from '../../model/dayClocks';
 import { mapPinNumbers, stayMorningRowId, stayRowId } from '../../model/dayMap';
-import { type DriveInfo, lookupTravelInfo } from '../../model/directions';
+import { lookupTravelInfo } from '../../model/directions';
 import { applyTravelModeSelection, resolveTravelMode } from '../../model/editForms';
 import { portCallIcon, portCallRowLabel } from '../../model/entityDetails';
 import { filterRows } from '../../model/filters';
@@ -610,44 +610,32 @@ const ScenarioTabsNode = memo(function ScenarioTabsNode({
 // The picker lists TRAVEL_MODES in its own fixed order. No text label — the icon
 // alone says which mode an option is, matching Google's own mode-picker convention.
 
-// All four modes' info is fetched together, not just the currently-selected
-// one — the dropdown itself shows each mode's own duration/distance (so a
-// viewer can compare before switching), which means every option needs its
-// figures ready the moment the menu opens rather than on pick.
-async function fetchAllTravelInfo(
-  originId: string,
-  destinationId: string,
-): Promise<Partial<Record<TravelMode, DriveInfo | null>>> {
-  const entries = await Promise.all(
-    TRAVEL_MODES.map(async (mode) => {
-      const info = await lookupTravelInfo(originId, destinationId, mode).catch(() => null);
-      return [mode, info] as const;
-    }),
-  );
-  return Object.fromEntries(entries);
-}
-
-function useAllTravelInfo(originId: string, destinationId: string, active: boolean) {
-  const key = active ? `${originId}:${destinationId}` : null;
-  return useKeyedAsync(key, key !== null, () => fetchAllTravelInfo(originId, destinationId));
-}
-
 // The "icon, duration, then miles" treatment this row/dropdown-option pair
 // both use — no text mode name, since the icon alone (drive/walk/bike/bus)
 // already says which mode this is, the same way Google's own mode-picker
-// reads.
+// reads. Each looks up its own mode, so the picker's other modes are only asked for
+// once it opens and mounts them.
 function TravelModeSummary({
   mode,
-  info,
-  loading,
+  originId,
+  destinationId,
+  active = true,
 }: {
   mode: TravelMode;
-  info: DriveInfo | null | undefined;
-  loading: boolean;
+  originId: string;
+  destinationId: string;
+  active?: boolean;
 }) {
+  const {
+    value: info,
+    loading,
+    failed,
+  } = useKeyedAsync(`${originId}:${destinationId}:${mode}`, active, () =>
+    lookupTravelInfo(originId, destinationId, mode),
+  );
   return (
     <IconCaption icon={TRAVEL_MODE_ICON[mode]}>
-      {loading ? '…' : info ? formatTravel(info) : 'No route'}
+      {!active || loading ? '…' : info ? formatTravel(info) : failed ? 'Unavailable' : 'No route'}
     </IconCaption>
   );
 }
@@ -702,12 +690,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
   const trip = useContext(TripDayContext);
   const mode = resolveTravelMode(data?.travelModeOverrides ?? [], segKey);
   const { ref, inView } = useInViewport<HTMLDivElement>();
-  const { value: allInfo, loading } = useAllTravelInfo(
-    origin.id as string,
-    destination.id as string,
-    inView,
-  );
-  const showLoading = !inView || loading;
+  const ends = { originId: origin.id as string, destinationId: destination.id as string };
   const href = useContext(MapsLinksContext).get(segKey);
   const label = `Directions to ${destination.label} in Google Maps`;
   const to = `to ${destination.label}`;
@@ -736,7 +719,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
                 <span style={VISUALLY_HIDDEN}>Directions in Google Maps: </span>
               </>
             )}
-            <TravelModeSummary mode={mode} info={allInfo?.[mode]} loading={showLoading} />
+            <TravelModeSummary mode={mode} {...ends} active={inView} />
             {toText}
           </Box>
         </InfoLink>
@@ -770,9 +753,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
             ),
           }));
         }}
-        renderValue={(value) => (
-          <TravelModeSummary mode={value} info={allInfo?.[value]} loading={showLoading} />
-        )}
+        renderValue={(value) => <TravelModeSummary mode={value} {...ends} active={inView} />}
         sx={{
           '&::before': { display: 'none' },
           '&::after': { display: 'none' },
@@ -786,11 +767,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
       >
         {TRAVEL_MODES.map((optionMode) => (
           <MenuItem key={optionMode} value={optionMode}>
-            <TravelModeSummary
-              mode={optionMode}
-              info={allInfo?.[optionMode]}
-              loading={showLoading}
-            />
+            <TravelModeSummary mode={optionMode} {...ends} />
           </MenuItem>
         ))}
       </Select>

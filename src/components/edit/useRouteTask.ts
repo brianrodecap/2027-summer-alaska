@@ -8,13 +8,12 @@ import { useLiveDays } from '../../state/useLiveDays';
 import { useTripData } from '../../state/useTripData';
 
 // Asks the assistant one question, on a conversation of its own, and returns the
-// route it proposes, or null with `error` set. One at a time, stopped when the
+// route it proposes, or null with the problem reported. One at a time, stopped when the
 // planner closes.
-export function useRouteTask() {
+export function useRouteTask(setProblem: (problem: string | null) => void) {
   const { data, view } = useTripData();
   const live = useLiveDays();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
@@ -25,7 +24,7 @@ export function useRouteTask() {
       const controller = new AbortController();
       abort.current = controller;
       setBusy(true);
-      setError(null);
+      setProblem(null);
       try {
         const done = await runAskAITurn(null, {
           question,
@@ -37,12 +36,12 @@ export function useRouteTask() {
         // Its own reply, when it gave one, says why there was nothing to propose.
         if (!proposal) {
           const reply = done.messages[done.messages.length - 1]?.text.trim();
-          setError(reply || 'The assistant had no route to suggest.');
+          setProblem(reply || 'The assistant had no route to suggest.');
         }
         return proposal;
       } catch (err) {
         if (!(err instanceof RequestAbortedError)) {
-          setError(err instanceof AskAIError ? err.message : 'Something went wrong asking that.');
+          setProblem(err instanceof AskAIError ? err.message : 'Something went wrong asking that.');
         }
         return null;
       } finally {
@@ -50,8 +49,8 @@ export function useRouteTask() {
         setBusy(false);
       }
     },
-    [data, view, live],
+    [data, view, live, setProblem],
   );
 
-  return { run, busy, error, setError };
+  return { run, busy };
 }

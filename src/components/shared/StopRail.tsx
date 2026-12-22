@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box';
 import { type Theme, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 
 import { formatTravel } from '../../model/formatting';
 import type { RouteTravel } from '../../model/types';
@@ -99,7 +100,7 @@ export function EndRow({
 }: {
   glyph: string;
   name: string;
-  clock: string;
+  clock: ReactNode;
   color: string;
 }) {
   return (

@@ -217,6 +217,8 @@ function buildTheme(mode: PaletteMode) {
       h4: { color: palette.gold.main },
     }),
     components: {
+      // Dialogs keep the site's own paper color; MUI lightens a raised surface in dark mode.
+      MuiDialog: { styleOverrides: { paper: { backgroundImage: 'none' } } },
       // Native <button>s opt out of font inheritance by default (the
       // browser's own UA stylesheet, not an MUI choice) — MUI's CssBaseline
       // resets html/body but never touches form controls, so every

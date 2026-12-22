@@ -18,7 +18,6 @@ import {
   bookingCoverageLabels,
   NO_BOOKINGS,
   packagesFromForm,
-  routeFormFrom,
   routeVariantOptions,
   stayFormFrom,
   transitFormFrom,
@@ -63,7 +62,7 @@ function syntheticRoute(): Route {
 describe('Route edit form apply logic', () => {
   it('round-trips an unchanged route through the form with no error', () => {
     const route = syntheticRoute();
-    const form = routeFormFrom(route);
+    const form = structuredClone(route);
     const clone = structuredClone(route);
     const message = applyRouteForm(clone, form);
     expect(message).toBeNull();
@@ -139,6 +138,18 @@ describe('route variant ids in the route form', () => {
     expect(applyRouteForm(structuredClone(missing), missing)).toBe('Every variant needs an id.');
     const fine = syntheticRoute();
     expect(applyRouteForm(structuredClone(fine), fine)).toBeNull();
+  });
+
+  it('refuses a route with an end Google does not know, until both are set', () => {
+    for (const end of ['from', 'to'] as const) {
+      const form = syntheticRoute();
+      form[end] = { ...form[end], id: null };
+      expect(applyRouteForm(structuredClone(form), form)).toMatch(
+        /Drive times can't be worked out/,
+      );
+      form[end] = { id: 'place_set', label: 'Set' };
+      expect(applyRouteForm(structuredClone(form), form)).toBeNull();
+    }
   });
 
   it('gives each new variant its own id, and offers variants by id', () => {

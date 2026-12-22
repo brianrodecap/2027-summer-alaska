@@ -12,6 +12,7 @@ import {
   type Bounds,
   offsetPath,
   pointOnPath,
+  routePlaceName,
   routePoints,
   variantColor,
   variantPlaceIds,
@@ -80,7 +81,7 @@ interface PlannerMapProps {
   selectedId: string | null;
   activeVariant: number;
   // Variants (by id) of the selected route the reader has switched off with the eye.
-  hidden: ReadonlySet<string>;
+  isHidden: (variantId: string) => boolean;
   // The other routes whose roads are drawn behind it: the ones in the list.
   backdrop: ReadonlySet<string>;
   // The place of the active variant a preview is stopped at.
@@ -107,6 +108,8 @@ export function RoutePlannerMap({
   const { palette } = useTheme();
   return (
     <GoogleMap
+      // a narrow screen unmounts it between routes, and each new map is billed
+      reuseMaps
       mapId={GOOGLE_MAPS_MAP_ID}
       colorScheme={palette.mode === 'dark' ? 'DARK' : 'LIGHT'}
       style={{ width: '100%', height: '100%' }}
@@ -133,7 +136,7 @@ function Layers({
   coords,
   selectedId,
   activeVariant,
-  hidden,
+  isHidden,
   backdrop,
   activeStop,
   onBounds,
@@ -263,7 +266,7 @@ function Layers({
       )}
       {selected &&
         variantLines.map((path, i) => {
-          if (hidden.has(selected.variants[i].id)) return null;
+          if (isHidden(selected.variants[i].id)) return null;
           const active = i === activeVariant;
           return (
             <Polyline
@@ -340,7 +343,7 @@ function StopMarkers({
       key: `p${i}`,
       id: p.place?.id ?? null,
       glyph: p.kind === 'waypoint' ? String(++number) : '',
-      name: p.label ?? p.place?.label ?? '',
+      name: routePlaceName(p),
       via: p.kind === 'via',
       active: i === activeStop,
     })),

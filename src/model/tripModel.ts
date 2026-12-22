@@ -527,13 +527,18 @@ export function formatMoney(cost: Money | null | undefined): string | null {
   return cost.amount.toLocaleString('en-US', { style: 'currency', currency: cost.currency });
 }
 
-// A Transit's or Route's endpoints, rendered the same way everywhere they're
-// summarized in one line — the day list, edit forms, and the Routes dialog.
+// A drive's or trip's two ends on one line. A stored Route is named by routeTitle.
 export function transitRouteLabel(endpoints: {
   from: { label: string | null };
   to: { label: string | null };
 }): string {
   return `${endpoints.from.label || '?'} → ${endpoints.to.label || '?'}`;
+}
+
+// A route's name: its two ends, or the one place a loop starts and finishes at.
+export function routeTitle(route: Pick<Route, 'from' | 'to'>): string {
+  const loop = route.from.id !== null && route.from.id === route.to.id;
+  return loop ? `${route.from.label} loop` : transitRouteLabel(route);
 }
 
 // selectedMeals threads through to activityDurationMinutes for a still-

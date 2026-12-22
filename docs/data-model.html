@@ -1499,13 +1499,13 @@
               >from/to resolve against the Places API and persist an id, same as Place — but through
               the dedicated <code>RouteEndpoint</code> shape, not Place itself.</strong
             >
-            The stored id exists for exactly one purpose: letting the route editor
-            (<code>RouteEditForm</code>'s <code>recomputeVariant</code>) auto-hydrate each variant's
-            first and final leg's drive time from a real Google Directions lookup every time the
-            route is reopened, instead of forcing a re-pick of From/To on every edit. A route's
-            endpoint is frequently a whole city or highway junction ('Anchorage', 'Coldfoot') rather
-            than one exact point — a fine anchor for a duration estimate, but the wrong id to hand
-            to anything that plots a single pin. <code>RouteEndpoint</code> is kept structurally
+            The stored id exists for exactly one purpose: letting the route editor (the route
+            planner, through <code>recomputeVariant</code>) auto-hydrate each variant's first and
+            final leg's drive time from a real Google Directions lookup every time the route is
+            reopened, instead of forcing a re-pick of From/To on every edit. A route's endpoint is
+            frequently a whole city or highway junction ('Anchorage', 'Coldfoot') rather than one
+            exact point — a fine anchor for a duration estimate, but the wrong id to hand to
+            anything that plots a single pin. <code>RouteEndpoint</code> is kept structurally
             identical to Place but nominally distinct so that boundary is enforced by the type
             itself: the day-list map/Directions code (<code>dayMapEmbedUrl</code>/<code
               >dayFullRouteUrl</code
@@ -1589,15 +1589,14 @@
             computed Day (trip-model.js's <code>stageTimesForVariant</code>) turns that into an
             actual estimated time by walking it forward from a specific Transit's
             <code>departsAt</code>, nudged later by any real Activity — a lunch stop, say — actually
-            reached along the way. It's calculated, never typed —
-            <code>RouteEditForm</code> recomputes every <code>travel</code> (and
-            <code>finalTravel</code>) from Google Directions whenever the stop sequence or endpoints
-            change, and it's stored only so the timeline can be built without an API call.
-            Superseded the earlier <code>waypoints[]</code> idea (a separate list of suggested stops
-            with no timing at all): once every place already carries a real duration, a stop worth
-            calling out is just an ordinary waypoint entry, not a second parallel array —
-            <code>kind</code> now carries the "is this really just a stop" distinction that array
-            split used to.
+            reached along the way. It's calculated, never typed — the route planner recomputes every
+            <code>travel</code> (and <code>finalTravel</code>) from Google Directions whenever the
+            stop sequence or endpoints change, and it's stored only so the timeline can be built
+            without an API call. Superseded the earlier <code>waypoints[]</code> idea (a separate
+            list of suggested stops with no timing at all): once every place already carries a real
+            duration, a stop worth calling out is just an ordinary waypoint entry, not a second
+            parallel array — <code>kind</code> now carries the "is this really just a stop"
+            distinction that array split used to.
           </li>
           <li>
             <strong

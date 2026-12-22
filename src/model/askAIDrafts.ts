@@ -475,8 +475,7 @@ export function resolveNoteProposal(proposal: ProposedNote, data: TripData): Res
 //
 // The assistant names a route's places by id and label only; travel times are never
 // proposed — the panel recomputes every stretch from Google Directions
-// (directions.ts's recomputeRouteTravel) before the route editor opens for review,
-// the same as picking places by hand in RouteEditForm.
+// (directions.ts's recomputeRouteTravel) before the route planner opens for review.
 
 interface ProposedRoutePlace {
   kind: RoutePlaceKind;
@@ -679,7 +678,7 @@ function matchingVariant(
 // When the assistant changes an existing route, its proposed variants patch the
 // route's: each replaces the variant it revises (matchingVariant) in place, one that
 // revises nothing is added at the end, and every variant it doesn't mention stays.
-// The assistant never removes a variant — that's done in the route editor. `proposed`
+// The assistant never removes a variant — that's done in the route planner. `proposed`
 // is already built (matched stops keep their stored data).
 function mergeRouteVariants(
   existing: RouteVariant[],
@@ -701,7 +700,7 @@ function mergeRouteVariants(
 
 type ResolvedRoute = { route: Route; isNew: boolean } | { error: string };
 
-// The draft RouteEditDialog opens with — travel times not yet recomputed.
+// The draft the route planner opens with — travel times not yet recomputed.
 // `addOnly` takes every proposed variant as new, beside the route's own, instead of
 // matching it to one it revises: what a request for one more variant wants.
 export function resolveRouteProposal(

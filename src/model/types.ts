@@ -176,7 +176,7 @@ export interface Place {
 }
 
 // Route's own from/to endpoints. Resolved against the Places API and
-// persisted the same way Place is — RouteEditForm relies on the stored id to
+// persisted the same way Place is — the route planner relies on the stored id to
 // auto-hydrate each variant's first and final leg's drive time (see
 // recomputeVariant) without requiring a re-pick every time the route is
 // reopened. Kept as its own type rather than reused Place, though, because a
@@ -332,7 +332,7 @@ export type RoutePlaceKind = 'waypoint' | 'via';
 // Calculated drive time/distance for one stretch of a route (from the
 // previous place, or Depart, to this one; or, as a variant's finalTravel,
 // from the last place to the route's own `to`). Never hand-typed —
-// RouteEditForm recomputes it from Google Directions whenever the stop
+// the route planner recomputes it from Google Directions whenever the stop
 // sequence or endpoints change; stored only so the timeline can be built
 // without an API call. miles is informational only — never fed into any
 // time math.

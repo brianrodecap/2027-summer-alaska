@@ -7,8 +7,8 @@ import type { Activity, Leg, Scenario, Transit } from '../../model/types';
 import { EntityFormDialog } from '../shared/EntityFormDialog';
 import { ScenarioEditForm } from './ScenarioEditForm';
 
-// The chrome around ScenarioEditForm — mirrors RouteEditDialog's own shape,
-// since a Scenario is likewise reference data an Activity/Transit merely
+// The chrome around ScenarioEditForm — apart from EditDialog, since a
+// Scenario is reference data an Activity/Transit merely
 // points at (scenarioId) rather than a day-list line item scoped to one
 // entity id.
 export function ScenarioEditDialog({

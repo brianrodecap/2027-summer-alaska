@@ -9,7 +9,7 @@ import { dayBookingState } from '../../model/dayBookings';
 import { planCount } from '../../model/dayKind';
 import { posterCaption } from '../../model/dayPoster';
 import type { Booking, Day } from '../../model/types';
-import { POSTER_GOLD } from '../day/art/posterColors';
+import { POSTER_FADE, POSTER_GOLD } from '../day/art/posterColors';
 import { PosterScene } from '../day/art/PosterScene';
 import { SCENE_FOR_KIND } from '../day/art/sceneFor';
 import { STICKY_PANE_SX } from '../day/dayLayout';
@@ -117,13 +117,15 @@ function DayThumbnail({ day, tripStart }: { day: Day; tripStart: string | null }
         component="span"
         sx={{
           position: 'absolute',
-          left: 4,
-          bottom: 1,
+          inset: 'auto 0 0',
+          px: 0.5,
+          pt: 1.25,
+          pb: '2px',
+          background: POSTER_FADE,
           fontSize: 15,
           fontWeight: 700,
           lineHeight: 1,
           color: POSTER_GOLD,
-          textShadow: '0 1px 3px rgba(0,0,0,0.6)',
         }}
       >
         {posterCaption(day.date, tripStart).number}

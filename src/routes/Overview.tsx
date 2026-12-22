@@ -39,7 +39,7 @@ export function Overview() {
   };
 
   return (
-    <Box sx={{ px: 3, pb: 4 }}>
+    <Box sx={{ px: 3, pt: 2, pb: 4 }}>
       {view.trip.summary && (
         <Typography variant="body1" sx={{ mb: 3 }}>
           {view.trip.summary}

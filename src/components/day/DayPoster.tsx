@@ -7,7 +7,7 @@ import { kindStamp, posterCaption } from '../../model/dayPoster';
 import type { Day } from '../../model/types';
 import { usePhone } from '../../state/usePhone';
 import { Wordmark } from '../shared/Wordmark';
-import { POSTER_CREAM, POSTER_GOLD } from './art/posterColors';
+import { POSTER_CONTROL_BG, POSTER_CREAM, POSTER_FADE, POSTER_GOLD } from './art/posterColors';
 import { PosterScene } from './art/PosterScene';
 import { SCENE_FOR_KIND } from './art/sceneFor';
 import { DayTitleField } from './DayTitleField';
@@ -50,7 +50,7 @@ export function DayPoster({
           right: 8,
           zIndex: 1,
           borderRadius: 6,
-          bgcolor: 'rgba(20,14,6,0.35)',
+          bgcolor: POSTER_CONTROL_BG,
         }}
       >
         {controls}
@@ -80,7 +80,7 @@ export function DayPoster({
             py: 0.5,
             border: '1.5px solid currentColor',
             borderRadius: 0.5,
-            bgcolor: 'rgba(20,14,6,0.35)',
+            bgcolor: POSTER_CONTROL_BG,
             fontSize: 11,
             fontWeight: 700,
             letterSpacing: '0.14em',
@@ -101,7 +101,7 @@ export function DayPoster({
           px: 2,
           pb: 1.5,
           pt: 4,
-          background: 'linear-gradient(transparent, rgba(16,12,6,0.78))',
+          background: POSTER_FADE,
         }}
       >
         <PickDayButton

@@ -28,7 +28,7 @@ export function PlacePickerField({
   place: Place | null;
   onChange: (place: Place | null) => void;
   // The place a search pick just set, photo included — after onChange, for a
-  // caller that recomputes from it (RouteEditForm's route travel times).
+  // caller that acts on the pick at once (StopList's new stop).
   onPicked?: (place: Place) => void | Promise<void>;
 }) {
   // Driven straight off `place` rather than mirrored into its own useState —

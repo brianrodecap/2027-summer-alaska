@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { previewCaption } from './routePlanner';
 import {
   arrivalMinutes,
   boundsOf,
@@ -7,10 +8,12 @@ import {
   DOUBLE_BACK_MILES,
   doublingBack,
   draftVariantId,
+  driveMinutes,
   exampleClock,
   fromTimeInput,
   hasScenic,
   insertIndexFor,
+  listedRoutes,
   matchesFilters,
   needsPlaces,
   offsetPath,
@@ -21,21 +24,22 @@ import {
   previewState,
   previewSteps,
   previewTotal,
+  revisedVariantId,
   routeDoublesBack,
   type RouteFilter,
-  routeMilesRange,
   routePoints,
-  routeTimeRange,
   straightMiles,
   toTimeInput,
   variantColor,
   variantColorIndex,
   variantPoints,
-  variantSplit,
+  variantStopsLine,
   variantSummary,
+  variantTotals,
   withStopKind,
   withStopMinutes,
 } from './routePlanner';
+import { routeTitle } from './tripModel';
 import type { Route, RoutePlaceEntry, RouteVariant } from './types';
 
 const stop = (minutes: number, miles: number, extra: Partial<RoutePlaceEntry> = {}) =>
@@ -50,7 +54,6 @@ describe('variantSummary', () => {
     // 60 + 20 + 30 + the default stop time for the second + 10
     expect(summary.minutes).toBe(60 + 20 + 30 + 15 + 10);
     expect(summary.miles).toBe(75);
-    expect(summary.stops).toBe(2);
   });
 
   it('spends no stop time at a via', () => {
@@ -59,7 +62,6 @@ describe('variantSummary', () => {
       finalTravel: { minutes: 0 },
     });
     expect(summary.minutes).toBe(30);
-    expect(summary.stops).toBe(0);
   });
 });
 
@@ -548,11 +550,11 @@ describe('variant timing for the cards and stop list', () => {
       places: [{ kind: 'waypoint' }],
       finalTravel: undefined,
     } as unknown as RouteVariant;
-    expect(variantSplit(bare)).toEqual({ drive: 0, stopped: 15 });
+    expect(driveMinutes(bare)).toBe(0);
   });
 
-  it('splits the time into road and stops', () => {
-    expect(variantSplit(variant)).toEqual({ drive: 135, stopped: 20 });
+  it('counts only the minutes on the road', () => {
+    expect(driveMinutes(variant)).toBe(135);
   });
 
   it('says when each place and the end is reached, counting earlier stops', () => {
@@ -587,26 +589,114 @@ describe('example departure time field', () => {
   });
 });
 
-describe('route time and miles ranges', () => {
-  const sized = (minutes: number, miles?: number) =>
-    ({
-      id: String(minutes),
-      tone: 'x',
-      label: 'x',
-      places: [],
-      finalTravel: { minutes, miles },
-    }) as RouteVariant;
-  const route = (...variants: RouteVariant[]) => ({ variants }) as unknown as Route;
+describe('routeTitle', () => {
+  const end = (id: string | null, label: string) => ({ id, label });
 
-  it('gives one value when the variants agree and a range when they differ, in any order', () => {
-    expect(routeTimeRange(route(sized(170)))).toBe('2 hr 50 min');
-    expect(routeTimeRange(route(sized(210), sized(170)))).toBe('2 hr 50 min – 3 hr 30 min');
-    expect(routeMilesRange(route(sized(1, 140), sized(1, 127)))).toBe('127–140 mi');
-    expect(routeMilesRange(route(sized(1, 127), sized(1, 127)))).toBe('127 mi');
+  it('names the two ends, or the one place a loop starts and finishes at', () => {
+    expect(routeTitle({ from: end('a', 'North'), to: end('b', 'South') })).toBe('North → South');
+    expect(routeTitle({ from: end('a', 'Depot'), to: end('a', 'Depot') })).toBe('Depot loop');
   });
-  it('has nothing without variants, and leaves out distance nobody recorded', () => {
-    expect(routeTimeRange(route())).toBeNull();
-    expect(routeMilesRange(route(sized(60)))).toBeNull();
-    expect(routeMilesRange(route(sized(60, 0), sized(90, 50)))).toBe('50 mi');
+  it('does not call two ends without a place id a loop', () => {
+    expect(routeTitle({ from: end(null, 'North'), to: end(null, 'South') })).toBe('North → South');
+  });
+});
+
+describe('previewCaption', () => {
+  const places = [
+    { kind: 'waypoint', label: 'Falls', durationMinutes: 20, travel: { minutes: 10 } },
+  ] as RoutePlaceEntry[];
+
+  it('names the stop, the next place, or the end once every place is behind', () => {
+    expect(previewCaption({ places }, { leg: 0, fraction: 1, stop: 0 }, 'South')).toBe(
+      'Stopped at Falls · 20 min',
+    );
+    expect(previewCaption({ places }, { leg: 0, fraction: 0.5, stop: null }, 'South')).toBe(
+      'Driving to Falls',
+    );
+    expect(previewCaption({ places }, { leg: 1, fraction: 0.5, stop: null }, 'South')).toBe(
+      'Driving to South',
+    );
+  });
+});
+
+describe('variantStopsLine', () => {
+  it('names both ends and every place in order, with stop times but none for a via', () => {
+    const route = { from: { id: 'a', label: 'Start' }, to: { id: 'b', label: 'End' } };
+    const places = [
+      stop(5, 1, { label: 'Falls', durationMinutes: 20 }),
+      stop(5, 1, { label: 'Pass', kind: 'via' }),
+    ];
+    expect(variantStopsLine(route, { places })).toBe('Start → Falls (20 min) → Pass → End');
+  });
+});
+
+describe('variantTotals', () => {
+  it('gives the time and distance, and leaves out distance nobody recorded', () => {
+    expect(variantTotals({ places: [], finalTravel: { minutes: 170, miles: 127 } })).toBe(
+      '2 hr 50 min · 127 mi',
+    );
+    expect(variantTotals({ places: [], finalTravel: { minutes: 60 } })).toBe('1 hr');
+  });
+  it('has no time for a drive nobody looked up, however long its stops', () => {
+    const places = [
+      { kind: 'waypoint', label: 'Falls', durationMinutes: 15, travel: { minutes: 0 } },
+    ] as RoutePlaceEntry[];
+    expect(variantTotals({ places, finalTravel: { minutes: 0 } })).toBe('No time yet');
+  });
+});
+
+describe('listedRoutes', () => {
+  const route = (id: string, from: string, to: string) =>
+    ({
+      _id: id,
+      from: { id: from, label: from },
+      to: { id: to, label: to },
+      variants: [],
+    }) as unknown as Route;
+  const near = route('near', 'Aspen', 'Birch');
+  const far = route('far', 'Cedar', 'Dogwood');
+  const unplaced = route('unplaced', 'Elm', 'Fir');
+  const coords = new Map([
+    ['Aspen', { lat: 1, lng: 1 }],
+    ['Birch', { lat: 2, lng: 2 }],
+    ['Cedar', { lat: 50, lng: 50 }],
+    ['Dogwood', { lat: 51, lng: 51 }],
+  ]);
+  const ids = (over: Partial<Parameters<typeof listedRoutes>[2]>) =>
+    listedRoutes([unplaced, far, near], coords, {
+      query: '',
+      filters: new Set(),
+      bounds: { north: 3, south: 0, east: 3, west: 0 },
+      openId: null,
+      ...over,
+    }).map((r) => r._id);
+
+  it("keeps to the map's view while no route is open, and to routes not placed yet", () => {
+    expect(ids({})).toEqual(['near', 'unplaced']);
+  });
+  it('keeps every route while one is open, wherever the map has zoomed', () => {
+    expect(ids({ openId: 'near' })).toEqual(['near', 'far', 'unplaced']);
+  });
+  it('searches every route, wherever the map is', () => {
+    expect(ids({ query: ' cedar ' })).toEqual(['far']);
+  });
+});
+
+describe('revisedVariantId', () => {
+  const at = (id: string) => ({ kind: 'waypoint', place: { id, label: id } });
+  const route = (scenicStops: string[], minutes: number) =>
+    ({
+      variants: [
+        { id: 'd', tone: 'direct', places: [], finalTravel: { minutes } },
+        { id: 's', tone: 'scenic', places: scenicStops.map(at), finalTravel: { minutes } },
+      ],
+    }) as unknown as Route;
+
+  it('is the variant whose stops changed, not one only timed again', () => {
+    expect(revisedVariantId(route(['a', 'b'], 9), route(['a'], 5))).toBe('s');
+    expect(revisedVariantId(route(['a'], 9), route(['a'], 5))).toBeUndefined();
+  });
+  it('is none for a new route', () => {
+    expect(revisedVariantId(route(['a'], 9), null)).toBeUndefined();
   });
 });

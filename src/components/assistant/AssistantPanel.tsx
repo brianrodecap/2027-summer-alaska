@@ -39,14 +39,16 @@ import {
 import { applyMoveProposal, describeMove } from '../../model/askAIMove';
 import { recomputeRouteTravel } from '../../model/directions';
 import { findByKind } from '../../model/editForms';
+import { toggled } from '../../model/toggled';
 import { entityLabel } from '../../model/tripModel';
-import type { Activity, Day, Route, TripData } from '../../model/types';
+import type { Activity, Day, TripData } from '../../model/types';
 import { useEdit } from '../../state/useEdit';
 import { useNoteEdit } from '../../state/useNoteEdit';
 import { useTripData } from '../../state/useTripData';
 import { useTripEdits } from '../daysview/useTripEdits';
 import { ImportDocumentPanel } from '../edit/ImportDocumentPanel';
-import { RouteEditDialog } from '../edit/RouteEditDialog';
+import { RoutesDialog } from '../edit/RoutesDialog';
+import type { ProposedDraft } from '../edit/useRouteAssistant';
 import { ICON_NAMES } from '../shared/materialIcon';
 import { useChat } from './useChat';
 import { useFitToViewport } from './useFitToViewport';
@@ -138,12 +140,7 @@ function ChecklistReview({
 }) {
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set());
   const keptCount = items.length - skipped.size;
-  const toggle = (i: number) =>
-    setSkipped((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(i)) next.add(i);
-      return next;
-    });
+  const toggle = (i: number) => setSkipped((prev) => toggled(prev, i));
   return (
     <Box sx={{ mt: 1 }}>
       <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
@@ -288,7 +285,7 @@ export function AssistantPanel({ focusDay, onClose, fitViewport = false }: Assis
   const { openFromDraft } = useEdit();
   const { saveRoute, deleteRoute } = useTripEdits();
   const { openNoteDraftSequence, openNoteEdit } = useNoteEdit();
-  const [routeReview, setRouteReview] = useState<{ route: Route; isNew: boolean } | null>(null);
+  const [routeReview, setRouteReview] = useState<ProposedDraft | null>(null);
   const [question, setQuestion] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -343,8 +340,8 @@ export function AssistantPanel({ focusDay, onClose, fitViewport = false }: Assis
     [openFromDraft],
   );
 
-  // Drive times are never proposed; they're looked up before the route editor opens,
-  // exactly as picking each stop by hand would.
+  // Drive times are never proposed; they're looked up before the route planner opens
+  // on the proposal.
   const reviewRoute = useCallback(async (proposal: ProposedRoute, id: string, trip: TripData) => {
     const resolved = resolveRouteProposal(proposal, trip);
     if ('error' in resolved) {
@@ -354,7 +351,7 @@ export function AssistantPanel({ focusDay, onClose, fitViewport = false }: Assis
     setBusyId(id);
     const route = await recomputeRouteTravel(resolved.route);
     setBusyId(null);
-    setRouteReview({ route, isNew: resolved.isNew });
+    setRouteReview({ route, isNew: resolved.isNew, summary: proposal.summary });
   }, []);
 
   const handleReview = useCallback(
@@ -553,18 +550,13 @@ export function AssistantPanel({ focusDay, onClose, fitViewport = false }: Assis
         </Box>
       </Stack>
       {routeReview && (
-        <RouteEditDialog
-          route={routeReview.route}
-          isNew={routeReview.isNew}
+        <RoutesDialog
+          open
+          routes={data.routes}
+          proposed={routeReview}
           onClose={() => setRouteReview(null)}
-          onSave={(route) => {
-            saveRoute(route, 'ai-chat');
-            setRouteReview(null);
-          }}
-          onDelete={(id) => {
-            deleteRoute(id, 'ai-chat');
-            setRouteReview(null);
-          }}
+          onSave={(route) => saveRoute(route, 'ai-chat')}
+          onDelete={(id) => deleteRoute(id, 'ai-chat')}
         />
       )}
     </Box>

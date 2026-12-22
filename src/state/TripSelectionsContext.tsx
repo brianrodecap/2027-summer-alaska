@@ -1,6 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getStoredTripPicks, setStoredTripPicks } from '../config/tripPicks';
+import { toggled } from '../model/toggled';
 import {
   FilterSelectionContext,
   type FilterSelectionValue,
@@ -21,13 +22,6 @@ import { usePhone } from './usePhone';
 // place trip-model.ts accepts a `live`/`selections` argument
 // (resolveTransitRoute, buildLiveDays) derives it from these
 // contexts via a small selector, instead of querying rendered DOM nodes.
-
-function toggleInSet<T>(set: Set<T>, value: T): Set<T> {
-  const next = new Set(set);
-  if (next.has(value)) next.delete(value);
-  else next.add(value);
-  return next;
-}
 
 // The scenario/route-tone/meal-option selections below all keep the same
 // shape of state — a Map from some entity id to the tab currently picked for
@@ -88,7 +82,7 @@ export function TripSelectionsProvider({ slug, children }: { slug: string; child
   const filterValue = useMemo<FilterSelectionValue>(
     () => ({
       activeFilterTokens,
-      toggleFilterToken: (token) => setActiveFilterTokens((prev) => toggleInSet(prev, token)),
+      toggleFilterToken: (token) => setActiveFilterTokens((prev) => toggled(prev, token)),
       clearFilterTokens: () => setActiveFilterTokens(new Set()),
     }),
     [activeFilterTokens],

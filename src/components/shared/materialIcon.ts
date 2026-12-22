@@ -2,6 +2,7 @@ import AddIcon from '@mui/icons-material/Add';
 import AirIcon from '@mui/icons-material/Air';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
 import AnchorIcon from '@mui/icons-material/Anchor';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import AttractionsIcon from '@mui/icons-material/Attractions';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
@@ -187,6 +188,7 @@ const ICONS: Record<string, IconComponent> = {
   fit_screen: FitScreenIcon,
   edit: EditIcon,
   drag_indicator: DragIndicatorIcon,
+  arrow_back: ArrowBackIcon,
   auto_fix_high: AutoFixHighIcon,
   today: TodayIcon,
   undo: UndoIcon,

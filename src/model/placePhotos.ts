@@ -19,10 +19,26 @@ export const MAX_PHOTOS = 4;
 // Each media fetch is billed per request, whatever its size. A card's photo
 // (120x84 shown) asks for its own small size: most rows are never opened, so
 // downloading a full-sized photo for each would cost bandwidth on every row. PlacePanel's strip of other photos (120x90
-// shown) asks for `thumbnail`, dialogs and map popups for `photo`, and the
-// full-width trip hero for `hero`.
-const PHOTO_SIZE_PX = { card: 144, thumbnail: 240, photo: 400, hero: 1600 } as const;
+// shown) asks for `thumbnail`, dialogs and map popups for `photo`, the route
+// planner's band for `panel`, and the full-width trip hero for `hero`.
+const PHOTO_SIZE_PX = { card: 144, thumbnail: 240, photo: 400, panel: 800, hero: 1600 } as const;
 export type PhotoSize = keyof typeof PHOTO_SIZE_PX;
+
+// Wikimedia Commons keeps smaller copies of its photos at set widths; an original is a
+// megabyte or more. Any other site's image is the original.
+const COMMONS_FILE = 'https://commons.wikimedia.org/wiki/Special:FilePath/';
+const COMMONS_WIDTH_PX: Record<PhotoSize, number> = {
+  card: 250,
+  thumbnail: 250,
+  photo: 960,
+  panel: 960,
+  hero: 1920,
+};
+function webImageSrc(uri: string, size: PhotoSize): string {
+  return uri.startsWith(COMMONS_FILE) && !uri.includes('?')
+    ? `${uri}?width=${COMMONS_WIDTH_PX[size]}`
+    : uri;
+}
 
 // Photo Media is fetched directly by the browser as a plain <img src> —
 // never through googleApiFetch's header-based auth, since an <img> can't
@@ -198,11 +214,11 @@ export function createPhotoResolver(source: PhotoSource) {
     return entry.promise;
   }
 
-  // The image as it can be drawn right now: a web image as is, a place photo
+  // The image as it can be drawn right now: a web image, or a place photo
   // once its place's photos are known (null when it has none, undefined while
   // they aren't known yet).
   function peekImage(image: Image, size: PhotoSize = 'photo'): ResolvedImage | null | undefined {
-    if ('uri' in image) return { src: image.uri, credit: image.credit };
+    if ('uri' in image) return { src: webImageSrc(image.uri, size), credit: image.credit };
     const lookup = lookups.get(image.placePhoto.placeId);
     if (!lookup?.photos) return undefined;
     const key = `${size}|${imageKey(image)}`;

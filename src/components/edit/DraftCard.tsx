@@ -4,6 +4,7 @@ import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
+import type { ReactNode } from 'react';
 
 // A change the planner proposes, shown beside what it would change, to accept
 // or discard. With nothing to accept (a proposal that changes nothing) there is
@@ -14,6 +15,7 @@ export function DraftCard({
   onAccept,
   onDiscard,
   busy = false,
+  children,
 }: {
   title: string;
   summary: string;
@@ -21,6 +23,8 @@ export function DraftCard({
   onDiscard: () => void;
   // While a change is being saved, it can't be accepted again.
   busy?: boolean;
+  // What it would save, in full.
+  children?: ReactNode;
 }) {
   const color = useTheme().palette.conditions.moon;
   return (
@@ -34,6 +38,7 @@ export function DraftCard({
           <Typography variant="subtitle2">{title}</Typography>
         </Stack>
         <Typography variant="body2">{summary}</Typography>
+        {children}
         <Stack direction="row" spacing={1}>
           {onAccept && (
             <Button size="small" variant="contained" disabled={busy} onClick={onAccept}>

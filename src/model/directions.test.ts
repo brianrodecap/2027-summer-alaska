@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyTravel, type DriveLookup, recomputeVariant, reorderRouteStages } from './directions';
-import type { Route, RouteVariant } from './types';
+import { type DriveLookup, recomputeVariant, reorderRouteStages } from './directions';
+import type { RouteVariant } from './types';
 
 // Canned drive times by origin→destination; any other pair has no route.
 function drives(table: Record<string, number>): DriveLookup {
@@ -69,53 +69,6 @@ describe('reorderRouteStages', () => {
   it('returns the variant itself when nothing moved', async () => {
     const v = variant(['a', 'b']);
     expect(await reorderRouteStages(v, [0, 1], 'from', 'to')).toBe(v);
-  });
-});
-
-describe('applyTravel', () => {
-  const route = (ids: (string | null)[], extra: Partial<RouteVariant> = {}, fromId = 'from') =>
-    ({
-      from: { id: fromId, label: 'From' },
-      to: { id: 'to', label: 'To' },
-      variants: [{ ...variant(ids), ...extra }],
-    }) as unknown as Route;
-  const timed = (r: Route, minutes: number): Route => ({
-    ...r,
-    variants: r.variants.map((v) => ({
-      ...v,
-      places: v.places.map((p) => ({ ...p, travel: { minutes } })),
-      finalTravel: { minutes: minutes + 1 },
-    })),
-  });
-
-  it('takes the new travel and keeps what was edited while the lookups ran', () => {
-    const computed = timed(route(['a', 'b']), 20);
-    const latest = route(['a', 'b'], { label: 'Renamed' });
-    latest.variants[0].places[1].durationMinutes = 7;
-    const next = applyTravel(latest, computed);
-    expect(next.variants[0].label).toBe('Renamed');
-    expect(next.variants[0].places[1].durationMinutes).toBe(7);
-    expect(next.variants[0].places.map((p) => p.travel.minutes)).toEqual([20, 20]);
-    expect(next.variants[0].finalTravel.minutes).toBe(21);
-  });
-
-  it('pairs variants by id, not position', () => {
-    const latest = route(['a']);
-    latest.variants.unshift({ ...variant(['a']), id: 'other', label: 'Other' });
-    const computed = timed(route(['a']), 20);
-    const next = applyTravel(latest, computed);
-    expect(next.variants[0].places[0].travel).toEqual(stored);
-    expect(next.variants[1].places[0].travel.minutes).toBe(20);
-  });
-
-  it('leaves a variant alone once its places are no longer the ones computed for', () => {
-    const latest = route(['a', 'c']);
-    expect(applyTravel(latest, timed(route(['a', 'b']), 20))).toEqual(latest);
-  });
-
-  it('leaves the route alone once its ends have changed', () => {
-    const latest = route(['a'], {}, 'elsewhere');
-    expect(applyTravel(latest, timed(route(['a']), 20))).toEqual(latest);
   });
 });
 

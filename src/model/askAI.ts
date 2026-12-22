@@ -628,7 +628,7 @@ const PROPOSE_ROUTE_TOOL: BetaTool = {
     'Propose a new drive Route, or a change to an existing one (by routeId) — its endpoints, or its ' +
     'variants and their stops. When changing variants, give only the ones that change or are new, each ' +
     'in full (every stop, in order); variants you leave out are kept. It cannot remove a variant — tell ' +
-    'the user to do that in the route editor. The user reviews it in the route editor.',
+    'the user to do that in the route planner. The user reviews it in the route planner.',
   input_schema: {
     type: 'object',
     properties: PROPOSE_ROUTE_PROPERTIES,

@@ -61,8 +61,8 @@ const EMPTY_STAGED: StagedTripEntities = {
   notes: [],
 };
 
-// The trips list's own Add/Edit trip — mirrors EditDialog/RouteEditDialog's
-// Save/Cancel shape, but (like RouteEditDialog) stands apart from
+// The trips list's own Add/Edit trip — mirrors EditDialog's
+// Save/Cancel shape, but stands apart from
 // EditContext: a Trip isn't a day-list line item scoped inside an
 // already-open trip's data. Save goes straight back to TripsHome, which
 // drops it into the in-memory list and triggers the matching file-set

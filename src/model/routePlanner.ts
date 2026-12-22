@@ -1,6 +1,6 @@
 import { formatMinutes } from './formatting';
 import type { Coordinates } from './placeCoordinates';
-import { DEFAULT_ROUTE_TONE, pickVariant, routePlaceStopMinutes } from './tripModel';
+import { DEFAULT_ROUTE_TONE, pickVariant, routePlaceStopMinutes, routeTitle } from './tripModel';
 import type { Route, RoutePlaceEntry, RouteVariant } from './types';
 
 // Drive time (stops included) and distance of one variant, straight from the
@@ -13,7 +13,6 @@ export function variantSummary(variant: Pick<RouteVariant, 'places' | 'finalTrav
   return {
     minutes,
     miles: Math.round(miles),
-    stops: places.filter((p) => p.kind === 'waypoint').length,
   };
 }
 
@@ -226,6 +225,15 @@ export function withStopMinutes(entry: RoutePlaceEntry, text: string): RoutePlac
   return text.trim() === '' ? rest : { ...rest, durationMinutes: Number(text) };
 }
 
+// The first of the base route's variants whose stops the proposal changes.
+export function revisedVariantId(route: Route, base: Route | null): string | undefined {
+  const stops = (v?: RouteVariant) => JSON.stringify(v?.places.map((p) => [p.kind, p.place?.id]));
+  return base?.variants.find((b) => {
+    const now = route.variants.find((v) => v.id === b.id);
+    return now && stops(now) !== stops(b);
+  })?.id;
+}
+
 // The variant of a proposed route to preview: the one it revised (`revisedId`, if the
 // draft changed it), else
 // the one variant of `tone` the base route doesn't already have. Null when that
@@ -352,28 +360,47 @@ export function matchesFilters(
   );
 }
 
-// A range of values written as one when they agree ("2 hr 50 min – 3 hr 30 min").
-function rangeText(values: number[], show: (n: number) => string, joiner: string): string {
-  const [low, high] = [Math.min(...values), Math.max(...values)];
-  return low === high ? show(low) : `${show(low)}${joiner}${show(high)}`;
+// The routes the planner lists, by name: every match of a search or filter, or all of
+// them, narrowed to the map's view while the reader looks around it. Opening a route
+// zooms the map to it, which must not empty the list around it.
+export function listedRoutes(
+  routes: Route[],
+  coords: ReadonlyMap<string, Coordinates>,
+  {
+    query,
+    filters,
+    bounds,
+    openId,
+  }: {
+    query: string;
+    filters: ReadonlySet<RouteFilter>;
+    bounds: Bounds | null;
+    openId: string | null;
+  },
+): Route[] {
+  const needle = query.trim().toLowerCase();
+  const view = needle || filters.size > 0 || openId !== null ? null : bounds;
+  return routes
+    .filter((r) => !needle || routeTitle(r).toLowerCase().includes(needle))
+    .filter((r) => matchesFilters(r, filters, coords))
+    .filter((r) => {
+      // A route whose places haven't resolved yet stays listed, rather than blinking
+      // out until its coordinates arrive.
+      const box = view && boundsOf(routePoints(r, coords));
+      return !view || !box || boundsOverlap(box, view);
+    })
+    .sort((a, b) => routeTitle(a).localeCompare(routeTitle(b)));
 }
 
-// How long a route takes: one time, or a range across its variants. Null for a route
-// with no variants.
-export function routeTimeRange(route: Route): string | null {
-  if (!route.variants.length) return null;
-  return rangeText(
-    route.variants.map((v) => variantSummary(v).minutes),
-    formatMinutes,
-    ' – ',
-  );
-}
+// Whether a variant's drive has been looked up; until then its time is only its stops.
+export const hasDriveTime = (variant: Pick<RouteVariant, 'places' | 'finalTravel'>): boolean =>
+  driveMinutes(variant) > 0;
 
-// How far it is, likewise ("114–133 mi"). A variant with no distance recorded is left
-// out, and null when none has one.
-export function routeMilesRange(route: Route): string | null {
-  const known = route.variants.map((v) => variantSummary(v).miles).filter((m) => m > 0);
-  return known.length ? `${rangeText(known, String, '–')} mi` : null;
+// How long a variant takes and how far it is, without the distance when none is recorded.
+export function variantTotals(variant: Pick<RouteVariant, 'places' | 'finalTravel'>): string {
+  if (!hasDriveTime(variant)) return 'No time yet';
+  const { minutes, miles } = variantSummary(variant);
+  return miles > 0 ? `${formatMinutes(minutes)} · ${miles} mi` : formatMinutes(minutes);
 }
 
 // Where a place clicked on the map goes in a variant's list: between the two
@@ -401,14 +428,9 @@ export function openingVariantIndex(route: Route, variantId: string | null): num
   return Math.max(0, route.variants.indexOf(pickVariant(route.variants, variantId)!));
 }
 
-// How a variant's time divides: minutes on the road, and minutes stopped at waypoints.
-export function variantSplit(variant: Pick<RouteVariant, 'places' | 'finalTravel'>) {
-  const steps = previewSteps(variant);
-  return {
-    drive: steps.reduce((sum, s) => sum + s.drive, 0),
-    stopped: steps.reduce((sum, s) => sum + s.stop, 0),
-  };
-}
+// A variant's minutes on the road, without its stops.
+export const driveMinutes = (variant: Pick<RouteVariant, 'places' | 'finalTravel'>): number =>
+  previewSteps(variant).reduce((sum, s) => sum + s.drive, 0);
 
 // Minutes after departure at which each place is reached, and the route's end is.
 export function arrivalMinutes(variant: Pick<RouteVariant, 'places' | 'finalTravel'>) {
@@ -432,4 +454,40 @@ export function fromTimeInput(text: string): number | null {
   const m = /^(\d{2}):(\d{2})$/.exec(text);
   if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
   return Number(m[1]) * 60 + Number(m[2]);
+}
+
+// A place on a route by name.
+export function routePlaceName(entry: RoutePlaceEntry): string {
+  return entry.label ?? entry.place?.label ?? 'Unnamed stop';
+}
+
+// A variant's whole way in one line, with how long each stop is.
+export function variantStopsLine(
+  route: Pick<Route, 'from' | 'to'>,
+  variant: Pick<RouteVariant, 'places'>,
+): string {
+  const stops = variant.places.map((p) =>
+    p.kind === 'via' ? routePlaceName(p) : `${routePlaceName(p)} (${routePlaceStopMinutes(p)} min)`,
+  );
+  return [route.from.label, ...stops, route.to.label].join(' → ');
+}
+
+// What a preview is doing: stopped at a place, or driving to the next one. `end` is
+// where the drive finishes, in the direction it runs.
+export function previewCaption(
+  variant: Pick<RouteVariant, 'places'>,
+  at: PreviewState,
+  end: string,
+): string {
+  if (at.stop !== null) {
+    const stop = variant.places[at.stop];
+    return `Stopped at ${routePlaceName(stop)} · ${routePlaceStopMinutes(stop)} min`;
+  }
+  const next = variant.places[at.leg];
+  return `Driving to ${next ? routePlaceName(next) : end}`;
+}
+
+// A drive's points with its places taken in the given order.
+export function orderedPoints(points: Coordinates[], order: number[]): Coordinates[] {
+  return [points[0], ...order.map((i) => points[i + 1]), points[points.length - 1]];
 }

@@ -16,15 +16,14 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { withStopKind, withStopMinutes } from '../../model/routePlanner';
+import { routePlaceName, withStopKind, withStopMinutes } from '../../model/routePlanner';
 import { routePlaceStopMinutes } from '../../model/tripModel';
 import type { Place, RoutePlaceEntry, RouteTravel } from '../../model/types';
 import { materialIcon } from '../shared/materialIcon';
@@ -73,7 +72,7 @@ export function StopList({
   // Which legs head away from the end: one for each place, then the last leg.
   backs: boolean[];
   // Example clock times: the start, each place, the end.
-  clocks: { start: string; places: string[]; end: string };
+  clocks: { start: ReactNode; places: string[]; end: string };
   disabled: boolean;
   // The direct variant takes no vias.
   viaAllowed: boolean;
@@ -169,7 +168,7 @@ function StopRow({
     id,
     disabled,
   });
-  const name = place.label ?? place.place?.label ?? 'Unnamed stop';
+  const name = routePlaceName(place);
   return (
     <Box
       ref={(el: HTMLDivElement | null) => {
@@ -183,12 +182,16 @@ function StopRow({
         <StopNode glyph={glyph} color={color} />
       </Box>
       <Paper
-        variant="outlined"
+        elevation={0}
         sx={{
           flex: 1,
           minWidth: 0,
           opacity: isDragging ? 0.5 : 1,
-          ...(active && { borderColor: color, bgcolor: 'action.selected' }),
+          backgroundImage: 'none',
+          borderRadius: 2,
+          border: '1px solid',
+          borderColor: active ? color : 'transparent',
+          bgcolor: active ? 'action.selected' : 'action.hover',
         }}
       >
         <Box
@@ -219,21 +222,11 @@ function StopRow({
             <DragIndicatorIcon fontSize="small" />
           </IconButton>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" sx={{ fontWeight: 700, minWidth: 0 }} noWrap>
-                {name}
-              </Typography>
-              <Chip
-                size="small"
-                variant="outlined"
-                sx={{ flexShrink: 0 }}
-                label={
-                  place.kind === 'via' ? 'Via' : `Waypoint · ${routePlaceStopMinutes(place)} min`
-                }
-              />
-            </Box>
-            <Typography variant="caption" color="text.secondary">
-              {clock}
+            <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>
+              {name}
+            </Typography>
+            <Typography variant="caption" color="text.secondary" component="p" noWrap>
+              {place.kind === 'via' ? 'Via' : `Stop ${routePlaceStopMinutes(place)} min`} · {clock}
             </Typography>
           </Box>
           <ExpandMoreIcon
@@ -242,44 +235,41 @@ function StopRow({
           />
         </Box>
         <Collapse in={open} unmountOnExit>
-          <Stack spacing={1.5} sx={{ p: 1.5, pt: 0.5 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <ChoiceChip
-                label="Waypoint"
-                selected={place.kind === 'waypoint'}
-                disabled={disabled}
-                onClick={() => onEdit(withStopKind(place, 'waypoint'))}
-              />
-              <ChoiceChip
-                label="Via"
-                selected={place.kind === 'via'}
-                disabled={disabled || !viaAllowed}
-                onClick={() => onEdit(withStopKind(place, 'via'))}
-              />
-              {place.kind === 'waypoint' && (
-                <CommitField
-                  key={place.durationMinutes ?? ''}
-                  label="Minutes"
-                  size="small"
-                  placeholder="15"
-                  disabled={disabled}
-                  value={place.durationMinutes?.toString() ?? ''}
-                  onCommit={(text) => onEdit(withStopMinutes(place, text))}
-                  slotProps={{ htmlInput: { inputMode: 'numeric' } }}
-                  sx={{ width: 96, ml: 'auto' }}
-                />
-              )}
-            </Stack>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-              <IconButton
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', p: 1.5, pt: 0.5 }}>
+            <ChoiceChip
+              label="Waypoint"
+              selected={place.kind === 'waypoint'}
+              disabled={disabled}
+              onClick={() => onEdit(withStopKind(place, 'waypoint'))}
+            />
+            <ChoiceChip
+              label="Via"
+              selected={place.kind === 'via'}
+              disabled={disabled || !viaAllowed}
+              onClick={() => onEdit(withStopKind(place, 'via'))}
+            />
+            {place.kind === 'waypoint' && (
+              <CommitField
+                key={place.durationMinutes ?? ''}
+                label="Minutes"
                 size="small"
-                aria-label={`Remove ${name}`}
+                placeholder="15"
                 disabled={disabled}
-                onClick={onRemove}
-              >
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </Box>
+                value={place.durationMinutes?.toString() ?? ''}
+                onCommit={(text) => onEdit(withStopMinutes(place, text))}
+                slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+                sx={{ width: 96, ml: 'auto' }}
+              />
+            )}
+            <IconButton
+              size="small"
+              aria-label={`Remove ${name}`}
+              disabled={disabled}
+              onClick={onRemove}
+              sx={{ ml: place.kind === 'via' ? 'auto' : undefined }}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
           </Stack>
         </Collapse>
       </Paper>

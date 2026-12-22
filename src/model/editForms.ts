@@ -36,6 +36,7 @@ import {
   orderInstant,
   PICK_FOR_ZONES,
   resolveActivityDate,
+  routeTitle,
   setClockZone,
   stayTimingProblems,
   stayZone,
@@ -59,7 +60,6 @@ import type {
   PortCall,
   Ref,
   Route,
-  RoutePlaceEntry,
   RouteVariant,
   Scenario,
   SeatAssignment,
@@ -302,14 +302,6 @@ export function bookingCoverageLabels(
     if (ref.kind === 'mealOption') return mealOptionLabel(ref.meal, ref.entity);
     return entityLabel(ref.kind, ref.entity);
   });
-}
-
-// Swaps two array entries by index — shared by RouteEditForm's variant
-// reordering and MealOptionList's candidate reordering.
-export function swapItems<T>(arr: T[], i: number, j: number): T[] {
-  const next = [...arr];
-  [next[i], next[j]] = [next[j], next[i]];
-  return next;
 }
 
 // The read side of the same segmentKey → mode lookup applyTravelModeSelection
@@ -1199,7 +1191,7 @@ function setOptionalText(transit: Transit, key: TransitDetailKey, value: string)
 // route-picker <TextField select> always wants "None" first, then every
 // route alphabetized by its own display label.
 export function routeSelectOptions(routes: Route[]): { value: string; label: string }[] {
-  const options = routes.map((r) => ({ value: r._id, label: transitRouteLabel(r) }));
+  const options = routes.map((r) => ({ value: r._id, label: routeTitle(r) }));
   options.sort((a, b) => a.label.localeCompare(b.label));
   return [{ value: '', label: 'None' }, ...options];
 }
@@ -1275,16 +1267,6 @@ export function applyMealTypeChange(
 }
 
 // ---------- Route ----------
-//
-// Route (routes.json) is reference data, not a day-list line item — a
-// Transit only ever *points at* one via routeId/routeVariant (see above).
-// Its own shape (from/to plus an ordered variants[]/places[] tree) is
-// already exactly what a form needs, so the form state is just a working
-// clone of the Route itself rather than a parallel FormState shape.
-
-export function routeFormFrom(route: Route): Route {
-  return structuredClone(route);
-}
 
 export function nextRouteId(routes: Route[]): string {
   let n = routes.length + 1;
@@ -1293,10 +1275,6 @@ export function nextRouteId(routes: Route[]): string {
 }
 
 export const newVariantId = (): string => crypto.randomUUID();
-
-export function blankRoutePlaceEntry(): RoutePlaceEntry {
-  return { kind: 'waypoint', place: { id: null, label: '' }, travel: { minutes: 0 } };
-}
 
 // A new route's first variant is its direct one; any variant added after
 // that can't be (directVariantProblem allows exactly one), so it starts scenic.
@@ -1334,6 +1312,11 @@ export function applyRouteForm(route: Route, form: Route): string | null {
       return 'Every variant needs a final travel time of zero or more minutes.';
     }
   }
+  // Without a place id at both ends its drive times can't be looked up, and its totals
+  // would be wrong.
+  if (!form.from.id || !form.to.id) {
+    return "Drive times can't be worked out until this route's start and end are places Google knows. Set them with Edit start and end first.";
+  }
   route.from = { ...form.from, label: fromLabel };
   route.to = { ...form.to, label: toLabel };
   route.variants = form.variants;
@@ -1343,7 +1326,7 @@ export function applyRouteForm(route: Route, form: Route): string | null {
 // Saving a route. A drive follows one of a route's variants by id, so a route saved with
 // a variant removed leaves each drive that followed it on the route's direct variant,
 // with its pointer cleared, and no Transit is ever left naming a variant its route
-// doesn't have. Every way of saving a route (the planner, the Edit route form, the
+// doesn't have. Every way of saving a route (the planner, the
 // assistant) goes through here.
 export function applyRouteSave(data: TripData, route: Route): TripData {
   const ids = new Set(route.variants.map((v) => v.id));
@@ -1363,7 +1346,7 @@ export function applyRouteSave(data: TripData, route: Route): TripData {
 // Scenario, like Route, isn't a day-list line item scoped to one entity id —
 // it's reference data an Activity/Transit points at via scenarioId, and
 // several scenarios can share a requiresScenarioId chain
-// that spans days. So this mirrors routeFormFrom/applyRouteForm's shape (the
+// that spans days. So this mirrors applyRouteForm's shape (the
 // form state is a working clone of the Scenario itself) rather than the
 // per-field FormState shape Activity/Stay/Transit use.
 

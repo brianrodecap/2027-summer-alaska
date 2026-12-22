@@ -1,8 +1,6 @@
 import { type MouseEvent, useState } from 'react';
 
-// Shared open/close wiring for an icon-button-triggered MUI Menu — see
-// RowMenu and DayMenu, the app's two kebab-style menu
-// triggers. `pick` wraps a menu item's action with the same
+// Shared open/close wiring for a Menu or Popover opened from a button. `pick` wraps a menu item's action with the same
 // stopPropagation-then-close sequence every item needs, so a click aimed at
 // the menu never also fires whatever onClick the row itself carries.
 export function useAnchorMenu() {

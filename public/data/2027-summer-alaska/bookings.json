@@ -340,9 +340,41 @@
   },
   {
     "_id": "booking_073e15c0-5d67-442d-b89e-0011a5cab44b",
-    "status": "planning",
-    "pricing": null,
-    "confirmationNumber": null
+    "status": "booked",
+    "pricing": {
+      "perTraveler": [
+        {
+          "travelerId": "trav_brian",
+          "fare": {
+            "amount": 47.25,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_stacy",
+          "fare": {
+            "amount": 47.25,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_redding",
+          "fare": {
+            "amount": 47.25,
+            "currency": "USD"
+          }
+        },
+        {
+          "travelerId": "trav_lorelei",
+          "fare": {
+            "amount": 36.75,
+            "currency": "USD"
+          }
+        }
+      ],
+      "fixed": []
+    },
+    "confirmationNumber": "3FN72C"
   },
   {
     "_id": "booking_act_jun26_2",

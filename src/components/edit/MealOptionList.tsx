@@ -1,3 +1,4 @@
+import { arrayMove } from '@dnd-kit/sortable';
 import AddIcon from '@mui/icons-material/Add';
 import ArrowDownwardIcon from '@mui/icons-material/ArrowDownward';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpward';
@@ -15,7 +16,6 @@ import {
   DINING_FORMAT_OPTIONS,
   DINING_FORMATS_WITH_INCLUDED_IN,
   type MealOptionForm,
-  swapItems,
 } from '../../model/editForms';
 import { DINING_FORMAT_LABEL } from '../../model/formatting';
 import type { Activity, DiningFormat, Stay, Transit } from '../../model/types';
@@ -149,11 +149,11 @@ export function MealOptionList({
   const remove = (i: number) => onChange(options.filter((_, idx) => idx !== i));
   const moveUp = (i: number) => {
     if (i === 0) return;
-    onChange(swapItems(options, i - 1, i));
+    onChange(arrayMove(options, i - 1, i));
   };
   const moveDown = (i: number) => {
     if (i === options.length - 1) return;
-    onChange(swapItems(options, i, i + 1));
+    onChange(arrayMove(options, i, i + 1));
   };
 
   return (

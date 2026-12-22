@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import { BudgetBreakdowns } from '../components/budget/BudgetBreakdowns';
 import { formatCostedTotal } from '../components/budget/budgetLabels';
 import { BudgetStats } from '../components/budget/BudgetStats';
+import { formatLongDate } from '../model/tripModel';
 import type { BudgetView as BudgetViewModel } from '../model/types';
 import { useTripData } from '../state/useTripData';
 
@@ -59,11 +60,12 @@ export function BudgetView() {
   const { budget } = view;
 
   return (
-    <Box sx={{ px: 3, pb: 4 }}>
+    <Box sx={{ px: 3, pt: 2, pb: 4 }}>
       <Typography variant="body1" sx={{ mb: 2 }}>
         Spent and pending are what's actually booked; estimated and unplanned are still just the
         plan.
-        {budget.today && ` Pending balances are whatever's still due as of ${budget.today}.`}
+        {budget.today &&
+          ` Pending balances are whatever's still due as of ${formatLongDate(budget.today)}.`}
       </Typography>
       <BudgetStats totals={budget.totals} variant="cards" />
       <CostBasis byBasis={budget.byBasis} travelerCount={view.trip.travelers.length} />

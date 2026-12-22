@@ -1623,18 +1623,6 @@
     "images": []
   },
   {
-    "_id": "7844f396-87d8-498f-925c-3dabc62f8661",
-    "kind": "warning",
-    "text": "Accepting reservations for the 2027 season on December 1, 2026.",
-    "concerns": [
-      {
-        "entity": "transit",
-        "id": "073e15c0-5d67-442d-b89e-0011a5cab44b"
-      }
-    ],
-    "images": []
-  },
-  {
     "_id": "80075801-c64e-4f7d-93fd-0797b7572657",
     "kind": "warning",
     "text": "Accepting reservations for the 2027 season on December 1, 2026.",
@@ -1678,6 +1666,30 @@
       {
         "entity": "stay",
         "id": "stay_kotzebue"
+      }
+    ],
+    "images": []
+  },
+  {
+    "_id": "00d623d0-b135-4afc-827c-a5e7fd7e66ed",
+    "kind": "info",
+    "text": "$9 fee per ticket to change or cancel up to 7 days before departure (until Jun 20, 2027); non-refundable within 7 days of departure.",
+    "concerns": [
+      {
+        "entity": "transit",
+        "id": "073e15c0-5d67-442d-b89e-0011a5cab44b"
+      }
+    ],
+    "images": []
+  },
+  {
+    "_id": "6a91e271-83ef-4450-9fa7-5be2150b9fd9",
+    "kind": "warning",
+    "text": "Check in at the Denali Bus Depot by 5:40 AM (20 min before departure) to collect tickets; bring the confirmation (itinerary 30002Q9WG). Pay the $15 NPS entrance fee there for each person 16+ (Brian, Stacy, Redding: $45). No overnight parking at the depot; park at Riley Creek Day Use Area. Bus returns ~2:00 PM.",
+    "concerns": [
+      {
+        "entity": "transit",
+        "id": "073e15c0-5d67-442d-b89e-0011a5cab44b"
       }
     ],
     "images": []

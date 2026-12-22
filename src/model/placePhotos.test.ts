@@ -184,6 +184,19 @@ describe('resolveImage', () => {
     expect(asked).toEqual([]);
   });
 
+  it('asks Commons for a copy sized to the box', async () => {
+    const { resolveImage } = stubSource(found(PHOTOS));
+    const uri = 'https://commons.wikimedia.org/wiki/Special:FilePath/Road.jpg';
+    const src = async (image: Image, size: 'card' | 'panel' | 'hero') =>
+      (await resolveImage(image, size))?.src;
+    const commons: Image = { uri, credit: null, caption: null };
+    expect(await src(commons, 'card')).toBe(`${uri}?width=250`);
+    expect(await src(commons, 'panel')).toBe(`${uri}?width=960`);
+    expect(await src(commons, 'hero')).toBe(`${uri}?width=1920`);
+    const other: Image = { uri: 'https://example.test/a.jpg', credit: null, caption: null };
+    expect(await src(other, 'card')).toBe(other.uri);
+  });
+
   it("builds the media URL from the place's current photo name, at the asked size", async () => {
     const { asked, peekImage, resolveImage } = stubSource(found(PHOTOS));
     const image = placePrimaryImage('place_resolve');

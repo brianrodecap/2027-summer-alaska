@@ -222,10 +222,6 @@ export function sunAnchoredTimeLabel(timeLabel: string, resolved: SunTimes | nul
 
 // A drive-time/leg duration in minutes, formatted for display — plain
 // "N min" up to 59, "X hr Y min" (or just "X hr" on an even hour) from 60 on.
-// Shared by RouteEditForm's own read-only leg summary, DayTimeline's transit
-// stage rows, and DayMapSidebar's marker InfoWindows — all three show the
-// same Google-Directions-derived minute count and previously each spelled
-// out "N min" unconditionally, which read oddly once a leg passed an hour.
 export function formatMinutes(minutes: number): string {
   if (minutes <= 59) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
@@ -234,8 +230,8 @@ export function formatMinutes(minutes: number): string {
 }
 
 // "~1 hr 5 min · 42 mi" (or just the time when miles isn't known) — the one
-// spelling of a drive stretch shared by RouteEditForm's read-only leg
-// summary, DayTimeline's travel lines and DayMapSidebar's InfoWindows.
+// spelling of a drive stretch shared by the route planner's stops,
+// DayTimeline's travel lines and DayMapSidebar's InfoWindows.
 export function formatTravel(travel: { minutes: number; miles?: number }): string {
   const time = `~${formatMinutes(travel.minutes)}`;
   return travel.miles != null ? `${time} · ${travel.miles} mi` : time;

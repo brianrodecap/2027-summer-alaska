@@ -28,6 +28,7 @@ import {
   activityHeadline,
   formatDateLabel,
   formatTime,
+  routeTitle,
   transitRouteLabel,
 } from '../../model/tripModel';
 import type {
@@ -613,7 +614,7 @@ export function TransitReview({ form, routes }: { form: TransitFormState; routes
         label="Route"
         value={
           route
-            ? transitRouteLabel(route)
+            ? routeTitle(route)
             : `Arrives ${whenLabel(form.arrivesDate, form.arrivesTime) ?? '?'}`
         }
       />

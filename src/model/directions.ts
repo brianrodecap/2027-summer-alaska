@@ -111,7 +111,7 @@ export type DriveLookup = (originId: string, destinationId: string) => Promise<D
 // ---------- a Route's stored travel times ----------
 //
 // Place ID, each place's travel, and each variant's finalTravel
-// are never hand-typed in RouteEditForm — they're re-derived here from Google's
+// are never hand-typed — they're re-derived here from Google's
 // live drive time and distance (via lookupDriveInfo) every time the stop
 // sequence or the route's own From/To changes, walking places[] in its own
 // authoritative order (see route-places-array-order-authoritative) rather
@@ -165,27 +165,6 @@ export async function recomputeVariant(
     finalTravel: finalInfo
       ? { minutes: finalInfo.minutes, miles: finalInfo.miles }
       : variant.finalTravel,
-  };
-}
-
-// Recomputed travel laid onto the route as it stands now. The lookups take a
-// while, and edits made meanwhile (a rename, a note) must survive, so only the
-// travel numbers are taken, and only for a variant whose places, and a route
-// whose ends, are still the ones those numbers were worked out for.
-export function applyTravel(latest: Route, computed: Route): Route {
-  if (latest.from.id !== computed.from.id || latest.to.id !== computed.to.id) return latest;
-  const ids = (v: RouteVariant) => JSON.stringify(v.places.map((p) => p.place?.id ?? null));
-  return {
-    ...latest,
-    variants: latest.variants.map((v) => {
-      const c = computed.variants.find((o) => o.id === v.id);
-      if (!c || ids(c) !== ids(v)) return v;
-      return {
-        ...v,
-        places: v.places.map((p, k) => ({ ...p, travel: c.places[k].travel })),
-        finalTravel: c.finalTravel,
-      };
-    }),
   };
 }
 

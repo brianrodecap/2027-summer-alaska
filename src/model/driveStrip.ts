@@ -1,6 +1,6 @@
 // A drive day's strip: the route's miles and driving time, its stops placed along
 // the road by distance, and how far along the clock says the party is. Pure.
-import { variantColorIndex, variantSplit } from './routePlanner';
+import { driveMinutes, variantColorIndex } from './routePlanner';
 import { orderInstant, type TripClock } from './tripModel';
 import type { EnrichedTransit, Route, RouteVariant } from './types';
 
@@ -58,7 +58,7 @@ export function driveStrip(
   const unmeasured = legs.some((t) => t && t.minutes > 0 && !t.miles);
   const miles = legMiles.reduce((a, b) => a + b, 0);
   if (unmeasured || miles <= 0) return null;
-  const drivingMinutes = variantSplit(variant).drive;
+  const drivingMinutes = driveMinutes(variant);
 
   // The road as pieces: each runs from a time and a distance to the next, and a stop
   // in between holds the distance still.
