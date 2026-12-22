@@ -44,8 +44,8 @@ export function PlanCard({
           display: 'flex',
           alignItems: 'center',
           gap: 0.5,
-          color: `${color}.main`,
-          fontWeight: 900,
+          color: color === 'primary' ? 'primary.light' : 'error.main',
+          fontWeight: 700,
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
         }}

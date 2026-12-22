@@ -82,7 +82,7 @@ export function DayPoster({
             borderRadius: 0.5,
             bgcolor: 'rgba(20,14,6,0.35)',
             fontSize: 11,
-            fontWeight: 900,
+            fontWeight: 700,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
             transform: 'rotate(-3deg)',
@@ -106,7 +106,7 @@ export function DayPoster({
       >
         <PickDayButton
           date={day.date}
-          sx={{ fontSize: 62, fontWeight: 900, lineHeight: 0.82, color: POSTER_GOLD }}
+          sx={{ fontSize: 62, fontWeight: 700, lineHeight: 0.82, color: POSTER_GOLD }}
         >
           {caption.number}
         </PickDayButton>
@@ -115,7 +115,7 @@ export function DayPoster({
             component="div"
             sx={{
               fontSize: 11,
-              fontWeight: 900,
+              fontWeight: 700,
               letterSpacing: '0.18em',
               textTransform: 'uppercase',
             }}

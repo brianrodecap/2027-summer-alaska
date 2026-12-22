@@ -147,7 +147,7 @@ export function ScenarioEditForm({
           select: {
             multiple: true,
             renderValue: (selected) => (
-              <Stack direction="row" spacing={0.5} sx={{ flexWrap: 'wrap' }}>
+              <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
                 {(selected as string[]).map((id) => (
                   <Chip
                     key={id}

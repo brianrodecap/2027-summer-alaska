@@ -120,7 +120,7 @@ function DayThumbnail({ day, tripStart }: { day: Day; tripStart: string | null }
           left: 4,
           bottom: 1,
           fontSize: 15,
-          fontWeight: 900,
+          fontWeight: 700,
           lineHeight: 1,
           color: POSTER_GOLD,
           textShadow: '0 1px 3px rgba(0,0,0,0.6)',
@@ -149,7 +149,7 @@ function DayMarks({ day, bookings }: { day: Day; bookings: Booking[] }) {
             bgcolor: 'warning.main',
             color: 'warning.contrastText',
             fontSize: 10,
-            fontWeight: 900,
+            fontWeight: 700,
             letterSpacing: '0.06em',
           }}
         >

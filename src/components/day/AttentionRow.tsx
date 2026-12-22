@@ -109,7 +109,7 @@ export function AttentionRow({
           bgcolor: 'text.primary',
           color: 'background.default',
           typography: 'caption',
-          fontWeight: 900,
+          fontWeight: 700,
         }}
       >
         <CloseIcon fontSize="small" />
@@ -182,7 +182,7 @@ export function AttentionRow({
           )}
         </Box>
         {item.time && (
-          <Typography variant="caption" sx={{ fontWeight: 900, whiteSpace: 'nowrap' }}>
+          <Typography variant="caption" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
             {item.time}
           </Typography>
         )}

@@ -84,9 +84,14 @@ const DARK_SECONDARY = {
   onContainer: '#f5d8c8',
 };
 
+// Primary as text (`primary.light`). The dark palette's `main` is too dim to read on
+// its grounds, above all a dialog's; the light palette's `main` already reads on cream.
+const PRIMARY_TEXT: Record<PaletteMode, string> = { dark: '#9cc0e4', light: '#2f5f8f' };
+
 const DARK_PALETTE: PaletteOptions = {
   primary: {
     main: '#3f6f9e',
+    light: PRIMARY_TEXT.dark,
     contrastText: '#eaf3fb',
     container: BRAND_NAVY,
     onContainer: '#cfe0f0',
@@ -142,6 +147,7 @@ const LIGHT_SECONDARY = {
 const LIGHT_PALETTE: PaletteOptions = {
   primary: {
     main: '#2f5f8f',
+    light: PRIMARY_TEXT.light,
     contrastText: '#ffffff',
     container: '#d6e6f4',
     onContainer: '#12293f',
@@ -189,6 +195,8 @@ const PALETTES: Record<PaletteMode, PaletteOptions> = {
 };
 
 function buildTheme(mode: PaletteMode) {
+  const primaryText = PRIMARY_TEXT[mode];
+  const selectedText = { '&.Mui-selected': { color: primaryText } };
   return createTheme({
     palette: { mode, ...PALETTES[mode] },
     shape: {
@@ -225,6 +233,42 @@ function buildTheme(mode: PaletteMode) {
           },
         },
       },
+      // Primary text and icon buttons use its `light` tone; fills and outlines keep `main`.
+      MuiButton: {
+        styleOverrides: {
+          root: {
+            variants: [
+              {
+                props: { color: 'primary' },
+                style: {
+                  '--variant-textColor': primaryText,
+                  '--variant-outlinedColor': primaryText,
+                },
+              },
+            ],
+          },
+        },
+      },
+      MuiIconButton: {
+        styleOverrides: {
+          root: { variants: [{ props: { color: 'primary' }, style: { color: primaryText } }] },
+        },
+      },
+      MuiToggleButton: {
+        styleOverrides: {
+          root: {
+            variants: [
+              { props: { color: 'primary' }, style: { '&.Mui-selected': { color: primaryText } } },
+            ],
+          },
+        },
+      },
+      MuiTab: { styleOverrides: { root: selectedText } },
+      MuiBottomNavigationAction: { styleOverrides: { root: selectedText } },
+      MuiFormLabel: {
+        styleOverrides: { root: { '&.Mui-focused:not(.Mui-error)': { color: primaryText } } },
+      },
+      MuiLink: { defaultProps: { color: 'primary.light', underline: 'none' } },
     },
   });
 }

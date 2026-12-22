@@ -92,7 +92,7 @@ export function DateStrip({
               >
                 {cell.weekday}
               </Typography>
-              <Typography component="span" sx={{ fontSize: 22, fontWeight: 900, lineHeight: 1.2 }}>
+              <Typography component="span" sx={{ fontSize: 22, fontWeight: 700, lineHeight: 1.2 }}>
                 {cell.number}
               </Typography>
             </ButtonBase>
@@ -109,7 +109,7 @@ export function DateStrip({
                   transform: 'rotate(180deg)',
                   textAlign: 'center',
                   fontSize: 11,
-                  fontWeight: 900,
+                  fontWeight: 700,
                   letterSpacing: '0.14em',
                   textTransform: 'uppercase',
                   color: POSTER_GOLD,

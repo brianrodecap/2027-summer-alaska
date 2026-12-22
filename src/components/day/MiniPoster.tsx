@@ -30,7 +30,7 @@ export function MiniPoster({
           date={day.date}
           sx={{
             fontSize: 34,
-            fontWeight: 900,
+            fontWeight: 700,
             lineHeight: 1,
             minWidth: TOUCH_TARGET_SX.width,
             color: POSTER_GOLD,
@@ -44,7 +44,7 @@ export function MiniPoster({
             noWrap
             sx={{
               fontSize: 11,
-              fontWeight: 900,
+              fontWeight: 700,
               letterSpacing: '0.14em',
               textTransform: 'uppercase',
             }}

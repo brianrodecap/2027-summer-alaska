@@ -42,7 +42,7 @@ function AlertCard({ alert }: { alert: NwsAlert }) {
             {alert.description}
           </Typography>
           {alert.instruction && (
-            <Typography variant="body2" sx={{ whiteSpace: 'pre-line', fontWeight: 500 }}>
+            <Typography variant="body2" sx={{ whiteSpace: 'pre-line' }}>
               {alert.instruction}
             </Typography>
           )}

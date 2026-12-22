@@ -205,7 +205,7 @@ export function VariantCards({
             border: 2,
             borderStyle: 'dashed',
             borderColor: alpha(palette.primary.main, 0.6),
-            color: 'primary.main',
+            color: 'primary.light',
             fontWeight: 700,
           }}
         >
@@ -224,7 +224,7 @@ export function VariantCards({
                 border: 2,
                 borderStyle: 'solid',
                 borderColor: accent,
-                color: accent,
+                color: 'primary.light',
                 '&.Mui-disabled': { opacity: 0.5 },
               }}
             >

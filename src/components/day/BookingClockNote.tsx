@@ -19,7 +19,7 @@ export function BookingClockNote({
   const note = at ? bookingClockNote(at, bookingZone, placeZone) : null;
   if (!note) return null;
   return (
-    <Typography variant="caption" component="div" sx={{ color: 'tertiary.main', fontWeight: 600 }}>
+    <Typography variant="caption" component="div" sx={{ color: 'tertiary.main', fontWeight: 700 }}>
       {label ? `${label}: ${note}` : note}
     </Typography>
   );

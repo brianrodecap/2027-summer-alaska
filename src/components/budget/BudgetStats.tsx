@@ -29,7 +29,7 @@ export function BudgetStats({
 
   if (variant === 'chips') {
     return (
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap' }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {entries.map(({ bucket, value }) => (
           <Chip
             key={bucket}
@@ -43,7 +43,7 @@ export function BudgetStats({
   }
 
   return (
-    <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap' }}>
+    <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap', rowGap: 1 }}>
       {entries.map(({ bucket, value }) => {
         return (
           <Stack
@@ -54,7 +54,7 @@ export function BudgetStats({
           >
             {renderMaterialIcon(BUDGET_BUCKET_ICON[bucket], { color: 'primary' })}
             <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
                 {value}
               </Typography>
               <Typography variant="caption" color="text.secondary">

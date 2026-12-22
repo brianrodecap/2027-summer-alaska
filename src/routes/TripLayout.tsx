@@ -219,7 +219,7 @@ function TripHero() {
       <Typography variant="h4" sx={{ mb: 1.5 }}>
         {trip.name}
       </Typography>
-      <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {view.dateRange && (
           <Chip
             label={formatTripDateChip(view.dateRange, tripDayCount(view.dateRange))}

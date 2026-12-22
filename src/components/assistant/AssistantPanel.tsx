@@ -507,7 +507,7 @@ export function AssistantPanel({ focusDay, onClose, fitViewport = false }: Assis
           </Alert>
         )}
         {focusDay && (
-          <Typography variant="caption" color="primary">
+          <Typography variant="caption" color="primary.light">
             Looking at {focusDay.dateLabel}
           </Typography>
         )}
