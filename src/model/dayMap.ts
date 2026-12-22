@@ -33,6 +33,7 @@ import {
   diffMinutesIso,
   findNextResolvableStop,
   MAX_ROUTE_WAYPOINTS,
+  openRows,
   portCallNodeKey,
   portCallUnderway,
   type RouteStop,
@@ -52,7 +53,6 @@ import type {
   PortCall,
   RouteStage,
   StayRelation,
-  StayRow,
   Transit,
   TransitBoundaryRow,
 } from './types';
@@ -213,26 +213,10 @@ function rowVisits(row: DayRow): DayVisit[] {
   }
 }
 
-// Every Transit a row list (and its active boxes) touches.
-function transitsIn(rows: DayRow[], into = new Map<string, EnrichedTransit>()) {
-  for (const row of rows) {
-    if (row.type === 'transit') into.set(row.transit._id, row.transit);
-    else if (row.type === 'box') {
-      for (const track of row.tracks) if (track.active) transitsIn(track.rows, into);
-    }
-  }
-  return into;
-}
-
-// Every stay row a row list (and its active boxes) shows, as transitsIn reads transits.
-function staysIn(rows: DayRow[]): StayRow[] {
-  return rows.flatMap((row) =>
-    row.type === 'stay'
-      ? [row]
-      : row.type === 'box'
-        ? row.tracks.flatMap((track) => (track.active ? staysIn(track.rows) : []))
-        : [],
-  );
+// Every Transit a day's open rows touch.
+function transitsIn(rows: DayRow[]): Map<string, EnrichedTransit> {
+  const transits = openRows(rows).filter((row) => row.type === 'transit');
+  return new Map(transits.map(({ transit }) => [transit._id, transit]));
 }
 
 // One end of a ship call, as the map visits it: at the call's place, when its
@@ -306,7 +290,7 @@ export function buildDayVisits({ date, rows, index }: DayVisitsInput): DayVisits
   // stay cards read it): its dock, reached the day before or left the day after,
   // bookends the trips ashore it holds today.
   const dayEnd = `${addDaysStr(date, 1)}T00:00`;
-  for (const row of staysIn(rows)) {
+  for (const row of openRows(rows).filter((row) => row.type === 'stay')) {
     if (row.relation !== 'Staying') continue;
     const events = index.byStay.get(row.stay._id) ?? [];
     for (const [at, phase, into] of [

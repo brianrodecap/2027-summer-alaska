@@ -1,4 +1,5 @@
 import { bookingById } from './bookings';
+import { openRows } from './tripModel';
 import type { Booking, DayRow } from './types';
 
 // Whether a day's bookings are all made: 'booked' when every booking its entries point
@@ -7,12 +8,9 @@ import type { Booking, DayRow } from './types';
 // booking document, and a stay only on the day it checks in.
 export type DayBookingState = 'booked' | 'todo' | null;
 
-function bookingIdsIn(rows: DayRow[], ids: Set<string>) {
-  for (const row of rows) {
-    if (row.type === 'box') {
-      for (const track of row.tracks) bookingIdsIn(track.rows, ids);
-      continue;
-    }
+function bookingIdsIn(rows: DayRow[]): Set<string> {
+  const ids = new Set<string>();
+  for (const row of openRows(rows)) {
     // A stay's booking is the day's to make only on the day it begins: on the days
     // after it is the one already made, and on its last day it is the one slept in.
     if (row.type === 'stay' && row.relation !== 'Check in' && row.relation !== 'Overnight')
@@ -22,11 +20,11 @@ function bookingIdsIn(rows: DayRow[], ids: Set<string>) {
       row.type === 'activity' ? row.activity : row.type === 'stay' ? row.stay : row.transit;
     if (entity.bookingId) ids.add(entity.bookingId);
   }
+  return ids;
 }
 
 export function dayBookingState(day: { rows: DayRow[] }, bookings: Booking[]): DayBookingState {
-  const ids = new Set<string>();
-  bookingIdsIn(day.rows, ids);
+  const ids = bookingIdsIn(day.rows);
   // A cancelled booking is not one still to make.
   const statuses = [...ids]
     .flatMap((id) => bookingById(bookings, id)?.status ?? [])

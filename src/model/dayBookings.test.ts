@@ -18,7 +18,8 @@ const transitRow = (bookingId: string | null) =>
   ({ type: 'transit', transit: { bookingId } }) as unknown as DayRow;
 const portRow = (bookingId: string | null) =>
   ({ type: 'port', stay: { bookingId } }) as unknown as DayRow;
-const boxRow = (...rows: DayRow[]) => ({ type: 'box', tracks: [{ rows }] }) as unknown as DayRow;
+const boxRow = (...rows: DayRow[]) =>
+  ({ type: 'box', tracks: [{ active: true, rows }] }) as unknown as DayRow;
 
 const state = (rows: DayRow[], ...bookings: Booking[]) => dayBookingState({ rows }, bookings);
 

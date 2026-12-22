@@ -1588,6 +1588,14 @@ export function deriveSummary(
 
 // ---------- Activities of a day's rows ----------
 
+// A day's rows with each scenario box replaced by the rows of its open tabs.
+export function openRows(rows: DayRow[]): Exclude<DayRow, { type: 'box' }>[] {
+  return rows.flatMap((row) => {
+    if (row.type !== 'box') return [row];
+    return row.tracks.flatMap((track) => (track.active ? openRows(track.rows) : []));
+  });
+}
+
 function activitiesOf(rows: DayRow[]): EnrichedActivity[] {
   return rows.flatMap((row) => (row.type === 'activity' ? [row.activity] : []));
 }
@@ -2267,7 +2275,7 @@ export function activityWarnings(
   ];
 }
 
-const portCallAt = (call: PortCall) => call.arrivesAt ?? call.departsAt ?? '';
+export const portCallAt = (call: PortCall) => call.arrivesAt ?? call.departsAt ?? '';
 
 // The stays an activity can be judged against: a stay that belongs to another
 // scenario branch isn't where it happens.

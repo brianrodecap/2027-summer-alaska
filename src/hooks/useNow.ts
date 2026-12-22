@@ -40,3 +40,9 @@ export function useNowOn(date: string | undefined, clock: TripClock | undefined)
     return date && clock && isTodayOn(date, now, clock) ? Math.floor(now / 60_000) * 60_000 : null;
   });
 }
+
+// Whether the clock has passed a moment, on whatever date is shown; re-renders only
+// when the answer changes.
+export function useHasPassed(passedAt: (now: number) => boolean): boolean {
+  return useSyncExternalStore(subscribe, () => passedAt(Date.now()));
+}
