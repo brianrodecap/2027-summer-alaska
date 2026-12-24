@@ -59,7 +59,7 @@ const CLIMATE_WINDOW_DAYS = 3;
 // Versions this file's own persisted cache entries (climate averages) — see
 // placeCoordinates.ts/elevation.ts for their own independent versions of the
 // same idea, since coordinates/elevation moved out to their own modules.
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 
 // Climate history shifts slowly — a month is a comfortable margin against
 // re-pulling the whole archive every single session, while still picking up
