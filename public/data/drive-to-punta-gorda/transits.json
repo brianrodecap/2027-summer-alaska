@@ -1,8 +1,8 @@
 [
   {
-    "_id": "transit_ct_punta_gorda",
+    "_id": "transit_quaddick_hartford",
     "legId": "f04bb64c-679f-4d46-8b14-d9b22f2bae18",
-    "journeyId": null,
+    "journeyId": "journey_drive_south",
     "scenarioId": null,
     "mode": "drive",
     "travelers": null,
@@ -12,11 +12,35 @@
       "timeZone": "America/New_York"
     },
     "to": {
+      "id": null,
+      "label": "Hartford, CT",
+      "timeZone": "America/New_York"
+    },
+    "departsAt": "2026-12-24T18:00",
+    "arrivesAt": "2026-12-24T19:15",
+    "routeId": null,
+    "routeVariant": null,
+    "bookingId": null,
+    "images": []
+  },
+  {
+    "_id": "transit_hartford_punta_gorda",
+    "legId": "f04bb64c-679f-4d46-8b14-d9b22f2bae18",
+    "journeyId": "journey_drive_south",
+    "scenarioId": null,
+    "mode": "drive",
+    "travelers": null,
+    "from": {
+      "id": null,
+      "label": "Hartford, CT",
+      "timeZone": "America/New_York"
+    },
+    "to": {
       "id": "ChIJix0_xL1l24gRZ8tSCiHyd8g",
       "label": "Publix at Crescent B Commons, Babcock Ranch",
       "timeZone": "America/New_York"
     },
-    "departsAt": "2026-12-24T18:00",
+    "departsAt": "2026-12-24T19:15",
     "arrivesAt": "2026-12-25T16:00",
     "routeId": null,
     "routeVariant": null,
