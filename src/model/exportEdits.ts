@@ -14,14 +14,19 @@ import type {
   TripsIndexEntry,
 } from './types';
 
-function downloadJson(filename: string, data: unknown): void {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  // Revoked later: Safari cancels the download if the URL goes away first.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadJson(filename: string, data: unknown): void {
+  const json = JSON.stringify(data, null, 2);
+  downloadBlob(filename, new Blob([json], { type: 'application/json' }));
 }
 
 // The complete per-trip file set, shared by exportNewTrip and
