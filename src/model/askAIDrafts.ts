@@ -486,6 +486,7 @@ interface ProposedRoutePlace {
 }
 
 export interface ProposedRouteVariant {
+  id?: string; // the route's variant this revises
   tone: string;
   label: string;
   places: ProposedRoutePlace[];
@@ -526,11 +527,15 @@ export const PROPOSE_ROUTE_PROPERTIES = {
     description:
       'The ways to drive it. Exactly one has tone "direct" (the default path, waypoints only); any ' +
       'others are "scenic". Required for a new route. When changing a route, list only the variants ' +
-      'that change or are new: one with the same tone and label (or the only one of its tone) is ' +
-      'replaced, any other is added, and variants you leave out stay as they are.',
+      'that change or are new: one with an existing variant’s id (else the same tone and label, or ' +
+      'the only one of its tone) replaces it, any other is added, and variants you leave out stay as they are.',
     items: {
       type: 'object',
       properties: {
+        id: {
+          type: 'string',
+          description: 'The id of the existing variant this revises. Omit for a new variant.',
+        },
         tone: { type: 'string', enum: [DEFAULT_ROUTE_TONE, 'scenic'] },
         label: { type: 'string', description: 'Short tab label, e.g. "Via Hatcher Pass".' },
         places: {
@@ -602,6 +607,15 @@ export function parseRoute(
     if (typeof v?.label !== 'string' || !v.label || typeof v.tone !== 'string') {
       throw new ToolInputError('Each variant needs a tone and a label.');
     }
+    const ids = check.data.routes.find((r) => r._id === raw.routeId)?.variants.map((o) => o.id);
+    // An unknown routeId is reported when the route is resolved.
+    if (v.id !== undefined && (!raw.routeId || (ids && !ids.includes(v.id)))) {
+      throw new ToolInputError(
+        ids
+          ? `No variant "${String(v.id)}" on this route (it has ${ids.join(', ')}). Omit id for a new variant.`
+          : 'A new route’s variants take no id.',
+      );
+    }
     if (!Array.isArray(v.places)) throw new ToolInputError('Each variant needs a places list.');
     for (const p of v.places) {
       if (p?.kind !== 'waypoint' && p?.kind !== 'via') {
@@ -661,13 +675,14 @@ function buildVariant(spec: ProposedRouteVariant, existing?: RouteVariant): Rout
   };
 }
 
-// The existing variant a proposed one revises: same tone and label, else the only
-// variant of that tone. Never the first of several by array position — a route can
+// The existing variant a proposed one revises: the one whose id it names, else the same
+// tone and label, else the only variant of that tone. Never the first of several by array position — a route can
 // have more than one scenic variant.
 function matchingVariant(
   variants: RouteVariant[],
-  spec: Pick<RouteVariant, 'tone' | 'label'>,
+  spec: Pick<ProposedRouteVariant, 'id' | 'tone' | 'label'>,
 ): RouteVariant | undefined {
+  if (spec.id) return variants.find((v) => v.id === spec.id);
   const sameTone = variants.filter((v) => v.tone === spec.tone);
   return (
     sameTone.find((v) => sameName(v.label, spec.label)) ??

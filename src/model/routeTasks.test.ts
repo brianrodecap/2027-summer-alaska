@@ -36,7 +36,9 @@ describe('routeTaskQuestion', () => {
     },
   );
   it('asks about the variant being edited, but for a scenic one asks for a new variant', () => {
-    expect(routeTaskQuestion('waypoints', route, variant)).toContain('variant "Via Hope"');
+    expect(routeTaskQuestion('waypoints', route, variant)).toContain(
+      'variant "Via Hope" (id scenic)',
+    );
     expect(routeTaskQuestion('waypoints', route, variant)).toContain(
       'a drive from Anchorage to Seward meets them',
     );
