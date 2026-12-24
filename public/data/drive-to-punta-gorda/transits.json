@@ -8,12 +8,12 @@
     "travelers": null,
     "from": {
       "id": null,
-      "label": "Connecticut",
+      "label": "Thompson, CT",
       "timeZone": "America/New_York"
     },
     "to": {
-      "id": "ChIJT1pnRv5k24gRRbXUfU0BEQ4",
-      "label": "16440 Palmetto St, Punta Gorda, FL",
+      "id": "ChIJix0_xL1l24gRZ8tSCiHyd8g",
+      "label": "Publix at Crescent B Commons, Babcock Ranch",
       "timeZone": "America/New_York"
     },
     "departsAt": "2026-12-24T18:00",
