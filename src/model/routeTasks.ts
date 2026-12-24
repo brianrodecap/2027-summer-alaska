@@ -18,11 +18,12 @@ export function routeTaskQuestion(task: RouteTask, route: Route, variant: RouteV
       ? ''
       : ' Its start and end are not resolved places yet: also give from and to, each with the placeId from search_places.';
   const keep = `Keep its current places, add yours in the order a drive from ${route.from.label} to ${route.to.label} meets them, and give only that variant.${ends}`;
+  const named = `the ${variant.tone} variant "${variant.label}" (id ${variant.id})`;
   switch (task) {
     case 'waypoints':
-      return `Suggest up to three waypoints for the ${variant.tone} variant "${variant.label}" of ${of}: real stops along the way. ${keep} ${RULES}`;
+      return `Suggest up to three waypoints for ${named} of ${of}: real stops along the way. ${keep} ${RULES}`;
     case 'vias':
-      return `Suggest vias for the ${variant.tone} variant "${variant.label}" of ${of} that steer it onto the road it should follow, only where the drive needs them. ${keep} ${RULES}`;
+      return `Suggest vias for ${named} of ${of} that steer it onto the road it should follow, only where the drive needs them. ${keep} ${RULES}`;
     case 'scenic':
       return `Suggest a scenic variant for ${of}, beside the variants it has: tone "scenic", a label naming its road, and the waypoints and vias that make it. Give only that variant. ${RULES}`;
   }

@@ -589,6 +589,27 @@ describe('routes', () => {
     expect(variants[0]).toEqual(existing.variants[0]);
   });
 
+  it('revises the variant named by id, even renamed', () => {
+    const variants = revise([{ id: 'coast', tone: 'scenic', label: 'Shoreline', places: [] }]);
+    expect(variants.map((v) => v.label)).toEqual(['Highway', 'Shoreline', 'Pass']);
+    expect(variants[1].id).toBe('coast');
+  });
+
+  it('refuses an id the route does not have, or any id on a new route', () => {
+    const spec = { id: 'gone', tone: 'scenic', label: 'Coast', places: [] };
+    expect(() => parse({ summary: 's', routeId: 'route_a', variants: [spec] })).toThrow(
+      /No variant "gone" on this route \(it has .*coast/,
+    );
+    expect(() =>
+      parse({
+        summary: 's',
+        from: { label: 'A', placeId: 'a' },
+        to: { label: 'B', placeId: 'p_b' },
+        variants: [spec],
+      }),
+    ).toThrow(/take no id/);
+  });
+
   it('adds a variant that revises none, and renames the only one of its tone', () => {
     const variants = revise([
       { tone: 'scenic', label: 'Glacier', places: [] },
