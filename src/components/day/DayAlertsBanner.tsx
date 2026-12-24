@@ -6,14 +6,13 @@ import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 
-import type { NwsAlert } from '../../model/nwsAlerts';
-import { formatTime } from '../../model/tripModel';
+import { alertEndLabel, type NwsAlert } from '../../model/nwsAlerts';
 import type { Day } from '../../model/types';
 import { severityColor } from './alertColor';
 import { useAttentionNow } from './useAttentionNow';
 import { useDayAlerts } from './useDayAlerts';
 
-function AlertCard({ alert }: { alert: NwsAlert }) {
+function AlertCard({ alert, date }: { alert: NwsAlert; date: string }) {
   const [expanded, setExpanded] = useState(false);
   const { palette } = useTheme();
   const color = severityColor(alert.severity, palette);
@@ -34,7 +33,7 @@ function AlertCard({ alert }: { alert: NwsAlert }) {
       <Typography variant="body2">
         {alert.headline ?? alert.description}
         {' — until '}
-        {formatTime(alert.expires)}
+        {alertEndLabel(alert, date)}
       </Typography>
       {expanded && (
         <Stack spacing={1} sx={{ mt: 1 }}>
@@ -72,7 +71,7 @@ function Alerts({ day }: { day: Day }) {
   return (
     <Stack spacing={1} sx={{ px: 2, pt: 2 }}>
       {alerts.map((alert) => (
-        <AlertCard key={alert.id} alert={alert} />
+        <AlertCard key={alert.id} alert={alert} date={day.date} />
       ))}
     </Stack>
   );

@@ -522,6 +522,11 @@ export function formatTime(iso: string): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')}${ampm}`;
 }
 
+// A time, led by its date where that isn't plain from context.
+export function timeLabel(iso: string, withDate: boolean): string {
+  return withDate ? `${formatDateLabel(dateOnly(iso))}, ${formatTime(iso)}` : formatTime(iso);
+}
+
 export function formatMoney(cost: Money | null | undefined): string | null {
   if (!cost) return null;
   return cost.amount.toLocaleString('en-US', { style: 'currency', currency: cost.currency });
