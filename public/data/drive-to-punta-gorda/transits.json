@@ -1,0 +1,26 @@
+[
+  {
+    "_id": "transit_ct_punta_gorda",
+    "legId": "f04bb64c-679f-4d46-8b14-d9b22f2bae18",
+    "journeyId": null,
+    "scenarioId": null,
+    "mode": "drive",
+    "travelers": null,
+    "from": {
+      "id": null,
+      "label": "Connecticut",
+      "timeZone": "America/New_York"
+    },
+    "to": {
+      "id": "ChIJT1pnRv5k24gRRbXUfU0BEQ4",
+      "label": "16440 Palmetto St, Punta Gorda, FL",
+      "timeZone": "America/New_York"
+    },
+    "departsAt": "2026-12-24T18:00",
+    "arrivesAt": "2026-12-25T16:00",
+    "routeId": null,
+    "routeVariant": null,
+    "bookingId": null,
+    "images": []
+  }
+]
