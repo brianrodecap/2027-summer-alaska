@@ -21,7 +21,7 @@ import {
   photoMediaUrl,
   placePhotoImage,
 } from '../../model/placePhotos';
-import type { PlaceAuthorAttribution, PlacePhoto } from '../../model/places';
+import { type PlaceAuthorAttribution, placePhone, type PlacePhoto } from '../../model/places';
 import type { Image, Place } from '../../model/types';
 import { useTripData } from '../../state/useTripData';
 import { TripDayContext } from '../day/tripDayContext';
@@ -253,6 +253,7 @@ export function PlacePanel({
             ? 'Live details unavailable right now.'
             : 'Add your Google API key in Settings.'}
         </Typography>
+        {place.phone && <PhoneLine phone={place.phone} />}
         <Link href={placeSearchUrl(place)} target="_blank" rel="noopener">
           Search Google Maps
         </Link>
@@ -260,6 +261,7 @@ export function PlacePanel({
     );
   }
 
+  const phone = placePhone(details, place);
   // The day's own hours, with "Open now" only on today's date; the week folds below.
   const hours = details.regularOpeningHours;
   const weekLines = hours?.weekdayDescriptions;
@@ -277,7 +279,7 @@ export function PlacePanel({
           <Typography variant="body2">{details.formattedAddress}</Typography>
         </Stack>
       )}
-      {details.phone && <PhoneLine phone={details.phone} />}
+      {phone && <PhoneLine phone={phone} />}
       {/* No Places API field for email, live or otherwise — shown from the
           fallback captured at document-import time regardless of whether
           this place has since been resolved to a real id. */}

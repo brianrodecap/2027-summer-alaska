@@ -12,6 +12,7 @@ import { isOpenBooking } from '../../model/bookings';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
 import { type Glance, glanceFor } from '../../model/glance';
 import { dayLegs } from '../../model/listHops';
+import { placePhone } from '../../model/places';
 import type { RowItem } from '../../model/rowItem';
 import { stayName, stayRoom } from '../../model/stayPlaces';
 import { addDaysStr, dateOnly } from '../../model/tripModel';
@@ -60,9 +61,7 @@ function TonightCard({
 }) {
   const place = stay.lodging?.place;
   const { details } = usePlaceDetails(place?.id ?? null);
-  // Google's number when it can be had, else the one recorded with the booking, so
-  // there is still someone to call with no signal.
-  const phone = details?.phone ?? place?.phone;
+  const phone = placePhone(details, place);
   const { booking } = stay;
   // An unconfirmed room says so ahead of what is owed on it.
   const payment =
