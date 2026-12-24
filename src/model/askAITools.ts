@@ -305,12 +305,16 @@ export async function runReadTool(
       const date = isoDate(input);
       const day = dayFor(ctx, date);
       // Readings lost to a weak signal don't cost the ones that arrived.
+      let note: string | undefined;
       const weather = await getDayWeather(day, ctx.today).catch((err: unknown) => {
-        if (err instanceof PartlyOffline && err.value) return err.value as DayWeather;
+        if (err instanceof PartlyOffline && err.value) {
+          note = 'Some readings could not be fetched (no connection); a null may be one of them.';
+          return err.value as DayWeather;
+        }
         throw err;
       });
       if (!weather) return `No weather is available for ${date} (no resolvable place that day).`;
-      return JSON.stringify({ date, location: day.location, ...weather });
+      return JSON.stringify({ date, location: day.location, ...weather, note });
     }
 
     case 'get_travel_time': {

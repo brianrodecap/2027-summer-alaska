@@ -6,6 +6,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 
+import { useHasPassed } from '../../hooks/useNow';
 import { alertEndLabel, type NwsAlert } from '../../model/nwsAlerts';
 import type { Day } from '../../model/types';
 import { severityColor } from './alertColor';
@@ -16,6 +17,9 @@ function AlertCard({ alert, date }: { alert: NwsAlert; date: string }) {
   const [expanded, setExpanded] = useState(false);
   const { palette } = useTheme();
   const color = severityColor(alert.severity, palette);
+  // An alert loaded earlier goes once its event has ended.
+  const ended = useHasPassed((now) => Date.parse(alert.ends) <= now);
+  if (ended) return null;
   return (
     <Alert
       icon={<WarningAmberIcon sx={{ color }} />}
@@ -69,7 +73,7 @@ function Alerts({ day }: { day: Day }) {
   const { alerts } = useDayAlerts(day);
   if (!alerts.length) return null;
   return (
-    <Stack spacing={1} sx={{ px: 2, pt: 2 }}>
+    <Stack spacing={1} sx={{ px: 2, pt: 2, '&:empty': { display: 'none' } }}>
       {alerts.map((alert) => (
         <AlertCard key={alert.id} alert={alert} date={day.date} />
       ))}
