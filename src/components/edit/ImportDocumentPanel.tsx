@@ -4,7 +4,7 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { DOCUMENT_ACCEPT, importErrorMessage, type QueuedImport } from '../../model/documentImport';
 import { type Entity, findByKind } from '../../model/editForms';
@@ -88,6 +88,13 @@ export function ImportDocumentPanel({ onClose }: ImportDocumentPanelProps) {
   // Each update's entry as it stood when the import read it, so the summary
   // keeps saying what changes however the trip moves while it's open.
   const [before, setBefore] = useState<ReadonlyMap<string, Entity | null>>(new Map());
+
+  // The list of changes renders below the conversation's fold, so its buttons are
+  // brought into view once the document has been read.
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    actions.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [result]);
 
   const handleExtract = async () => {
     if (!file || !data || !view) return;
@@ -196,7 +203,7 @@ export function ImportDocumentPanel({ onClose }: ImportDocumentPanelProps) {
               before={before.get(draft.entity._id) ?? null}
             />
           ))}
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box ref={actions} sx={{ display: 'flex', gap: 1 }}>
             <Button size="small" onClick={handleDownloadOriginal}>
               Download original file
             </Button>
