@@ -63,10 +63,18 @@ export interface OpenMeteoEnv {
   sleep: (ms: number) => Promise<void>;
 }
 
-// The client answers null when it gave up (a spent quota, or an error that outlasted
-// the retries). A caller that keeps its result across visits throws this instead,
-// so the gap isn't what gets kept.
-export const noAnswer = () => new Error('Open-Meteo gave no answer');
+// What the client throws when there is no answer to be had for now: a spent quota, a
+// refused request, or an error that outlasted the retries. Thrown, so that no
+// caller's cache keeps the gap.
+export class NoAnswer extends Error {
+  constructor() {
+    super('Open-Meteo gave no answer');
+  }
+}
+
+// How long a request that outlasted its retries isn't sent again, so that repeat
+// asks don't hold the queue through the same backoff.
+const GIVE_UP_HOLD_MS = 5 * 60 * 1000;
 
 // One queue and one quota-cooldown state per client; the app shares the one
 // below.
@@ -97,33 +105,41 @@ export function createOpenMeteoClient(env: OpenMeteoEnv) {
   }
 
   let quotaBlockedUntil = 0;
+  const givenUpUntil = new Map<string, number>();
 
   // Raw-JSON fetch/retry/cooldown, shared by every Open-Meteo-family host
   // (forecast/archive, air-quality, marine) — each has its own rate limit, but
   // they all speak the same "429, or a JSON body with an `error`/`reason`"
-  // shape, so one retry ladder and one quota-cooldown check covers all of them.
+  // shape (a failing server may send neither), so one retry ladder and one quota-cooldown check covers all of them.
   async function fetchOpenMeteoJsonWithRetry(url: string, attempt = 0): Promise<unknown> {
     const res = await env.fetch(url);
     const json = await res.json().catch(() => null);
-    if ((json as { error?: boolean } | null)?.error) {
+    // A refused request (a date out of range, say) would only be refused again.
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) throw new NoAnswer();
+    const failing = res.status === 429 || res.status >= 500;
+    if (failing || (json as { error?: boolean } | null)?.error) {
       const now = env.now();
-      const cooldown = cooldownForReason((json as { reason?: string }).reason ?? '', now);
+      const cooldown = cooldownForReason((json as { reason?: string } | null)?.reason ?? '', now);
       if (cooldown !== null) {
         quotaBlockedUntil = now + cooldown;
-        return null;
+        throw new NoAnswer();
       }
       if (attempt < 9) {
         await env.sleep(Math.min(1000 * 2 ** attempt, 20_000));
         return fetchOpenMeteoJsonWithRetry(url, attempt + 1);
       }
-      return null;
+      givenUpUntil.set(url, env.now() + GIVE_UP_HOLD_MS);
+      throw new NoAnswer();
     }
-    if (!res.ok) throw new Error(`Open-Meteo error ${res.status}`);
+    // An unreadable body (a sign-in page on ship Wi-Fi, say) is no answer either.
+    if (!res.ok || json === null) throw new NoAnswer();
     return json;
   }
 
   function fetchOpenMeteoJson(url: string): Promise<unknown> {
-    if (env.now() < quotaBlockedUntil) return Promise.resolve(null);
+    if (env.now() < Math.max(quotaBlockedUntil, givenUpUntil.get(url) ?? 0)) {
+      return Promise.reject(new NoAnswer());
+    }
     return runQueued(() => fetchOpenMeteoJsonWithRetry(url));
   }
 

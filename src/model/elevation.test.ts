@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createElevationClient } from './elevation';
+import { NoAnswer } from './openMeteoClient';
 
 describe('an elevation client, with no network', () => {
   it('reads a place’s ground height in feet, once per place', async () => {
@@ -20,9 +21,12 @@ describe('an elevation client, with no network', () => {
 
   it('saves nothing when Open-Meteo gives no answer, and asks again', async () => {
     const saved: unknown[] = [];
-    let answer: unknown = null; // what a spent quota returns
+    let answer: unknown = null; // none yet, as when the quota is spent
     const { getElevationFt } = createElevationClient({
-      fetchJson: async () => answer,
+      fetchJson: async () => {
+        if (!answer) throw new NoAnswer();
+        return answer;
+      },
       coordinates: async () => ({ lat: 63.7, lng: -148.9 }),
       persist: async (_key, _ttl, compute) => {
         const value = await compute();

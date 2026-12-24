@@ -6,11 +6,11 @@
 // is refetched on every visit, so it's only ever as of whenever the site is
 // opened, never baked in as of whenever this code shipped.
 import { hasGoogleApiKey } from '../config/apiKeys';
-import { memoizeAsync } from './asyncCache';
+import { isOfflineError, memoizeAsync, PartlyOffline } from './asyncCache';
 import { METERS_PER_MILE } from './directions';
 import { persisted } from './idbCache';
 import { parseIsoDateUTC, parseMonthDayUTC } from './isoDate';
-import { fetchOpenMeteoJson, noAnswer } from './openMeteoClient';
+import { fetchOpenMeteoJson, NoAnswer } from './openMeteoClient';
 import { type Coordinates, coordKey, getCoordinates } from './placeCoordinates';
 import { daySun, type SunTimes, sunTimes } from './sunTimes';
 import { addDaysStr, isKnownZone, wallClockIn, wallClockMs } from './tripModel';
@@ -320,7 +320,7 @@ export function createWeatherClient(env: WeatherEnv) {
           `&temperature_unit=fahrenheit&timezone=auto`;
         const daily = await fetchOpenMeteoDaily<DailyBlock>(url);
         // These are kept for a month, so a missing year fails the lot.
-        if (!daily) throw noAnswer();
+        if (!daily) throw new Error('Open-Meteo sent no days');
         const days = daily.time.map((date, i) => ({
           monthDay: date.slice(5),
           highF: daily.temperature_2m_max[i],
@@ -367,7 +367,11 @@ export function createWeatherClient(env: WeatherEnv) {
     const coords = await env.coordinates(placeId);
     const daysAway = daysFromToday(date, today);
     if (daysAway >= 0 && daysAway < FORECAST_WINDOW_DAYS) {
-      const forecast = await fetchForecastDay(coords, date, today);
+      // With no answer the average stands in, and the next ask tries the forecast again.
+      const forecast = await fetchForecastDay(coords, date, today).catch((err: unknown) => {
+        if (err instanceof NoAnswer) return null;
+        throw err;
+      });
       if (forecast) return forecast;
     }
     const monthDay = date.slice(5);
@@ -419,7 +423,7 @@ export function createWeatherClient(env: WeatherEnv) {
         `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${coords.lat}&longitude=${coords.lng}` +
         `&hourly=us_aqi&timezone=auto&start_date=${date}&end_date=${date}`;
       return env.fetchJson(url).then((json) => {
-        const values = (json as { hourly?: { us_aqi?: (number | null)[] } } | null)?.hourly?.us_aqi;
+        const values = (json as { hourly?: { us_aqi?: (number | null)[] } }).hourly?.us_aqi;
         const valid = (values ?? []).filter((v): v is number => v !== null);
         return valid.length ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : null;
       });
@@ -487,21 +491,28 @@ export function createWeatherClient(env: WeatherEnv) {
     // marine are separate API hosts entirely, so they're fetched alongside
     // (not gated behind) the sunrise/sunset/temperature places resolving.
     const resolved = new Map<string, PlaceForecast | null>();
+    let offline = false;
+    const missing = (err: unknown) => {
+      offline ||= isOfflineError(err);
+      return null;
+    };
     const [settled, aqi, marine] = await Promise.all([
       Promise.allSettled(
         uniqueIds.map(async (id) => [id, await getPlaceWeather(id, day.date, today)] as const),
       ),
       // Each of these degrades alone too: a failed one is just a missing reading.
-      getAirQuality(weatherId, day.date, today).catch(() => null),
-      getWaveHeightFt(day.aboard ? weatherId : null, day.date, today).catch(() => null),
+      getAirQuality(weatherId, day.date, today).catch(missing),
+      getWaveHeightFt(day.aboard ? weatherId : null, day.date, today).catch(missing),
     ]);
     for (const outcome of settled) {
       if (outcome.status === 'fulfilled') resolved.set(...outcome.value);
+      else missing(outcome.reason);
     }
     // Every place's lookup failing (no signal) is a failure the caller can retry,
     // not a day without weather.
     const [first] = settled;
-    if (first?.status === 'rejected' && settled.every((o) => o.status === 'rejected')) {
+    // With no signal, whatever did arrive is still shown (below).
+    if (!offline && first?.status === 'rejected' && settled.every((o) => o.status === 'rejected')) {
       throw first.reason;
     }
 
@@ -509,10 +520,11 @@ export function createWeatherClient(env: WeatherEnv) {
     const sunsetWeather = sunsetId ? resolved.get(sunsetId) : null;
     const tempWeather = weatherId ? resolved.get(weatherId) : null;
     if (!sunriseWeather && !sunsetWeather && !tempWeather && aqi === null && marine === null) {
+      if (offline) throw new PartlyOffline(null);
       return null;
     }
 
-    return {
+    const weather = {
       ...daySun(sunriseWeather ?? null, sunsetWeather ?? null),
       highF: tempWeather?.highF ?? null,
       lowF: tempWeather?.lowF ?? null,
@@ -524,6 +536,8 @@ export function createWeatherClient(env: WeatherEnv) {
       aqi,
       waveHeightFt: marine,
     };
+    if (offline) throw new PartlyOffline(weather);
+    return weather;
   }
 
   return { getDayWeather, getPlaceTemperature, getPlaceSunriseSunset };

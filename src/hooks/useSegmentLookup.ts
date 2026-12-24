@@ -1,5 +1,5 @@
-import { isOfflineError } from '../model/asyncCache';
-import { EMPTY_MAP, PartlyOffline, useKeyedAsync } from './useKeyedAsync';
+import { isOfflineError, PartlyOffline } from '../model/asyncCache';
+import { EMPTY_MAP, useKeyedAsync } from './useKeyedAsync';
 
 export interface SegmentLookupResult<T> {
   value: Map<string, T>;

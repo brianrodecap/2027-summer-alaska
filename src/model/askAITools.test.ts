@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TEST_TODAY } from '../test/today';
 import { describeDay, runReadTool, ToolInputError } from './askAITools';
+import { PartlyOffline } from './asyncCache';
 import { noPlaceSearches } from './proposals';
 import type { Day, TripData, TripView } from './types';
+import { getDayWeather } from './weather';
+
+vi.mock('./weather', () => ({ getDayWeather: vi.fn() }));
 
 // Synthetic live-day rows: only the fields describeDay reads are filled in.
 const activityRow = {
@@ -197,6 +201,15 @@ describe('runReadTool', () => {
   it('rejects a missing or malformed field as a correctable input error', async () => {
     await expect(runReadTool('get_entity', {}, ctx)).rejects.toBeInstanceOf(ToolInputError);
     await expect(runReadTool('get_weather', { date: '7/14' }, ctx)).rejects.toThrow('YYYY-MM-DD');
+  });
+
+  it('reports the readings that arrived when another was lost to no signal', async () => {
+    vi.mocked(getDayWeather).mockRejectedValueOnce(new PartlyOffline({ highF: 61 }));
+    const day = { date: '2027-07-14', location: 'Seward' } as unknown as Day;
+    const withDay = { ...ctx, byDate: new Map([[day.date, day]]) };
+    await expect(runReadTool('get_weather', { date: day.date }, withDay)).resolves.toContain(
+      '"highF":61',
+    );
   });
 
   it('returns the bookings an entity and its options reference', async () => {

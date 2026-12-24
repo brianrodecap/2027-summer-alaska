@@ -7,6 +7,7 @@
 // draft for human review.
 import type { BetaTool } from '@anthropic-ai/sdk/resources/beta/messages/messages';
 
+import { PartlyOffline } from './asyncCache';
 import { bookingById, bookingIdsOf } from './bookings';
 import { lookupTravelInfo } from './directions';
 import { portCallRowLabel } from './entityDetails';
@@ -17,7 +18,7 @@ import type { PlaceSearches } from './proposals';
 import { stayName, stayRowPlace } from './stayPlaces';
 import { activityHeadline, formatMoney, formatTime } from './tripModel';
 import type { Booking, Day, DayRow, Note, Place, TravelMode, TripData, TripView } from './types';
-import { getDayWeather } from './weather';
+import { type DayWeather, getDayWeather } from './weather';
 
 // Everything the tools read, captured when a question is sent. `byDate` is the live
 // days — what the reader actually sees for their current scenario/route/meal picks.
@@ -303,7 +304,11 @@ export async function runReadTool(
     case 'get_weather': {
       const date = isoDate(input);
       const day = dayFor(ctx, date);
-      const weather = await getDayWeather(day, ctx.today);
+      // Readings lost to a weak signal don't cost the ones that arrived.
+      const weather = await getDayWeather(day, ctx.today).catch((err: unknown) => {
+        if (err instanceof PartlyOffline && err.value) return err.value as DayWeather;
+        throw err;
+      });
       if (!weather) return `No weather is available for ${date} (no resolvable place that day).`;
       return JSON.stringify({ date, location: day.location, ...weather });
     }

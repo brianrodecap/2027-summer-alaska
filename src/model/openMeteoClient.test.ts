@@ -5,14 +5,15 @@ import { createOpenMeteoClient } from './openMeteoClient';
 
 // A client on a fake clock: `sleep` advances it instead of waiting, and each
 // request gets the next of `bodies` back.
-function fakeClient(bodies: unknown[], start = Date.UTC(2027, 6, 1, 12, 30)) {
+function fakeClient(bodies: unknown[], status = 200) {
+  const start = Date.UTC(2027, 6, 1, 12, 30);
   const clock = fakeClock(start);
   const urls: string[] = [];
   const slept: number[] = [];
   const client = createOpenMeteoClient({
     fetch: async (url) => {
       urls.push(String(url));
-      return new Response(JSON.stringify(bodies.shift() ?? {}), { status: 200 });
+      return new Response(JSON.stringify(bodies.shift() ?? {}), { status });
     },
     now: clock.now,
     sleep: async (ms) => {
@@ -39,15 +40,61 @@ describe('openMeteoClient', () => {
       { error: true, reason: 'Hourly API request limit exceeded.' },
       { ok: 2 },
     ]);
-    await expect(client.fetchOpenMeteoJson('https://example.test/a')).resolves.toBeNull();
+    await expect(client.fetchOpenMeteoJson('https://example.test/a')).rejects.toThrow(
+      'Open-Meteo gave no answer',
+    );
     client.advance(20 * 60 * 1000);
-    await expect(client.fetchOpenMeteoJson('https://example.test/b')).resolves.toBeNull();
+    await expect(client.fetchOpenMeteoJson('https://example.test/b')).rejects.toThrow(
+      'Open-Meteo gave no answer',
+    );
     expect(client.urls).toHaveLength(1);
     // 12:30 + 30 min to the hour + a minute's slack.
     client.advance(11 * 60 * 1000 - 1);
-    await expect(client.fetchOpenMeteoJson('https://example.test/c')).resolves.toBeNull();
+    await expect(client.fetchOpenMeteoJson('https://example.test/c')).rejects.toThrow(
+      'Open-Meteo gave no answer',
+    );
     expect(client.urls).toHaveLength(1);
     client.advance(1);
     await expect(client.fetchOpenMeteoJson('https://example.test/c')).resolves.toEqual({ ok: 2 });
+  });
+
+  it('does not repeat a request the service refused', async () => {
+    const client = fakeClient([{ error: true, reason: 'Date out of range' }], 400);
+    await expect(client.fetchOpenMeteoJson('https://example.test/a')).rejects.toThrow(
+      'Open-Meteo gave no answer',
+    );
+    expect(client.urls).toHaveLength(1);
+  });
+
+  it('holds off a request that outlasted its retries, then sends it again', async () => {
+    const failing = { error: true, reason: 'Something broke' };
+    const client = fakeClient([...Array(10).fill(failing), { ok: 1 }]);
+    const ask = () => client.fetchOpenMeteoJson('https://example.test/a');
+    await expect(ask()).rejects.toThrow('Open-Meteo gave no answer');
+    await expect(ask()).rejects.toThrow('Open-Meteo gave no answer');
+    expect(client.urls).toHaveLength(10);
+    client.advance(5 * 60 * 1000);
+    await expect(ask()).resolves.toEqual({ ok: 1 });
+  });
+
+  it('retries a failing server that sends no JSON', async () => {
+    const answers = [new Response('<html>', { status: 502 }), new Response('{"ok":1}')];
+    const client = createOpenMeteoClient({
+      fetch: async () => answers.shift() as Response,
+      now: () => 0,
+      sleep: async () => {},
+    });
+    await expect(client.fetchOpenMeteoJson('https://example.test/a')).resolves.toEqual({ ok: 1 });
+  });
+
+  it('takes an unreadable page as no answer', async () => {
+    const client = createOpenMeteoClient({
+      fetch: async () => new Response('<html>Sign in</html>'),
+      now: () => 0,
+      sleep: async () => {},
+    });
+    await expect(client.fetchOpenMeteoJson('https://example.test/a')).rejects.toThrow(
+      'Open-Meteo gave no answer',
+    );
   });
 });
