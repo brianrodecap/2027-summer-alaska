@@ -207,9 +207,11 @@ describe('runReadTool', () => {
     vi.mocked(getDayWeather).mockRejectedValueOnce(new PartlyOffline({ highF: 61 }));
     const day = { date: '2027-07-14', location: 'Seward' } as unknown as Day;
     const withDay = { ...ctx, byDate: new Map([[day.date, day]]) };
-    await expect(runReadTool('get_weather', { date: day.date }, withDay)).resolves.toContain(
-      '"highF":61',
-    );
+    const answer = await runReadTool('get_weather', { date: day.date }, withDay);
+    expect(JSON.parse(answer as string)).toMatchObject({
+      highF: 61,
+      note: expect.stringContaining('could not be fetched'),
+    });
   });
 
   it('returns the bookings an entity and its options reference', async () => {

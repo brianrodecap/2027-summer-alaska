@@ -73,7 +73,7 @@ describe('openMeteoClient', () => {
     await expect(ask()).rejects.toThrow('Open-Meteo gave no answer');
     await expect(ask()).rejects.toThrow('Open-Meteo gave no answer');
     expect(client.urls).toHaveLength(10);
-    client.advance(5 * 60 * 1000);
+    client.advance(60 * 1000);
     await expect(ask()).resolves.toEqual({ ok: 1 });
   });
 
@@ -96,5 +96,62 @@ describe('openMeteoClient', () => {
     await expect(client.fetchOpenMeteoJson('https://example.test/a')).rejects.toThrow(
       'Open-Meteo gave no answer',
     );
+  });
+
+  // A client whose fetch answers from `answer`, on a clock that stands still.
+  const clientFor = (answer: (url: string) => Response) => {
+    const urls: string[] = [];
+    const client = createOpenMeteoClient({
+      fetch: async (url) => {
+        urls.push(String(url));
+        return answer(String(url));
+      },
+      now: () => 0,
+      sleep: async () => {},
+    });
+    return { ...client, urls };
+  };
+
+  it('gives a failing host a few tries, then asks it nothing more, others as usual', async () => {
+    const client = clientFor((url) =>
+      url.startsWith('https://down.test')
+        ? new Response('<html>', { status: 502 })
+        : new Response('{"ok":1}'),
+    );
+    const queued = ['https://down.test/a', 'https://down.test/b'].map((url) =>
+      expect(client.fetchOpenMeteoJson(url)).rejects.toThrow('Open-Meteo gave no answer'),
+    );
+    await expect(client.fetchOpenMeteoJson('https://up.test/a')).resolves.toEqual({ ok: 1 });
+    await Promise.all(queued);
+    expect(client.urls.filter((u) => u.includes('down.test'))).toEqual(
+      Array(4).fill('https://down.test/a'),
+    );
+  });
+
+  it('holds a refused request, but not the rest of its host', async () => {
+    const client = clientFor((url) =>
+      url.endsWith('/bad')
+        ? new Response('{"error":true}', { status: 400 })
+        : new Response('{"ok":1}'),
+    );
+    const bad = () => client.fetchOpenMeteoJson('https://example.test/bad');
+    await expect(bad()).rejects.toThrow('Open-Meteo gave no answer');
+    await expect(bad()).rejects.toThrow('Open-Meteo gave no answer');
+    await expect(client.fetchOpenMeteoJson('https://example.test/ok')).resolves.toEqual({ ok: 1 });
+    expect(client.urls).toHaveLength(2);
+  });
+
+  it('reports a signal lost mid-answer as no signal', async () => {
+    const client = clientFor(
+      () =>
+        ({
+          status: 200,
+          ok: true,
+          json: async () => {
+            throw new TypeError('network error');
+          },
+        }) as unknown as Response,
+    );
+    await expect(client.fetchOpenMeteoJson('https://example.test/a')).rejects.toThrow(TypeError);
   });
 });

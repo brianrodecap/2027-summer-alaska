@@ -5,6 +5,7 @@
 // share one request queue and one quota-cooldown state rather than each
 // pacing itself independently and, between them, still exceeding Open-Meteo's
 // per-IP limits.
+import { isOfflineError } from './asyncCache';
 import type { ClientOptions } from './clientOptions';
 
 // Open-Meteo's free tier rate-limits bursts of concurrent requests — an
@@ -72,9 +73,17 @@ export class NoAnswer extends Error {
   }
 }
 
-// How long a request that outlasted its retries isn't sent again, so that repeat
-// asks don't hold the queue through the same backoff.
-const GIVE_UP_HOLD_MS = 5 * 60 * 1000;
+// How long nothing more is sent after a request is given up on, so that repeat asks
+// don't hold the queue through the same backoff: to the whole host when it was the
+// server failing, and to that one URL when the request itself was refused.
+// Kept short, since what went unanswered stays blank until it is asked again.
+const GIVE_UP_HOLD_MS = 60 * 1000;
+// A rate limit clears within a minute, so it is worth a long ladder; a server error
+// holds up every other lookup, so only a few tries.
+const RATE_LIMIT_RETRIES = 9;
+const SERVER_ERROR_RETRIES = 3;
+
+const hostOf = (url: string) => new URL(url).host;
 
 // One queue and one quota-cooldown state per client; the app shares the one
 // below.
@@ -105,7 +114,17 @@ export function createOpenMeteoClient(env: OpenMeteoEnv) {
   }
 
   let quotaBlockedUntil = 0;
+  // By host or by URL (see GIVE_UP_HOLD_MS).
   const givenUpUntil = new Map<string, number>();
+
+  const giveUp = (key: string): never => {
+    givenUpUntil.set(key, env.now() + GIVE_UP_HOLD_MS);
+    throw new NoAnswer();
+  };
+
+  const isHeld = (url: string) =>
+    env.now() <
+    Math.max(quotaBlockedUntil, givenUpUntil.get(url) ?? 0, givenUpUntil.get(hostOf(url)) ?? 0);
 
   // Raw-JSON fetch/retry/cooldown, shared by every Open-Meteo-family host
   // (forecast/archive, air-quality, marine) — each has its own rate limit, but
@@ -113,9 +132,13 @@ export function createOpenMeteoClient(env: OpenMeteoEnv) {
   // shape (a failing server may send neither), so one retry ladder and one quota-cooldown check covers all of them.
   async function fetchOpenMeteoJsonWithRetry(url: string, attempt = 0): Promise<unknown> {
     const res = await env.fetch(url);
-    const json = await res.json().catch(() => null);
+    const json = await res.json().catch((err: unknown) => {
+      // The signal can drop mid-body; that is asked again when it returns.
+      if (isOfflineError(err)) throw err;
+      return null;
+    });
     // A refused request (a date out of range, say) would only be refused again.
-    if (res.status >= 400 && res.status < 500 && res.status !== 429) throw new NoAnswer();
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) giveUp(url);
     const failing = res.status === 429 || res.status >= 500;
     if (failing || (json as { error?: boolean } | null)?.error) {
       const now = env.now();
@@ -124,12 +147,12 @@ export function createOpenMeteoClient(env: OpenMeteoEnv) {
         quotaBlockedUntil = now + cooldown;
         throw new NoAnswer();
       }
-      if (attempt < 9) {
+      const retries = res.status >= 500 ? SERVER_ERROR_RETRIES : RATE_LIMIT_RETRIES;
+      if (attempt < retries) {
         await env.sleep(Math.min(1000 * 2 ** attempt, 20_000));
         return fetchOpenMeteoJsonWithRetry(url, attempt + 1);
       }
-      givenUpUntil.set(url, env.now() + GIVE_UP_HOLD_MS);
-      throw new NoAnswer();
+      giveUp(hostOf(url));
     }
     // An unreadable body (a sign-in page on ship Wi-Fi, say) is no answer either.
     if (!res.ok || json === null) throw new NoAnswer();
@@ -137,10 +160,12 @@ export function createOpenMeteoClient(env: OpenMeteoEnv) {
   }
 
   function fetchOpenMeteoJson(url: string): Promise<unknown> {
-    if (env.now() < Math.max(quotaBlockedUntil, givenUpUntil.get(url) ?? 0)) {
-      return Promise.reject(new NoAnswer());
-    }
-    return runQueued(() => fetchOpenMeteoJsonWithRetry(url));
+    if (isHeld(url)) return Promise.reject(new NoAnswer());
+    // Looked at again when its turn comes: a request ahead of it may have set a hold.
+    return runQueued(async () => {
+      if (isHeld(url)) throw new NoAnswer();
+      return fetchOpenMeteoJsonWithRetry(url);
+    });
   }
 
   return { fetchOpenMeteoJson };
