@@ -12,13 +12,13 @@
 // share (openMeteoClient.ts).
 import { memoizeAsync } from './asyncCache';
 import { persisted } from './idbCache';
-import { fetchOpenMeteoJson } from './openMeteoClient';
+import { fetchOpenMeteoJson, noAnswer } from './openMeteoClient';
 import { getCoordinates } from './placeCoordinates';
 import type { WeatherEnv } from './weather';
 
 const METERS_PER_FOOT = 0.3048;
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 // A place's ground elevation never changes, so — like placeCoordinates.ts's
 // own coordinate cache — this is persisted forever rather than on a timer.
 const CACHE_TTL_MS = Infinity;
@@ -36,7 +36,8 @@ export function createElevationClient(env: ElevationEnv) {
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
       `&daily=temperature_2m_max&forecast_days=1`;
     const json = (await env.fetchJson(url)) as { elevation?: number } | null;
-    const meters = json?.elevation;
+    if (!json) throw noAnswer();
+    const meters = json.elevation;
     return typeof meters === 'number' ? Math.round(meters / METERS_PER_FOOT) : null;
   }
 

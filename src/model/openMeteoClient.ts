@@ -63,6 +63,11 @@ export interface OpenMeteoEnv {
   sleep: (ms: number) => Promise<void>;
 }
 
+// The client answers null when it gave up (a spent quota, or an error that outlasted
+// the retries). A caller that keeps its result across visits throws this instead,
+// so the gap isn't what gets kept.
+export const noAnswer = () => new Error('Open-Meteo gave no answer');
+
 // One queue and one quota-cooldown state per client; the app shares the one
 // below.
 export function createOpenMeteoClient(env: OpenMeteoEnv) {
