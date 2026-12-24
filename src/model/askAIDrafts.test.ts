@@ -595,6 +595,15 @@ describe('routes', () => {
     expect(variants[1].id).toBe('coast');
   });
 
+  it('keeps a variant named by id out of reach of a new one, in either order', () => {
+    const variants = revise([
+      { tone: 'scenic', label: 'Coast', places: [] },
+      { id: 'coast', tone: 'scenic', label: 'Shoreline', places: [] },
+    ]);
+    expect(variants.map((v) => v.label)).toEqual(['Highway', 'Shoreline', 'Pass', 'Coast']);
+    expect(variants[1].id).toBe('coast');
+  });
+
   it('refuses an id the route does not have, or any id on a new route', () => {
     const spec = { id: 'gone', tone: 'scenic', label: 'Coast', places: [] };
     expect(() => parse({ summary: 's', routeId: 'route_a', variants: [spec] })).toThrow(

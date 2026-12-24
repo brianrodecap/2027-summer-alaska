@@ -678,21 +678,26 @@ function buildVariant(spec: ProposedRouteVariant, existing?: RouteVariant): Rout
 
 // The existing variant a proposed one revises: the one whose id it names, else the same
 // tone and label, else the only variant of that tone. Never the first of several by array
-// position — a route can have more than one scenic variant.
+// position — a route can have more than one scenic variant. A variant another spec names by
+// id (`claimed`) is that spec's alone.
 function matchingVariant(
   variants: RouteVariant[],
   spec: Pick<ProposedRouteVariant, 'id' | 'tone' | 'label'>,
+  claimed: ReadonlySet<string>,
 ): RouteVariant | undefined {
   if (spec.id) return variants.find((v) => v.id === spec.id);
   const sameTone = variants.filter((v) => v.tone === spec.tone);
-  return (
+  const match =
     sameTone.find((v) => sameName(v.label, spec.label)) ??
-    (sameTone.length === 1 ? sameTone[0] : undefined)
-  );
+    (sameTone.length === 1 ? sameTone[0] : undefined);
+  return match && !claimed.has(match.id) ? match : undefined;
 }
 
+const claimedIds = (specs: Pick<ProposedRouteVariant, 'id'>[]): ReadonlySet<string> =>
+  new Set(specs.flatMap((s) => s.id ?? []));
+
 // When the assistant changes an existing route, its proposed variants patch the
-// route's: each replaces the variant it revises (matchingVariant) in place, one that
+// route's: each replaces the variant it revises in place, one that
 // revises nothing is added at the end, and every variant it doesn't mention stays.
 // The assistant never removes a variant — that's done in the route planner. `proposed`
 // is already built (matched stops keep their stored data).
@@ -705,7 +710,8 @@ function mergeRouteVariants(
   const replacements = new Map<RouteVariant, RouteVariant>();
   const added: RouteVariant[] = [];
   for (const variant of proposed) {
-    const match = matchingVariant(existing, variant);
+    // buildVariant gave a variant that revises one that one's id.
+    const match = existing.find((v) => v.id === variant.id);
     // Two proposals revising the same variant: the first replaces it, the second is new,
     // and takes an id of its own rather than the one it was built with.
     if (match && !replacements.has(match)) replacements.set(match, variant);
@@ -734,8 +740,12 @@ export function resolveRouteProposal(
     e
       ? { id: e.placeId, label: e.label, ...(e.timeZone ? { timeZone: e.timeZone } : {}) }
       : fallback!;
+  const claimed = claimedIds(proposal.variants ?? []);
   const built = proposal.variants?.map((spec) =>
-    buildVariant(spec, existing && !addOnly ? matchingVariant(existing.variants, spec) : undefined),
+    buildVariant(
+      spec,
+      existing && !addOnly ? matchingVariant(existing.variants, spec, claimed) : undefined,
+    ),
   );
   const route: Route = {
     _id: existing?._id ?? nextRouteId(data.routes),
