@@ -7,8 +7,10 @@ import Typography from '@mui/material/Typography';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { useState } from 'react';
 
+import { routeDeletionProblem } from '../../model/editForms';
 import { routeTitle, transitRouteLabel } from '../../model/tripModel';
 import type { Route } from '../../model/types';
+import { useTripData } from '../../state/useTripData';
 import { materialIcon } from '../shared/materialIcon';
 import type { DriveScope } from './driveScope';
 import { PlannerNotices, PlanRoutesDialog } from './RouteAssistantParts';
@@ -61,11 +63,13 @@ function RoutesPlanner({ routes, onClose, onSave, onDelete, drive, proposed }: R
   const [endsOpen, setEndsOpen] = useState<'new' | 'edit' | null>(null);
   const [planning, setPlanning] = useState(false);
 
+  const { data } = useTripData();
   const menu = selected && (
     <RouteMenu
       disabled={planner.editing.pending !== null}
       onReverse={planner.editing.reverse}
       onEdit={() => setEndsOpen('edit')}
+      deleteProblem={data && routeDeletionProblem(data, selected._id)}
       onDelete={() => {
         onDelete(selected._id);
         clear();

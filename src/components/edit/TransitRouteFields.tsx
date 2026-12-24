@@ -126,7 +126,11 @@ export function TransitRouteFields({
         open={plannerOpen}
         onClose={() => setPlannerOpen(false)}
         onSave={saveRoute}
-        onDelete={deleteRoute}
+        onDelete={(id) => {
+          deleteRoute(id);
+          // The form may have picked a route its saved drive doesn't use yet.
+          if (form.routeId === id) onChange({ ...form, routeId: null, routeVariant: null });
+        }}
         drive={{
           from: driveFrom,
           to: driveTo,

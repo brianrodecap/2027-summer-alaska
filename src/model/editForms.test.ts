@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activityFormFrom,
   applyActivityForm,
+  applyRouteDelete,
   applyRouteForm,
   applyRouteSave,
   applyScenarioForm,
@@ -637,6 +638,49 @@ describe('saving a route with a variant removed', () => {
   it('leaves the transits themselves alone when nothing dangles', () => {
     const before = data([drive('route_test', 'scenic')]);
     expect(applyRouteSave(before, syntheticRoute()).transits).toBe(before.transits);
+  });
+});
+
+describe('deleting a route', () => {
+  const drive = (): Transit => ({
+    ...blankTransit('leg_t', '2027-07-02'),
+    _id: 't_drive',
+    mode: 'drive',
+    departsAt: '2027-07-02T09:00',
+    from: { id: 'p_a', label: 'Start', timeZone: 'America/Anchorage' },
+    to: { id: 'p_b', label: 'End', timeZone: 'America/Anchorage' },
+    routeId: 'route_test',
+  });
+  const data = (transits: Transit[]) =>
+    ({
+      routes: [syntheticRoute(), { ...syntheticRoute(), _id: 'route_other' }],
+      transits,
+    }) as unknown as TripData;
+  const remaining = (outcome: ReturnType<typeof applyRouteDelete<TripData>>) =>
+    'data' in outcome ? outcome.data.routes.map((r) => r._id) : outcome.error;
+
+  it('refuses while a drive follows the route, naming the drive', () => {
+    expect(remaining(applyRouteDelete(data([drive()]), 'route_test'))).toMatch(
+      /used by Start → End \(.*Jul.*2\)/,
+    );
+  });
+
+  it('allows it once no drive follows the route', () => {
+    expect(remaining(applyRouteDelete(data([]), 'route_test'))).toEqual(['route_other']);
+    const other = { ...drive(), routeId: 'route_other' };
+    expect(remaining(applyRouteDelete(data([other]), 'route_test'))).toEqual(['route_other']);
+  });
+
+  it('allows it after the drive form takes the drive off the route', () => {
+    const transit = drive();
+    const error = applyTransitForm(transit, {
+      ...transitFormFrom(transit, NO_BOOKINGS),
+      routeId: null,
+      arrivesDate: '2027-07-02',
+      arrivesTime: '12:00',
+    });
+    expect(error).toBeNull();
+    expect(remaining(applyRouteDelete(data([transit]), 'route_test'))).toEqual(['route_other']);
   });
 });
 

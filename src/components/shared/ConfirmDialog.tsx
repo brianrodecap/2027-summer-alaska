@@ -31,7 +31,8 @@ export function ConfirmDialog({
   message: string;
   confirmLabel?: string;
   onCancel: () => void;
-  onConfirm: () => void;
+  // Left out when there is nothing to confirm: the dialog only explains why.
+  onConfirm?: () => void;
 }) {
   return (
     <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth>
@@ -41,16 +42,18 @@ export function ConfirmDialog({
       </DialogContent>
       <DialogActions>
         <Button onClick={stop(onCancel)} data-testid="confirm-dialog-cancel">
-          Cancel
+          {onConfirm ? 'Cancel' : 'Close'}
         </Button>
-        <Button
-          color="error"
-          variant="contained"
-          onClick={stop(onConfirm)}
-          data-testid="confirm-dialog-confirm"
-        >
-          {confirmLabel}
-        </Button>
+        {onConfirm && (
+          <Button
+            color="error"
+            variant="contained"
+            onClick={stop(onConfirm)}
+            data-testid="confirm-dialog-confirm"
+          >
+            {confirmLabel}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );
