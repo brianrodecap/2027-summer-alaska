@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 
 import type { ChangeSource } from '../../model/changeLog';
 import {
+  applyRouteDelete,
   applyRouteSave,
   applyScenarioDeletion,
   applyScenarioSave,
@@ -19,8 +20,12 @@ export function useTripEdits() {
     () => ({
       saveRoute: (route: Route, source?: ChangeSource) =>
         setData((prev) => applyRouteSave(prev, route), source),
+      // Does nothing while a drive follows the route (the planner says so first).
       deleteRoute: (id: string, source?: ChangeSource) =>
-        setData((prev) => ({ ...prev, routes: prev.routes.filter((r) => r._id !== id) }), source),
+        setData((prev) => {
+          const outcome = applyRouteDelete(prev, id);
+          return 'data' in outcome ? outcome.data : prev;
+        }, source),
       // Returns a message when the scenario-tone invariant (see
       // applyScenarioSave) refuses the edit, null once it's committed.
       saveScenario: (scenario: Scenario, isNew: boolean): string | null => {

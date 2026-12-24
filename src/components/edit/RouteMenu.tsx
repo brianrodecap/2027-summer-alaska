@@ -20,12 +20,15 @@ export function RouteMenu({
   onReverse,
   onEdit,
   onDelete,
+  deleteProblem,
 }: {
   // While a change to the route is being saved.
   disabled: boolean;
   onReverse: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  // Why the route can't be deleted right now, or null.
+  deleteProblem: string | null;
 }) {
   const { anchorEl, openAt, close, pick } = useAnchorMenu();
   const [confirming, setConfirming] = useState(false);
@@ -56,13 +59,20 @@ export function RouteMenu({
       </Menu>
       <ConfirmDialog
         open={confirming}
-        title="Delete this route?"
-        message="This can't be undone from the app. It removes the route entirely, including all its variants."
+        title={deleteProblem ? "This route can't be deleted yet" : 'Delete this route?'}
+        message={
+          deleteProblem ??
+          "This can't be undone from the app. It removes the route entirely, including all its variants."
+        }
         onCancel={() => setConfirming(false)}
-        onConfirm={() => {
-          setConfirming(false);
-          onDelete();
-        }}
+        onConfirm={
+          deleteProblem
+            ? undefined
+            : () => {
+                setConfirming(false);
+                onDelete();
+              }
+        }
       />
     </>
   );

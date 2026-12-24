@@ -29,6 +29,7 @@ import {
   directVariantProblem,
   entityLabel,
   flatRowProblem,
+  formatDateLabel,
   hasDirectVariant,
   instantOf,
   isNonNegativeNumber,
@@ -1339,6 +1340,28 @@ export function applyRouteSave(data: TripData, route: Route): TripData {
       ? data.transits.map((t) => (dangling(t) ? { ...t, routeVariant: null } : t))
       : data.transits,
   };
+}
+
+// Why a route can't be deleted: a routed drive takes its arrival time from its route,
+// so deleting one still in use would leave that drive with none. Null when no drive
+// follows it.
+export function routeDeletionProblem(data: Pick<TripData, 'transits'>, id: string): string | null {
+  const drives = data.transits.filter((t) => t.routeId === id);
+  if (!drives.length) return null;
+  const names = drives
+    .map((t) => `${transitRouteLabel(t)} (${formatDateLabel(dateOnly(t.departsAt))})`)
+    .join(', ');
+  return `This route is used by ${names}. Give each of those drives another route, or no route and an arrival time, or delete the drive first.`;
+}
+
+// Deleting a route. Every way of deleting one goes through here.
+export function applyRouteDelete<T extends Pick<TripData, 'routes' | 'transits'>>(
+  data: T,
+  id: string,
+): { data: T } | { error: string } {
+  const error = routeDeletionProblem(data, id);
+  if (error) return { error };
+  return { data: { ...data, routes: data.routes.filter((r) => r._id !== id) } };
 }
 
 // ---------- Scenario (the day list's own "Manage scenarios" dialog) ----------
