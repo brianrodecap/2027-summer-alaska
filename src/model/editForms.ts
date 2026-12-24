@@ -1351,7 +1351,7 @@ export function routeDeletionProblem(data: Pick<TripData, 'transits'>, id: strin
   const names = drives
     .map((t) => `${transitRouteLabel(t)} (${formatDateLabel(dateOnly(t.departsAt))})`)
     .join(', ');
-  return `This route is used by ${names}. Give each of those drives another route, or no route and an arrival time, or delete the drive first.`;
+  return `This route is used by ${names}. Give each of those drives another route, or no route and an arrival time, and save it, or delete the drive first.`;
 }
 
 // Deleting a route. Every way of deleting one goes through here.
