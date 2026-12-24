@@ -216,14 +216,17 @@ export function replayChanges(baseline: TripData, changes: Change[]): ReplayResu
     if (baselineHash(baseline, change.collection, change.key) !== change.baseHash) drifted.add(id);
   }
 
-  const kept = changes.filter(
-    (change) => change.op === 'order' || !drifted.has(`${change.collection}\u0000${change.key}`),
-  );
-
+  const kept: Change[] = [];
   const touched = new Map<CollectionName, unknown[]>();
-  for (const change of kept) {
-    const items = touched.get(change.collection) ?? collectionOf(baseline, change.collection);
-    touched.set(change.collection, applyChange(items, change));
+  for (const change of changes) {
+    const { collection } = change;
+    if (change.op !== 'order' && drifted.has(`${collection}\u0000${change.key}`)) continue;
+    const items = touched.get(collection) ?? collectionOf(baseline, collection);
+    const next = applyChange(items, change);
+    // A reorder that moves nothing has been overtaken: the shipped JSON has that order.
+    if (change.op === 'order' && next.every((item, i) => item === items[i])) continue;
+    kept.push(change);
+    touched.set(collection, next);
   }
   let data = baseline;
   for (const [collection, items] of touched) data = withCollection(data, collection, items);

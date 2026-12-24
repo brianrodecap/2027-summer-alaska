@@ -183,6 +183,14 @@ describe('replayChanges', () => {
     expect(replayChanges(baseline, changes).kept).toEqual(changes);
   });
 
+  it('drops a reorder once the shipped JSON is in that order', () => {
+    const d = act('d', 'Museum');
+    for (const next of [trip([c, a, b]), trip([d, c, a, b])]) {
+      const changes = diffTripData(baseline, next, baseline, META);
+      expect(replayChanges(next, changes).kept).toEqual([]);
+    }
+  });
+
   describe('when the shipped JSON changed under a local edit', () => {
     const local = act('b', 'Long hike');
     const changes: Change[] = diffTripData(baseline, trip([a, local, c]), baseline, META);
