@@ -12,6 +12,7 @@ import {
   instantOf,
   packageTotal,
   packageUnits,
+  timeLabel,
   wallClockMs,
   zoneShortName,
 } from './tripModel';
@@ -25,8 +26,7 @@ export function spanLabel(
   words: { start: string; end: string; endMissing?: string },
 ): string {
   const multiDay = end !== null && dateOnly(end) !== dateOnly(start);
-  const at = (iso: string) =>
-    multiDay ? `${formatDateLabel(dateOnly(iso))}, ${formatTime(iso)}` : formatTime(iso);
+  const at = (iso: string) => timeLabel(iso, multiDay);
   const tail = end ? `${at(end)} ${words.end}` : (words.endMissing ?? '');
   return `${at(start)} ${words.start}${multiDay ? ' → ' : ' · '}${tail}`;
 }

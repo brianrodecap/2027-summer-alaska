@@ -105,7 +105,7 @@ const plan = (id: string, label: string, tone: Scenario['tone']): Scenario => ({
   images: [],
 });
 
-const alert = (id: string, expires: string): NwsAlert => ({
+const alert = (id: string, ends: string): NwsAlert => ({
   id,
   event: `Event ${id}`,
   headline: `Headline ${id}`,
@@ -114,7 +114,7 @@ const alert = (id: string, expires: string): NwsAlert => ({
   description: 'Description',
   instruction: null,
   effective: '2027-07-01T00:00:00-08:00',
-  expires,
+  ends,
 });
 
 const dayOf = (data: TripData): Day => {
@@ -270,8 +270,8 @@ describe('a weather alert', () => {
 
 describe('weather alerts without a headline or an end', () => {
   const data = trip({ stays: [stay()] });
-  const bare = (id: string, expires: string | null): NwsAlert => ({
-    ...alert(id, expires as string),
+  const bare = (id: string, ends: string | null): NwsAlert => ({
+    ...alert(id, ends as string),
     headline: null,
   });
 

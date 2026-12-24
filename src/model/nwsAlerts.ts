@@ -13,8 +13,9 @@
 // tomorrow (see useDayAlerts), never on some arbitrary future trip date,
 // since "is there a watch/warning out" only means something for a day that's
 // either happening now or about to.
-import { memoizeAsync } from './asyncCache';
+import { isOfflineError, memoizeAsync, PartlyOffline } from './asyncCache';
 import { type Coordinates, coordKey, getCoordinates } from './placeCoordinates';
+import { dateOnly, timeLabel } from './tripModel';
 
 export type NwsSeverity = 'Extreme' | 'Severe' | 'Moderate' | 'Minor' | 'Unknown';
 
@@ -27,7 +28,7 @@ export interface NwsAlert {
   description: string;
   instruction: string | null;
   effective: string; // ISO timestamp, real offset included (not UTC-normalized like trip dates)
-  expires: string; // ISO timestamp
+  ends: string; // the same: when the event ends
 }
 
 interface NwsAlertFeature {
@@ -41,6 +42,7 @@ interface NwsAlertFeature {
     instruction: string | null;
     effective: string;
     expires: string;
+    ends: string | null;
   };
 }
 
@@ -73,22 +75,15 @@ async function fetchAlertsForCoordinates(coords: Coordinates): Promise<NwsAlert[
       description: f.properties.description ?? '',
       instruction: f.properties.instruction,
       effective: f.properties.effective,
-      expires: f.properties.expires,
+      // `expires` is when this message lapses; some alerts name no other end.
+      ends: f.properties.ends ?? f.properties.expires,
     }));
   });
 }
 
-// Best-effort per place — one place's coordinate lookup failing (or the NWS
-// request itself failing) shouldn't blank out alerts for the day's other
-// places, so this swallows its own errors rather than letting Promise.all
-// reject the whole batch.
 async function getPlaceAlerts(placeId: string): Promise<NwsAlert[]> {
-  try {
-    const coords = await getCoordinates(placeId);
-    return await fetchAlertsForCoordinates(coords);
-  } catch {
-    return [];
-  }
+  const coords = await getCoordinates(placeId);
+  return fetchAlertsForCoordinates(coords);
 }
 
 // Worse-first — the whole point of surfacing these is to lead with whichever
@@ -105,11 +100,23 @@ const SEVERITY_RANK: Record<NwsSeverity, number> = {
 // Merges every distinct place's active alerts into one worse-first list for
 // the day, deduping by NWS's own alert id — the same real-world alert (a
 // state-wide winter storm warning, say) commonly covers more than one of a
-// day's places at once.
+// day's places at once. Best-effort per place: one failing doesn't blank out the
+// others', and one lost to a missing connection throws PartlyOffline with them.
 export async function getAlertsForPlaces(placeIds: string[]): Promise<NwsAlert[]> {
   const uniqueIds = [...new Set(placeIds)];
-  const perPlace = await Promise.all(uniqueIds.map(getPlaceAlerts));
-  const byId = new Map<string, NwsAlert>();
-  for (const alert of perPlace.flat()) byId.set(alert.id, alert);
-  return [...byId.values()].sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+  const settled = await Promise.allSettled(uniqueIds.map(getPlaceAlerts));
+  const found = settled.flatMap((o) => (o.status === 'fulfilled' ? o.value : []));
+  const alerts = [...new Map(found.map((a) => [a.id, a])).values()].sort(
+    (a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity],
+  );
+  if (settled.some((o) => o.status === 'rejected' && isOfflineError(o.reason))) {
+    throw new PartlyOffline(alerts);
+  }
+  return alerts;
+}
+
+// When an alert ends, in words, for a day's list: the time, with the date when it
+// isn't that day's.
+export function alertEndLabel({ ends }: NwsAlert, date: string): string {
+  return timeLabel(ends, dateOnly(ends) !== date);
 }

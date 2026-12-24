@@ -6,13 +6,12 @@ import { isOpenBooking } from './bookings';
 import { rowOrder } from './dayLayout';
 import { dotted } from './formatting';
 import { spanOf } from './nowLine';
-import type { NwsAlert, NwsSeverity } from './nwsAlerts';
+import { alertEndLabel, type NwsAlert, type NwsSeverity } from './nwsAlerts';
 import { tracksByGroup } from './planChoices';
 import { itemOf, type PlainRow } from './rowItem';
 import {
   activeTrackOf,
   flattenStayBoundaries,
-  formatTime,
   optionShows,
   orderInstant,
   rowShows,
@@ -154,17 +153,18 @@ function decisionOf(
   ];
 }
 
-const expiry = (alert: NwsAlert) => Date.parse(alert.expires);
+const endOf = (alert: NwsAlert) => Date.parse(alert.ends);
 
-const until = (alert: NwsAlert) => (expiry(alert) ? `until ${formatTime(alert.expires)}` : null);
+const until = (alert: NwsAlert, date: string) =>
+  endOf(alert) ? `until ${alertEndLabel(alert, date)}` : null;
 
-function alertItem(alert: NwsAlert): AttentionItem {
+function alertItem(alert: NwsAlert, date: string): AttentionItem {
   return {
     key: `alert:${alert.id}`,
     kind: 'alert',
     title: alert.event,
     // A headline says when it ends; the description doesn't.
-    detail: alert.headline ?? dotted([alert.description, until(alert)]),
+    detail: alert.headline ?? dotted([alert.description, until(alert, date)]),
     time: null,
     severity: alert.severity,
     more: [alert.description, alert.instruction, alert.areaDesc].filter(Boolean).join('\n\n'),
@@ -185,7 +185,7 @@ export function attentionFor(
   );
   const found = [...own, ...collect(day.rows, day, now, picked)].sort((a, b) => a.at - b.at);
   return [
-    ...alerts.filter((alert) => !(expiry(alert) <= now)).map(alertItem),
+    ...alerts.filter((alert) => !(endOf(alert) <= now)).map((alert) => alertItem(alert, day.date)),
     ...found.map(({ item }) => item),
   ];
 }
