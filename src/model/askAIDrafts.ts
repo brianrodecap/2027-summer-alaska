@@ -528,7 +528,8 @@ export const PROPOSE_ROUTE_PROPERTIES = {
       'The ways to drive it. Exactly one has tone "direct" (the default path, waypoints only); any ' +
       'others are "scenic". Required for a new route. When changing a route, list only the variants ' +
       'that change or are new: one with an existing variant’s id (else the same tone and label, or ' +
-      'the only one of its tone) replaces it, any other is added, and variants you leave out stay as they are.',
+      'the only one of its tone) replaces it, any other is added, and variants you leave out stay ' +
+      'as they are.',
     items: {
       type: 'object',
       properties: {
@@ -603,11 +604,11 @@ export function parseRoute(
   if (raw.variants !== undefined && (!Array.isArray(raw.variants) || !raw.variants.length)) {
     throw new ToolInputError('"variants" must be a non-empty list.');
   }
+  const ids = check.data.routes.find((r) => r._id === raw.routeId)?.variants.map((v) => v.id);
   const variants = raw.variants?.map((v): ProposedRouteVariant => {
     if (typeof v?.label !== 'string' || !v.label || typeof v.tone !== 'string') {
       throw new ToolInputError('Each variant needs a tone and a label.');
     }
-    const ids = check.data.routes.find((r) => r._id === raw.routeId)?.variants.map((o) => o.id);
     // An unknown routeId is reported when the route is resolved.
     if (v.id !== undefined && (!raw.routeId || (ids && !ids.includes(v.id)))) {
       throw new ToolInputError(
@@ -676,8 +677,8 @@ function buildVariant(spec: ProposedRouteVariant, existing?: RouteVariant): Rout
 }
 
 // The existing variant a proposed one revises: the one whose id it names, else the same
-// tone and label, else the only variant of that tone. Never the first of several by array position — a route can
-// have more than one scenic variant.
+// tone and label, else the only variant of that tone. Never the first of several by array
+// position — a route can have more than one scenic variant.
 function matchingVariant(
   variants: RouteVariant[],
   spec: Pick<ProposedRouteVariant, 'id' | 'tone' | 'label'>,
