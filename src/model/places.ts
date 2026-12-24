@@ -48,6 +48,15 @@ export interface PlaceDetails {
 // value it expects, see FIELD_MASK below) rather than our simpler `phone`.
 type RawPlaceDetails = Omit<PlaceDetails, 'phone'> & { nationalPhoneNumber?: string };
 
+// The number to call a place on: Google's when it can be had, else the one saved with the
+// place (from a booking), so there is still someone to call with no signal.
+export function placePhone(
+  details: Pick<PlaceDetails, 'phone'> | null | undefined,
+  place: { phone?: string | null } | null | undefined,
+): string | null {
+  return details?.phone || place?.phone || null;
+}
+
 export interface PlaceSearchResult {
   id: string;
   label: string;
