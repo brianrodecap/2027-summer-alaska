@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { DOCUMENT_ACCEPT, importErrorMessage, type QueuedImport } from '../../model/documentImport';
 import { type Entity, findByKind } from '../../model/editForms';
+import { downloadBlob } from '../../model/exportEdits';
 import { importRowSummary } from '../../model/importSummary';
 import type { NoteDraft } from '../../model/noteDrafts';
 import { importByProposals, type ProposalImport } from '../../model/proposalImport';
@@ -139,17 +140,6 @@ export function ImportDocumentPanel({ onClose }: ImportDocumentPanelProps) {
     setErrorMessage(null);
   };
 
-  const handleDownloadOriginal = () => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = file.name;
-    a.click();
-    // Revoked later: Safari cancels the download if the URL goes away first.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-
   const reviewCount = result?.queue.length ?? 0;
 
   return (
@@ -204,7 +194,7 @@ export function ImportDocumentPanel({ onClose }: ImportDocumentPanelProps) {
             />
           ))}
           <Box ref={actions} sx={{ display: 'flex', gap: 1 }}>
-            <Button size="small" onClick={handleDownloadOriginal}>
+            <Button size="small" onClick={() => file && downloadBlob(file.name, file)}>
               Download original file
             </Button>
             <Button
