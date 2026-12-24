@@ -12,7 +12,7 @@
 // share (openMeteoClient.ts).
 import { memoizeAsync } from './asyncCache';
 import { persisted } from './idbCache';
-import { fetchOpenMeteoJson, noAnswer } from './openMeteoClient';
+import { fetchOpenMeteoJson } from './openMeteoClient';
 import { getCoordinates } from './placeCoordinates';
 import type { WeatherEnv } from './weather';
 
@@ -35,8 +35,7 @@ export function createElevationClient(env: ElevationEnv) {
     const url =
       `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
       `&daily=temperature_2m_max&forecast_days=1`;
-    const json = (await env.fetchJson(url)) as { elevation?: number } | null;
-    if (!json) throw noAnswer();
+    const json = (await env.fetchJson(url)) as { elevation?: number };
     const meters = json.elevation;
     return typeof meters === 'number' ? Math.round(meters / METERS_PER_FOOT) : null;
   }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { shipStay } from '../test/onboardStays';
+import { PartlyOffline } from './asyncCache';
+import { NoAnswer } from './openMeteoClient';
 import { addDaysStr } from './tripModel';
-import { createWeatherClient, isAtSea, onLocalClock } from './weather';
+import { createWeatherClient, type DayWeather, isAtSea, onLocalClock } from './weather';
 
 const onboard = (kind: 'ship' | 'train') => ({
   stays: [shipStay('Vessel', {}, { kind })],
@@ -105,7 +107,7 @@ describe('a weather client, with no network', () => {
           return forecast(new URL(url).searchParams.get('start_date') as string);
         }
         if (url.includes('air-quality-api')) throw new Error('Open-Meteo error 502');
-        return null; // marine
+        throw new NoAnswer(); // marine
       },
       coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
       hasKey: () => hasKey,
@@ -146,7 +148,7 @@ describe('a weather client, with no network', () => {
   it('asks again after a lookup failed, rather than staying unavailable', async () => {
     const { weather } = client(true, 1);
     await expect(weather.getDayWeather(day('2027-07-18'), '2027-07-15')).rejects.toThrow(
-      'Failed to fetch',
+      'never reached their server',
     );
     expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toMatchObject({
       highF: 61,
@@ -158,10 +160,12 @@ describe('a weather client, with no network', () => {
     let spent = true;
     const weather = createWeatherClient({
       // One year of the five comes back empty, as when the quota runs out part way.
-      fetchJson: async (url) =>
-        url.includes('archive-api') && !(spent && url.includes('start_date=2023'))
-          ? archive(url)
-          : null,
+      fetchJson: async (url) => {
+        if (url.includes('archive-api') && !(spent && url.includes('start_date=2023'))) {
+          return archive(url);
+        }
+        throw new NoAnswer();
+      },
       coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
       hasKey: () => true,
       persist: async (_key, _ttl, compute) => {
@@ -194,5 +198,59 @@ describe('a weather client, with no network', () => {
       highF: 61,
       aqi: null,
     });
+  });
+
+  it('asks again for readings Open-Meteo gave no answer for, with the average meanwhile', async () => {
+    let spent = true;
+    const weather = createWeatherClient({
+      fetchJson: async (url) => {
+        if (url.includes('archive-api')) return archive(url);
+        if (spent) throw new NoAnswer();
+        if (url.includes('air-quality-api')) return { hourly: { us_aqi: [30] } };
+        if (url.includes('marine-api'))
+          return { daily: { time: ['2027-07-18'], wave_height_max: [3] } };
+        return forecast('2027-07-18');
+      },
+      coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
+      hasKey: () => true,
+      persist: (_key, _ttl, compute) => compute(),
+    });
+    const ask = () => weather.getDayWeather({ ...day('2027-07-18'), aboard: true }, '2027-07-15');
+    expect(await ask()).toMatchObject({ isForecast: false, aqi: null, waveHeightFt: null });
+    spent = false;
+    expect(await ask()).toMatchObject({ isForecast: true, aqi: 30, waveHeightFt: 3 });
+  });
+
+  it('asks for the whole day again when one reading was lost to no signal', async () => {
+    const weather = createWeatherClient({
+      fetchJson: async (url) => {
+        if (url.includes('air-quality-api')) throw new TypeError('Failed to fetch');
+        return forecast('2027-07-18');
+      },
+      coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
+      hasKey: () => true,
+      persist: (_key, _ttl, compute) => compute(),
+    });
+    const err: unknown = await weather
+      .getDayWeather(day('2027-07-18'), '2027-07-15')
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(PartlyOffline);
+    expect((err as PartlyOffline<DayWeather>).value).toMatchObject({ highF: 61, aqi: null });
+  });
+
+  it('reports no signal, not the first place’s own error, so the day is asked again', async () => {
+    const weather = createWeatherClient({
+      fetchJson: async () => {
+        throw new TypeError('Failed to fetch');
+      },
+      coordinates: async (id) => {
+        if (id === 'p_bad') throw new Error('Places error 404');
+        return { lat: 58.3, lng: -134.4 };
+      },
+      hasKey: () => true,
+      persist: (_key, _ttl, compute) => compute(),
+    });
+    const two = { ...day('2027-07-18'), sunrisePlace: { id: 'p_bad', label: 'Bad' } };
+    await expect(weather.getDayWeather(two, '2027-07-15')).rejects.toBeInstanceOf(PartlyOffline);
   });
 });

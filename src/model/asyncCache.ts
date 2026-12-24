@@ -32,3 +32,14 @@ export function memoizeAsync<K, V>(
 export function isOfflineError(err: unknown): boolean {
   return err instanceof TypeError && /fetch|network|load failed/i.test(err.message);
 }
+
+// A batch lookup that got some of its answers and lost the rest to a missing
+// connection: `value` shows what did arrive, and it is asked again like any other
+// offline failure.
+export class PartlyOffline<V> extends Error {
+  value: V;
+  constructor(value: V) {
+    super('Some lookups never reached their server');
+    this.value = value;
+  }
+}
