@@ -61,9 +61,10 @@ async function fetchAlertsForCoordinates(coords: Coordinates): Promise<NwsAlert[
   return memoizeAsync(alertsCache, coordKey(coords), async () => {
     const url = `https://api.weather.gov/alerts/active?point=${lat.toFixed(4)},${lng.toFixed(4)}`;
     const res = await fetch(url, { headers: { Accept: 'application/geo+json' } });
-    if (!res.ok) return [];
-    const json = (await res.json().catch(() => null)) as NwsAlertsResponse | null;
-    return (json?.features ?? []).map((f) => ({
+    // Thrown, so a failure isn't held as "no alerts" for the rest of the visit.
+    if (!res.ok) throw new Error(`NWS error ${res.status}`);
+    const json = (await res.json()) as NwsAlertsResponse;
+    return (json.features ?? []).map((f) => ({
       id: f.id,
       event: f.properties.event,
       headline: f.properties.headline,

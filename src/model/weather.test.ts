@@ -153,6 +153,31 @@ describe('a weather client, with no network', () => {
     });
   });
 
+  it('saves no climate average while any year of it is missing', async () => {
+    const saved: unknown[] = [];
+    let spent = true;
+    const weather = createWeatherClient({
+      // One year of the five comes back empty, as when the quota runs out part way.
+      fetchJson: async (url) =>
+        url.includes('archive-api') && !(spent && url.includes('start_date=2023'))
+          ? archive(url)
+          : null,
+      coordinates: async () => ({ lat: 58.3, lng: -134.4 }),
+      hasKey: () => true,
+      persist: async (_key, _ttl, compute) => {
+        const value = await compute();
+        saved.push(value);
+        return value;
+      },
+    });
+    const ask = () => weather.getPlaceTemperature('p_juneau', '2027-07-18', '2026-11-28');
+    await expect(ask()).rejects.toThrow('Open-Meteo gave no answer');
+    expect(saved).toEqual([]);
+    spent = false;
+    expect(await ask()).toMatchObject({ highF: 60, lowF: 50 });
+    expect(saved).toHaveLength(1);
+  });
+
   it('asks for a fresh forecast on a new day, and reuses it within one', async () => {
     const { weather, urls } = client();
     const forecasts = () => urls.filter((u) => u.includes('/v1/forecast')).length;

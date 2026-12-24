@@ -10,7 +10,7 @@ import { memoizeAsync } from './asyncCache';
 import { METERS_PER_MILE } from './directions';
 import { persisted } from './idbCache';
 import { parseIsoDateUTC, parseMonthDayUTC } from './isoDate';
-import { fetchOpenMeteoJson } from './openMeteoClient';
+import { fetchOpenMeteoJson, noAnswer } from './openMeteoClient';
 import { type Coordinates, coordKey, getCoordinates } from './placeCoordinates';
 import { daySun, type SunTimes, sunTimes } from './sunTimes';
 import { addDaysStr, isKnownZone, wallClockIn, wallClockMs } from './tripModel';
@@ -319,7 +319,8 @@ export function createWeatherClient(env: WeatherEnv) {
           `&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,daylight_duration` +
           `&temperature_unit=fahrenheit&timezone=auto`;
         const daily = await fetchOpenMeteoDaily<DailyBlock>(url);
-        if (!daily) return [];
+        // These are kept for a month, so a missing year fails the lot.
+        if (!daily) throw noAnswer();
         const days = daily.time.map((date, i) => ({
           monthDay: date.slice(5),
           highF: daily.temperature_2m_max[i],
