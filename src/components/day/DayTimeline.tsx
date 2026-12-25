@@ -49,7 +49,7 @@ import {
 } from '../../model/formatting';
 import {
   dayLegs,
-  departingLeg,
+  departingLegs,
   isBoundaryRow,
   listHops,
   listStops,
@@ -1259,7 +1259,7 @@ export const DayTimeline = memo(function DayTimeline({
 
   // Below the last card: the overnight drive the day ends on.
   const onward = useMemo(
-    () => (scenarioId === null ? departingLeg(listStops(filtered, day.date)) : null),
+    () => (scenarioId === null ? departingLegs(listStops(filtered, day.date)) : []),
     [scenarioId, filtered, day.date],
   );
 
@@ -1336,7 +1336,7 @@ export const DayTimeline = memo(function DayTimeline({
                   const travel = travelBefore.get(node.key);
                   const ends =
                     ROW_ENDS[Number(i === firstRow && inheritFirst)][
-                      Number(i === allNodes.length - 1 && inheritLast && !onward)
+                      Number(i === allNodes.length - 1 && inheritLast && !onward.length)
                     ];
                   return (
                     <RowFinishedContext.Provider
@@ -1414,20 +1414,22 @@ export const DayTimeline = memo(function DayTimeline({
                 {scenarioId === null && line?.beforeId === null && (
                   <NowLineMarker label={line.label} />
                 )}
-                {onward && (
-                  <TravelItem>
+                {onward.map((leg, i) => (
+                  <TravelItem key={leg.segmentKey}>
                     <TravelInfoControl
-                      segmentKey={onward.segmentKey}
-                      origin={onward.from}
-                      destination={onward.to}
+                      segmentKey={leg.segmentKey}
+                      origin={leg.from}
+                      destination={leg.to}
                       note={
-                        onward.arrivesOn === addDaysStr(day.date, 1)
-                          ? 'arriving next day'
-                          : 'arriving days later'
+                        i < onward.length - 1
+                          ? undefined
+                          : leg.arrivesOn === addDaysStr(day.date, 1)
+                            ? 'arriving next day'
+                            : 'arriving days later'
                       }
                     />
                   </TravelItem>
-                )}
+                ))}
               </Timeline>
             </SortableContext>
           </MapsLinksContext.Provider>

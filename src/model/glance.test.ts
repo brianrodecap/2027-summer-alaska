@@ -224,6 +224,15 @@ describe('an overnight drive', () => {
     expect(dayLegs(tomorrow!.rows, tomorrow!.date)).toEqual([]);
   });
 
+  it('counts the whole way when a via is only reached the next day', () => {
+    const data = routed();
+    data.routes[0].variants[1].places[0].travel = { minutes: 360 };
+    const [day, tomorrow] = days(data);
+    expect(ids(dayLegs(day.rows, day.date))).toEqual(through);
+    // The next day still shows the stretch from that via, as its own.
+    expect(ids(dayLegs(tomorrow!.rows, tomorrow!.date))).toEqual(['p_museum>p_far']);
+  });
+
   it('goes through a via until it is passed, on both days', () => {
     const [day, tomorrow] = days(routed());
     const at = (on: Day, time: string, date: string) => {

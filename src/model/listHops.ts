@@ -183,12 +183,10 @@ export const placedStages = ({ routeInfo }: TransitBoundaryRow['transit']) =>
     ?.stages.filter((stage) => stage.place.id) ?? [];
 
 // The whole way of a drive that arrives on a later day than it leaves, which no two
-// cards of one day are the ends of. Null for any other transit, and for a route with
-// a stop after the day it leaves, whose days are told by its stages.
+// cards of one day are the ends of. Null for any other transit.
 export function overnightLeg(transit: TransitBoundaryRow['transit']): TravelLeg | null {
   const { from, to, departsAt, arrivesAt } = transit;
   if (transit.mode !== 'drive' || !from.id || !to.id) return null;
-  if (placedStages(transit).some((s) => dateOnly(s.key) > dateOnly(departsAt))) return null;
   if (!arrivesAt || dateOnly(arrivesAt) <= dateOnly(departsAt) || from.id === to.id) return null;
   const key = `overnight:${transit._id}`;
   return {
@@ -218,25 +216,37 @@ export function partOfLeg(whole: TravelLeg, from: Place, to: Place): TravelLeg {
 }
 
 // What is left of the overnight drive a day's list leaves on, drawn below its last
-// card: from the last stop since it left, else from where it started.
-export function departingLeg(stops: ListStop[]): TravelLeg | null {
+// card: from the last stop since it left, else from where it started, through the
+// route's stops of later days. None once a night's lodging follows the departure: each
+// day then tells its own stretch.
+export function departingLegs(stops: ListStop[]): TravelLeg[] {
   let drive: TravelLeg | null = null;
   let from: Place | null = null;
+  let later: Place[] = [];
   for (const { exitRow: row, exitPlace } of stops) {
     const leaving =
       row?.type === 'transit' && row.phase === 'depart' ? overnightLeg(row.transit) : null;
-    if (leaving) [drive, from] = [leaving, leaving.from];
+    if (leaving && row?.type === 'transit') {
+      const { departsAt } = row.transit;
+      [drive, from] = [leaving, leaving.from];
+      later = placedStages(row.transit)
+        .filter((s) => dateOnly(s.key) > dateOnly(departsAt))
+        .map((s) => s.place);
+    } else if (drive && row?.type === 'stay') drive = null;
     else if (drive && exitPlace?.id) from = exitPlace;
   }
-  if (!drive || !from?.id || from.id === drive.destinationId) return null;
-  return partOfLeg(drive, from, drive.to);
+  if (!drive || !from?.id) return [];
+  const points = [from, ...later, drive.to];
+  const whole = drive;
+  return points
+    .slice(1)
+    .flatMap((to, i) => (points[i].id === to.id ? [] : [partOfLeg(whole, points[i], to)]));
 }
 
 // Every travel the day list draws on a day, top to bottom, each plan on screen
 // included: what the day header totals.
 export function dayLegs(rows: DayRow[], date: string): TravelLeg[] {
-  const onward = departingLeg(listStops(rows, date));
-  return [...legsBetween(rows, date), ...(onward ? [onward] : [])];
+  return [...legsBetween(rows, date), ...departingLegs(listStops(rows, date))];
 }
 
 // The travel between a list's own cards.
