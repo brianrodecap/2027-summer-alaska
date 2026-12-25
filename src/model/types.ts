@@ -536,6 +536,7 @@ export interface TripsIndexEntry {
   transits: Transit[];
   activities: Activity[];
   bookings: Booking[];
+  routes: Route[]; // shared by every trip
 }
 
 // ---------- enriched entities, as buildTripView produces them ----------

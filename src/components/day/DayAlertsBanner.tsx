@@ -36,8 +36,8 @@ function AlertCard({ alert, date }: { alert: NwsAlert; date: string }) {
       <AlertTitle sx={{ color }}>{alert.event}</AlertTitle>
       <Typography variant="body2">
         {alert.headline ?? alert.description}
-        {' — until '}
-        {alertEndLabel(alert, date)}
+        {/* a Weather Service headline usually gives the end itself */}
+        {!/\buntil\b/i.test(alert.headline ?? '') && ` — until ${alertEndLabel(alert, date)}`}
       </Typography>
       {expanded && (
         <Stack spacing={1} sx={{ mt: 1 }}>

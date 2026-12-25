@@ -187,7 +187,8 @@ export function TransitEndpointFields({
   onChange: (form: TransitFormState) => void;
 }) {
   return (
-    <Stack direction="row" spacing={2}>
+    // One under the other on a phone, where side by side cuts off the place names.
+    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
       <TransitEndpointField label="From" side="from" form={form} onChange={onChange} />
       <TransitEndpointField label="To" side="to" form={form} onChange={onChange} />
     </Stack>

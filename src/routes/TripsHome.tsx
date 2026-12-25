@@ -23,9 +23,9 @@ import { firstImage } from '../model/formatting';
 import type { StagedTripEntities } from '../model/proposalImport';
 import {
   formatTripDateChip,
+  indexDateRange,
   loadTripsIndex,
   tripBookingSummary,
-  tripDateRange,
   tripDayCount,
 } from '../model/tripModel';
 import type { Leg, Trip, TripsIndexEntry } from '../model/types';
@@ -54,7 +54,7 @@ export function TripsHome() {
     if (!trips) return [];
     const withRange = trips.map((entry) => ({
       ...entry,
-      range: tripDateRange(entry.stays, entry.transits, entry.activities),
+      range: indexDateRange(entry),
     }));
     return withRange.sort((a, b) => {
       if (!a.range && !b.range) return 0;
@@ -102,6 +102,7 @@ export function TripsHome() {
           transits: staged.transits,
           activities: staged.activities,
           bookings: staged.bookings,
+          routes: trips[0]?.routes ?? [],
         },
       ];
       setTrips(updated);

@@ -10,6 +10,7 @@ import {
   buildTripView,
   diffMinutesIso,
   entryNotes,
+  indexDateRange,
   instantOf,
   movedBy,
   msUntilNextMidnight,
@@ -37,6 +38,7 @@ import type {
   StayRelation,
   StayRow,
   TripData,
+  TripsIndexEntry,
   TripView,
 } from './types';
 
@@ -2392,5 +2394,50 @@ describe('when today turns over', () => {
     expect(todayDateStr(lateEvening)).toBe('2027-07-21');
     expect(msUntilNextMidnight(lateEvening)).toBe(30 * 60_000);
     expect(msUntilNextMidnight(new Date(2027, 6, 22))).toBe(24 * 60 * 60_000);
+  });
+});
+
+describe('indexDateRange', () => {
+  it('ends on the day a routed drive gets there', () => {
+    const range = indexDateRange({
+      slug: 's',
+      trip: { _id: 't', name: 'T', travelers: [], images: [] },
+      legs: [],
+      stays: [],
+      activities: [],
+      bookings: [],
+      transits: [
+        {
+          _id: 'x',
+          legId: 'l',
+          mode: 'drive',
+          from: { id: 'a', label: 'A', timeZone: 'America/New_York' },
+          to: { id: 'b', label: 'B', timeZone: 'America/New_York' },
+          departsAt: '2027-06-01T18:00',
+          arrivesAt: null,
+          routeId: 'r',
+          routeVariant: 'd',
+          images: [],
+        },
+      ],
+      routes: [
+        {
+          _id: 'r',
+          from: { id: 'a', label: 'A' },
+          to: { id: 'b', label: 'B' },
+          images: [],
+          variants: [
+            {
+              id: 'd',
+              tone: 'direct',
+              label: 'Direct',
+              places: [],
+              finalTravel: { minutes: 1440 },
+            },
+          ],
+        },
+      ],
+    } as unknown as TripsIndexEntry);
+    expect(range).toEqual({ startDate: '2027-06-01', endDate: '2027-06-02' });
   });
 });

@@ -145,6 +145,7 @@ export async function loadTripsIndex(): Promise<TripsIndexEntry[]> {
   const manifest: { slug: string }[] = await fetch(
     `${import.meta.env.BASE_URL}data/trips.json`,
   ).then((r) => r.json());
+  const routes = fetch(`${import.meta.env.BASE_URL}data/routes.json`).then((r) => r.json());
   return Promise.all(
     manifest.map(async ({ slug }) => {
       const base = `${import.meta.env.BASE_URL}data/${slug}/`;
@@ -156,7 +157,7 @@ export async function loadTripsIndex(): Promise<TripsIndexEntry[]> {
         fetch(`${base}activities.json`).then((r) => r.json()),
         fetch(`${base}bookings.json`).then((r) => r.json()),
       ]);
-      return { slug, trip, legs, stays, transits, activities, bookings };
+      return { slug, trip, legs, stays, transits, activities, bookings, routes: await routes };
     }),
   );
 }
@@ -428,8 +429,20 @@ export function legDateRange(
   );
 }
 
+// A listed trip's span. A routed drive saves no arrival, so it is walked for one
+// here as buildTripView does, or the trip would end the day it leaves.
+export function indexDateRange(entry: TripsIndexEntry): DateRange | null {
+  const routesById = new Map(entry.routes.map((r) => [r._id, r]));
+  const clock = tripClock(entry);
+  const transits = entry.transits.map((t) => {
+    const route = resolveTransitRoute(t, routesById, entry.activities, clock);
+    return route ? { ...t, arrivesAt: route.resolvedArrivesAt } : t;
+  });
+  return tripDateRange(entry.stays, transits, entry.activities);
+}
+
 export function formatTripDateChip(range: DateRange, dayCount: number): string {
-  return `${formatFullDate(range.startDate)} – ${formatFullDate(range.endDate)}, ${range.endDate.slice(0, 4)} · ${dayCount} days`;
+  return `${formatFullDate(range.startDate)} – ${formatFullDate(range.endDate)}, ${range.endDate.slice(0, 4)} · ${dayCount} ${dayCount === 1 ? 'day' : 'days'}`;
 }
 
 // Plain "<start> – <end>" span, no year/day-count — used by the Leg card and
