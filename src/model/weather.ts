@@ -373,23 +373,18 @@ export function createWeatherClient(env: WeatherEnv) {
     let offline: unknown = null;
     if (daysAway >= -PAST_DAYS && daysAway < FORECAST_WINDOW_DAYS) {
       // With no answer the average stands in, and the next ask tries the day itself
-      // again. A past day the API turns down has only the average.
+      // again.
       const reading = await fetchForecastDay(coords, date, today).catch((err: unknown) => {
         if (isOfflineError(err)) offline = err;
-        else if (!(err instanceof NoAnswer) && daysAway >= 0) throw err;
+        else if (!(err instanceof NoAnswer)) throw err;
         return null;
       });
       if (reading) return reading;
     }
-    const average = await averageFor(coords, date, today).catch((err: unknown) => {
-      throw offline ?? err;
-    });
+    if (!offline) return averageFor(coords, date, today);
     // With no signal the saved average still shows, and the day is asked again.
-    if (offline) {
-      if (!average) throw offline;
-      throw new PartlyOffline(average);
-    }
-    return average;
+    const average = await averageFor(coords, date, today).catch(() => null);
+    throw average ? new PartlyOffline(average) : offline;
   }
 
   async function averageFor(
@@ -533,13 +528,10 @@ export function createWeatherClient(env: WeatherEnv) {
       getAirQuality(weatherId, day.date, today).catch(missing),
       getWaveHeightFt(day.aboard ? weatherId : null, day.date, today).catch(missing),
     ]);
-    for (const outcome of settled) {
-      if (outcome.status === 'fulfilled') resolved.set(...outcome.value);
-    }
-    // With no signal a place may still have its saved average to show.
     settled.forEach((outcome, i) => {
-      if (outcome.status === 'fulfilled') return;
-      if (outcome.reason instanceof PartlyOffline) {
+      if (outcome.status === 'fulfilled') resolved.set(...outcome.value);
+      // With no signal a place may still have its saved average to show.
+      else if (outcome.reason instanceof PartlyOffline) {
         offline = true;
         resolved.set(uniqueIds[i], outcome.reason.value as PlaceForecast);
       } else missing(outcome.reason);

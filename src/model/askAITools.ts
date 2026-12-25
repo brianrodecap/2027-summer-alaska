@@ -310,7 +310,8 @@ export async function runReadTool(
       let note: string | undefined;
       const weather = await getDayWeather(day, ctx.today).catch((err: unknown) => {
         if (err instanceof PartlyOffline && err.value) {
-          note = 'Some readings could not be fetched (no connection); a null may be one of them.';
+          note =
+            'Some readings could not be fetched (no connection): a null may be one of them, and basis average may be standing in for the day itself.';
           return err.value as DayWeather;
         }
         throw err;

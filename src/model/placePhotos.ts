@@ -60,6 +60,11 @@ export function placePrimaryImage(placeId: string): Image {
   return { placePhoto: { placeId }, credit: null, caption: null };
 }
 
+// A resolved place with no image of its own.
+function wantsImage(placeId: string | null, images: Image[] | undefined): placeId is string {
+  return !!placeId && !images?.length;
+}
+
 // The image to store for a place with no images of its own yet, once a lookup
 // shows Google has a photo for it: its primary photo, by reference. Null when the
 // place has images, isn't resolved, or Google has none.
@@ -68,16 +73,15 @@ export function autoPlaceImage(
   images: Image[] | undefined,
   photoCount: number,
 ): Image | null {
-  if (images?.length || !placeId || !photoCount) return null;
-  return placePrimaryImage(placeId);
+  return wantsImage(placeId, images) && photoCount ? placePrimaryImage(placeId) : null;
 }
 
 // A resolved place with no image yet, given its primary photo; any other place
 // as is (the same object, so a pass over unchanged places stays cheap).
 export function withPrimaryImage<P extends Place | null | undefined>(place: P): P {
-  // Google's count isn't known here, so any resolved place is taken to have one.
-  const image = place && autoPlaceImage(place.id, place.images, 1);
-  return image ? { ...place, images: [image] } : place;
+  return place && wantsImage(place.id, place.images)
+    ? { ...place, images: [placePrimaryImage(place.id!)] }
+    : place;
 }
 
 // A place just picked from a search over `previous`, with its primary photo. A

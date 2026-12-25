@@ -39,7 +39,7 @@ import {
 } from '../../model/dayClocks';
 import { mapPinNumbers, stayMorningRowId, stayRowId } from '../../model/dayMap';
 import { lookupTravelInfo } from '../../model/directions';
-import { applyTravelModeSelection, resolveTravelMode } from '../../model/editForms';
+import { applyTravelModeSelection } from '../../model/editForms';
 import { portCallIcon, portCallRowLabel } from '../../model/entityDetails';
 import { filterRows } from '../../model/filters';
 import {
@@ -721,9 +721,9 @@ const TravelInfoControl = memo(function TravelInfoControl({
   // What else to say about where it ends.
   note?: string;
 }) {
-  const { data, setData } = useTripData();
+  const { setData } = useTripData();
   const trip = useContext(TripDayContext);
-  const mode = resolveTravelMode(data?.travelModeOverrides ?? [], segKey);
+  const mode = useLegMode()({ segmentKey: segKey });
   const { ref, inView } = useInViewport<HTMLDivElement>();
   const ends = { originId: origin.id as string, destinationId: destination.id as string };
   const href = useContext(MapsLinksContext).get(segKey);
