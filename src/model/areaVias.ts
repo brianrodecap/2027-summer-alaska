@@ -2,7 +2,7 @@
 // the road past it already runs through it, the via keeps its row and its time but is
 // no place to route to. Where the road goes elsewhere, it steers as any via does.
 // This is for what the days show: a route's stored leg times still go to the via.
-import { isOfflineError, memoizeAsync } from './asyncCache';
+import { isOfflineError, memoizeAsync, PartlyOffline } from './asyncCache';
 import { type LatLngPoint, lookupRoutePath } from './directions';
 import { persisted } from './idbCache';
 import { fetchPlaceFields } from './places';
@@ -91,30 +91,54 @@ const LOOKUPS: AreaLookups = {
 export const viaKey = (routeId: string, variantId: string, index: number) =>
   `${routeId}:${variantId}:${index}`;
 
+// The first of the `dropped` vias that the road between the places still routed to, on
+// either side of it, doesn't run through. Null when it runs through them all.
+async function missedVia(
+  route: Route,
+  variant: RouteVariant,
+  dropped: ReadonlyMap<number, Bounds>,
+  path: AreaLookups['path'],
+): Promise<number | null> {
+  const idAt = (i: number) => (dropped.has(i) ? null : (variant.places[i].place?.id ?? null));
+  const ids = [route.from.id, ...variant.places.map((_, i) => idAt(i)), route.to.id];
+  for (const [i, area] of dropped) {
+    // `ids` has the start ahead of the places, so place i is at i + 1.
+    const fromId = ids
+      .slice(0, i + 1)
+      .reverse()
+      .find((id) => id);
+    const toId = ids.slice(i + 2).find((id) => id);
+    const road = fromId && toId ? await path(fromId, toId) : null;
+    if (!road || !pathCrosses(road, area)) return i;
+  }
+  return null;
+}
+
 // The area vias of these routes that the road goes through without being sent there.
-// One that can't be looked up stays a via; with no connection this throws, to be asked
-// again.
+// One that can't be looked up stays a via; with no connection this throws what it did
+// find, to be asked again.
 export async function passedVias(routes: Route[], lookups = LOOKUPS): Promise<Set<string>> {
   const passed = new Set<string>();
+  let offline = false;
   const areaOf = async (entry: RoutePlaceEntry) =>
     entry.kind === 'via' && entry.place?.id ? lookups.area(entry.place.id) : null;
   const check = async (route: Route, variant: RouteVariant) => {
     try {
       const areas = await Promise.all(variant.places.map(areaOf));
-      let fromId = route.from.id;
-      for (const [i, entry] of variant.places.entries()) {
-        const area = areas[i];
-        const after = variant.places.find((_, j) => j > i && !areas[j]);
-        const toId = after ? after.place?.id : route.to.id;
-        const path = area && fromId && toId ? await lookups.path(fromId, toId) : null;
-        if (area && path && pathCrosses(path, area)) passed.add(viaKey(route._id, variant.id, i));
-        else fromId = entry.place?.id ?? null;
+      const dropped = new Map(areas.flatMap((area, i) => (area ? [[i, area] as const] : [])));
+      // A via put back changes the road past the others, so they are all tried again.
+      let missed = await missedVia(route, variant, dropped, lookups.path);
+      while (missed !== null) {
+        dropped.delete(missed);
+        missed = await missedVia(route, variant, dropped, lookups.path);
       }
+      for (const i of dropped.keys()) passed.add(viaKey(route._id, variant.id, i));
     } catch (err) {
-      if (isOfflineError(err)) throw err;
+      offline ||= isOfflineError(err);
     }
   };
   await Promise.all(routes.flatMap((route) => route.variants.map((v) => check(route, v))));
+  if (offline) throw new PartlyOffline(passed);
   return passed;
 }
 
