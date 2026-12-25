@@ -68,8 +68,11 @@ export function nextMapsUrl(
 }
 
 // The link from where the reader is to where the last leg ends: through the stops
-// before it where one link holds them all, else straight there.
+// before it where one link holds them all, else straight there. Straight there is a
+// drive if any of the way is, so a long drive ending on foot isn't offered as a walk.
 export function mapsUrlTo(legs: TravelLeg[], modeOf: ModeOf): string | null {
-  const at = chainEnd(legs, 0, modeOf) === legs.length ? 0 : legs.length - 1;
-  return mapsUrl(legs, at, modeOf, 'reader');
+  if (chainEnd(legs, 0, modeOf) === legs.length) return mapsUrl(legs, 0, modeOf, 'reader');
+  const drives = legs.some((leg) => modeOf(leg) === 'DRIVE');
+  const straight: ModeOf = drives ? () => 'DRIVE' : modeOf;
+  return mapsUrl(legs.slice(-1), 0, straight, 'reader');
 }

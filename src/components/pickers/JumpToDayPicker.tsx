@@ -60,12 +60,11 @@ export function JumpToDayPicker({
     // to fit a narrower container. MUI's default Dialog margin (32px a
     // side) leaves less than that on most phones (e.g. 375px screens get
     // only 311px), clipping the calendar's rightmost column and the
-    // month-nav arrow. Shrinking the margin to 8px keeps it clear of that
+    // month-nav arrow. The theme's 8px side margin on phones keeps it clear of that
     // cutoff down to ~336px-wide screens.
     <Dialog
       open={open}
       onClose={onClose}
-      sx={{ '& .MuiDialog-paper': { mx: 1, maxWidth: 'calc(100% - 16px)' } }}
       onTransitionExited={() => {
         if (!pendingDateRef.current) return;
         onSelectDay(pendingDateRef.current);

@@ -218,7 +218,23 @@ function buildTheme(mode: PaletteMode) {
     }),
     components: {
       // Dialogs keep the site's own paper color; MUI lightens a raised surface in dark mode.
-      MuiDialog: { styleOverrides: { paper: { backgroundImage: 'none' } } },
+      // A phone has little width to spare for fields or a calendar, so their margins shrink.
+      // An 'xs' dialog holds neither, and keeps its own width cap.
+      MuiDialog: {
+        styleOverrides: {
+          paper: ({ theme, ownerState }) => ({
+            backgroundImage: 'none',
+            ...(!ownerState.fullScreen &&
+              ownerState.maxWidth !== 'xs' && {
+                [theme.breakpoints.down('sm')]: {
+                  margin: theme.spacing(4, 1),
+                  maxWidth: `calc(100% - ${theme.spacing(2)})`,
+                  ...(ownerState.fullWidth && { width: `calc(100% - ${theme.spacing(2)})` }),
+                },
+              }),
+          }),
+        },
+      },
       // Native <button>s opt out of font inheritance by default (the
       // browser's own UA stylesheet, not an MUI choice) — MUI's CssBaseline
       // resets html/body but never touches form controls, so every

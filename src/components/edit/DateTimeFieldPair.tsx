@@ -1,4 +1,4 @@
-import Stack from '@mui/material/Stack';
+import Box from '@mui/material/Box';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { TimeField } from '@mui/x-date-pickers/TimeField';
 import dayjs from 'dayjs';
@@ -73,9 +73,12 @@ export function DateTimeFieldPair({
   onTimeChange: (value: string | null) => void;
 }) {
   return (
-    <Stack direction="row" spacing={2}>
+    // Side by side where both fit whole, else one above the other.
+    <Box
+      sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}
+    >
       <DateStringField label={dateLabel} value={dateValue} onChange={onDateChange} />
       <TimeStringField label={timeLabel} value={timeValue} onChange={onTimeChange} />
-    </Stack>
+    </Box>
   );
 }

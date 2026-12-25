@@ -100,6 +100,12 @@ describe('mapsUrlTo', () => {
     expect(visits(mapsUrlTo(road('abcdefghijklm'), drive))).toEqual(['m']);
   });
 
+  it('drives straight there when any of the way is a drive', () => {
+    const modeOf = (l: TravelLeg): TravelMode => (l.originId === 'b' ? 'WALK' : 'DRIVE');
+    const url = mapsUrlTo(road('abc'), modeOf);
+    expect(new URL(url as string).searchParams.get('travelmode')).toBe('driving');
+  });
+
   it('is nothing with nowhere to go', () => {
     expect(mapsUrlTo([], drive)).toBeNull();
   });

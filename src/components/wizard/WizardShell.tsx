@@ -69,7 +69,7 @@ export function WizardShell({
   return (
     <Dialog open onClose={onCancel} fullWidth maxWidth="sm">
       <DialogTitle>{title}</DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }} onClose={onDismissError}>
             {error}
@@ -83,7 +83,7 @@ export function WizardShell({
               </StepLabel>
               <StepContent>
                 {step.content}
-                <Box sx={{ mt: 2, display: 'flex', gap: 1 }}>
+                <Box sx={{ mt: 2, display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                   <Button onClick={onCancel}>Cancel</Button>
                   <Box sx={{ flex: 1 }} />
                   {index > 0 && <Button onClick={() => setRawActiveStep(index - 1)}>Back</Button>}
