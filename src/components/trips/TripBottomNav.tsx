@@ -63,7 +63,8 @@ export function TripBottomNav() {
       <Paper
         component="nav"
         aria-label="Trip sections"
-        elevation={3}
+        square
+        elevation={0}
         sx={{
           display: { xs: 'block', sm: 'none' },
           position: 'fixed',
@@ -72,15 +73,21 @@ export function TripBottomNav() {
           bottom: 0,
           zIndex: 'appBar',
           pb: 'env(safe-area-inset-bottom)',
-          // Without the raised-surface tint, so the inset under the bar is the bar's color.
-          backgroundImage: 'none',
+          // The page's own color, down through the inset, so no panel shows under the tabs.
+          bgcolor: 'background.default',
         }}
       >
         <BottomNavigation
           showLabels
           value={value}
           onChange={(_, next: Tab) => select(next)}
-          sx={{ height: BOTTOM_NAV_HEIGHT }}
+          sx={{
+            height: BOTTOM_NAV_HEIGHT,
+            bgcolor: 'transparent',
+            px: 2,
+            '& .MuiBottomNavigationAction-root': { my: 0.5, borderRadius: 6 },
+            '& .MuiBottomNavigationAction-root.Mui-selected': { bgcolor: 'action.selected' },
+          }}
         >
           {TABS.map((tab) => (
             <BottomNavigationAction
