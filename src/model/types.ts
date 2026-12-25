@@ -353,9 +353,9 @@ export interface RoutePlaceEntry {
   coordinates?: { lat: number; lng: number }; // fallback only when place has no resolvable id
   label?: string; // used together with coordinates, when place is absent
   travel: RouteTravel;
-  // Set while the days are built, never saved: a via the road passes through without
-  // being sent to (areaVias.ts), so it isn't a place to route to.
-  passedAnyway?: boolean;
+  // Set while showing, never saved: what a city via is routed by in place of its
+  // center (areaVias.ts) — a road point, or null where the road passes through anyway.
+  routeBy?: string | null;
   // Authored time spent stopped here — a waypoint only (a via is a
   // pass-through with no stop). Absent = DEFAULT_WAYPOINT_DURATION_MINUTES.
   durationMinutes?: number;
@@ -602,8 +602,8 @@ export interface RouteStage {
   // any Activity during it. Equal to `key` for a pass-through.
   leavesAt: string;
   place: Place;
-  // The stop's own place, for looking things up there. A passed via has it though
-  // place.id, what gets routed to, is null.
+  // The stop's own place, for looking things up there: place.id, what gets routed to,
+  // differs for a city via (RoutePlaceEntry.routeBy).
   placeId: string | null;
 }
 

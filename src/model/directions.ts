@@ -10,6 +10,7 @@
 import { memoizeAsync } from './asyncCache';
 import { googleApiFetch } from './googleApiFetch';
 import { persisted } from './idbCache';
+import { parseRoadPoint } from './roadPoint';
 import type { Route, RouteVariant, TravelMode } from './types';
 
 export const METERS_PER_MILE = 1609.344;
@@ -38,6 +39,16 @@ interface RouteLookupResult {
 
 const routeCache = new Map<string, Promise<RouteLookupResult>>();
 
+// A place by its id, or a spot on the road (roadPoint.ts); only a drive takes a heading.
+function waypoint(id: string, mode: TravelMode) {
+  const point = parseRoadPoint(id);
+  if (!point) return { placeId: id };
+  const { lat: latitude, lng: longitude, heading } = point;
+  return {
+    location: { latLng: { latitude, longitude }, ...(mode === 'DRIVE' && { heading }) },
+  };
+}
+
 async function fetchRoute(
   originPlaceId: string,
   destinationPlaceId: string,
@@ -51,8 +62,8 @@ async function fetchRoute(
     }[];
   }>('Routes API', 'https://routes.googleapis.com/directions/v2:computeRoutes', ROUTE_FIELD_MASK, {
     body: {
-      origin: { placeId: originPlaceId },
-      destination: { placeId: destinationPlaceId },
+      origin: waypoint(originPlaceId, mode),
+      destination: waypoint(destinationPlaceId, mode),
       travelMode: mode,
     },
   });

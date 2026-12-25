@@ -23,6 +23,7 @@ import { isDateTime } from './dateTime';
 import type { EditKind, Entity } from './editForms';
 import { firstImage, MEAL_TYPE_LABEL, uniqueById } from './formatting';
 import { allPackages, packageHolders } from './packages';
+import { parseRoadPoint } from './roadPoint';
 import { isReverseDrive, reverseVariant } from './routeReverse';
 import { isOnboard, stayName, stayRowPlace } from './stayPlaces';
 import type {
@@ -1539,7 +1540,7 @@ function stageTimesForVariant(
       zone: reached.zone,
       placeId: seg.place?.id ?? null,
       place: {
-        id: seg.passedAnyway ? null : (seg.place?.id ?? null),
+        id: seg.routeBy === undefined ? (seg.place?.id ?? null) : seg.routeBy,
         label: seg.label ?? (seg.place?.label as string),
         images: image ? [image] : undefined,
       },
@@ -1759,7 +1760,12 @@ export interface RouteStop {
 // matching *_place_id parameter) plus its id. Null for a place with no
 // resolved id.
 export function routeStop(place: Place): RouteStop | null {
-  return place.id ? { label: place.label, placeId: place.id } : null;
+  if (!place.id) return null;
+  // A city via steered by a road point goes to Google Maps as that spot, with no id.
+  const point = parseRoadPoint(place.id);
+  return point
+    ? { label: `${point.lat},${point.lng}`, placeId: '' }
+    : { label: place.label, placeId: place.id };
 }
 
 // Whether a transit row/event of this phase belongs on the map — the one
@@ -1865,15 +1871,15 @@ export function buildDirectionsUrl(
   });
   if (origin) {
     params.set('origin', origin.label);
-    params.set('origin_place_id', origin.placeId);
+    if (origin.placeId) params.set('origin_place_id', origin.placeId);
   }
-  params.set('destination_place_id', destination.placeId);
+  if (destination.placeId) params.set('destination_place_id', destination.placeId);
   if (waypoints.length) {
     params.set('waypoints', waypoints.map((stop) => stop.label).join('|'));
-    // Every RouteStop has a placeId, so this stays positionally 1:1 with
-    // waypoints — required, since Google matches the two lists by index
-    // rather than by any id embedded in the text.
-    params.set('waypoint_place_ids', waypoints.map((stop) => stop.placeId).join('|'));
+    // Google matches the ids to the waypoints by position, so they go only when
+    // every waypoint has one.
+    if (waypoints.every((stop) => stop.placeId))
+      params.set('waypoint_place_ids', waypoints.map((stop) => stop.placeId).join('|'));
   }
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

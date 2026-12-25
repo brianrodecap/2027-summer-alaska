@@ -1,11 +1,13 @@
 // A via that names a town or region asks to go by way of it, not to its center. Where
 // the road past it already runs through it, the via keeps its row and its time but is
-// no place to route to. Where the road goes elsewhere, it steers as any via does.
-// This is for what the days show: a route's stored leg times still go to the via.
+// no place to route to. Where the road goes elsewhere, it is steered by the spot where
+// the way to it first reaches the town, which is still on the highway.
+// This is for what is shown: a route's stored leg times still go to the center.
 import { isOfflineError, memoizeAsync, PartlyOffline } from './asyncCache';
 import { type LatLngPoint, lookupRoutePath } from './directions';
 import { persisted } from './idbCache';
 import { fetchPlaceFields } from './places';
+import { type RoadPoint, roadPointId } from './roadPoint';
 import type { Bounds } from './routePlanner';
 import type { Route, RoutePlaceEntry, RouteVariant, TripData } from './types';
 
@@ -46,27 +48,49 @@ function getArea(placeId: string): Promise<Bounds | null> {
   );
 }
 
-// Whether any stretch of a path enters a box: each stretch is clipped against the box's
-// sides, so one that crosses between two points outside still counts.
-export function pathCrosses(path: LatLngPoint[], box: Bounds): boolean {
-  return path.some((a, i) => {
-    const b = path[i + 1] ?? a;
-    let from = 0;
-    let to = 1;
-    for (const [start, delta, min, max] of [
-      [a.lat, b.lat - a.lat, box.south, box.north],
-      [a.lng, b.lng - a.lng, box.west, box.east],
-    ]) {
-      if (delta === 0) {
-        if (start < min || start > max) return false;
-        continue;
-      }
-      const [near, far] = [(min - start) / delta, (max - start) / delta].sort((x, y) => x - y);
-      from = Math.max(from, near);
-      to = Math.min(to, far);
+// The part of the stretch from `a` to `b` inside a box, as fractions along it; null
+// when none of it is.
+function clip(a: LatLngPoint, b: LatLngPoint, box: Bounds): [number, number] | null {
+  let from = 0;
+  let to = 1;
+  for (const [start, delta, min, max] of [
+    [a.lat, b.lat - a.lat, box.south, box.north],
+    [a.lng, b.lng - a.lng, box.west, box.east],
+  ]) {
+    if (delta === 0) {
+      if (start < min || start > max) return null;
+      continue;
     }
-    return from <= to;
-  });
+    const [near, far] = [(min - start) / delta, (max - start) / delta].sort((x, y) => x - y);
+    from = Math.max(from, near);
+    to = Math.min(to, far);
+  }
+  return from <= to ? [from, to] : null;
+}
+
+// Whether any stretch of a path enters a box, one that crosses between two points
+// outside included.
+export function pathCrosses(path: LatLngPoint[], box: Bounds): boolean {
+  return path.some((a, i) => clip(a, path[i + 1] ?? a, box) !== null);
+}
+
+// Where a path from outside first reaches a box, and which way it is heading there.
+// Null for one that starts inside or never gets there.
+export function entryPoint(path: LatLngPoint[], box: Bounds): RoadPoint | null {
+  if (!path.length || clip(path[0], path[0], box)) return null;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]];
+    const inside = clip(a, b, box);
+    if (!inside) continue;
+    const [t] = inside;
+    const east = (b.lng - a.lng) * Math.cos((a.lat * Math.PI) / 180);
+    return {
+      lat: a.lat + (b.lat - a.lat) * t,
+      lng: a.lng + (b.lng - a.lng) * t,
+      heading: ((Math.atan2(east, b.lat - a.lat) * 180) / Math.PI + 360) % 360,
+    };
+  }
+  return null;
 }
 
 // Everything of a route that passedVias reads, to tell when to ask again.
@@ -114,11 +138,18 @@ async function missedVia(
   return null;
 }
 
-// The area vias of these routes that the road goes through without being sent there.
-// One that can't be looked up stays a via; with no connection this throws what it did
+// How an area via of a route is shown, by viaKey: whether the road goes through the
+// town anyway, and the road point on the way there, null where there is none. A via
+// that can't be looked up has no entry; with no connection this throws what it did
 // find, to be asked again.
-export async function passedVias(routes: Route[], lookups = LOOKUPS): Promise<Set<string>> {
-  const passed = new Set<string>();
+export interface ViaRoute {
+  passed: boolean;
+  point: string | null;
+}
+export type ViaRouting = ReadonlyMap<string, ViaRoute>;
+
+export async function routeAreaVias(routes: Route[], lookups = LOOKUPS): Promise<ViaRouting> {
+  const routing = new Map<string, ViaRoute>();
   let offline = false;
   const areaOf = async (entry: RoutePlaceEntry) =>
     entry.kind === 'via' && entry.place?.id ? lookups.area(entry.place.id) : null;
@@ -132,29 +163,56 @@ export async function passedVias(routes: Route[], lookups = LOOKUPS): Promise<Se
         dropped.delete(missed);
         missed = await missedVia(route, variant, dropped, lookups.path);
       }
-      for (const i of dropped.keys()) passed.add(viaKey(route._id, variant.id, i));
+      const roadTo = async (fromId: string | null, toId: string | null, area: Bounds) => {
+        const road = fromId && toId ? await lookups.path(fromId, toId) : null;
+        const point = road && entryPoint(road, area);
+        return point ? roadPointId(point) : null;
+      };
+      // The last place the road is sent to.
+      let fromId: string | null = route.from.id;
+      for (const [i, entry] of variant.places.entries()) {
+        const area = areas[i];
+        const id = entry.place?.id ?? null;
+        if (!area) {
+          fromId = id;
+          continue;
+        }
+        const passed = dropped.has(i);
+        // Past a town the road goes through, the next place still routed to leads there.
+        const next = variant.places.find((_, j) => j > i && !dropped.has(j));
+        const toId = passed ? (next ? (next.place?.id ?? null) : route.to.id) : id;
+        const point = await roadTo(fromId, toId, area);
+        routing.set(viaKey(route._id, variant.id, i), { passed, point });
+        if (!passed) fromId = point ?? id;
+      }
     } catch (err) {
       offline ||= isOfflineError(err);
     }
   };
   await Promise.all(routes.flatMap((route) => route.variants.map((v) => check(route, v))));
-  if (offline) throw new PartlyOffline(passed);
-  return passed;
+  if (offline) throw new PartlyOffline(routing);
+  return routing;
 }
 
-// The data with those vias marked, for building days from. Never saved.
-export function markPassedVias(data: TripData, passed: ReadonlySet<string>): TripData {
-  if (!passed.size) return data;
+// A route with its area vias marked for showing, never saved. The days leave a passed
+// town out of the routing and steer by the point of any other; a map of the route
+// itself steers by the point of both, to keep its one line on the road.
+export function markRoute(route: Route, routing: ViaRouting, on: 'days' | 'map'): Route {
   return {
-    ...data,
-    routes: data.routes.map((route) => ({
-      ...route,
-      variants: route.variants.map((variant) => ({
-        ...variant,
-        places: variant.places.map((entry, i) =>
-          passed.has(viaKey(route._id, variant.id, i)) ? { ...entry, passedAnyway: true } : entry,
-        ),
-      })),
+    ...route,
+    variants: route.variants.map((variant) => ({
+      ...variant,
+      places: variant.places.map((entry, i) => {
+        const via = routing.get(viaKey(route._id, variant.id, i));
+        if (!via) return entry;
+        if (via.passed && on === 'days') return { ...entry, routeBy: null };
+        return via.point ? { ...entry, routeBy: via.point } : entry;
+      }),
     })),
   };
+}
+
+export function markAreaVias(data: TripData, routing: ViaRouting): TripData {
+  if (!routing.size) return data;
+  return { ...data, routes: data.routes.map((route) => markRoute(route, routing, 'days')) };
 }

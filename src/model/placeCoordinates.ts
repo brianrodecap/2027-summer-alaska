@@ -5,6 +5,7 @@
 import { memoizeAsync } from './asyncCache';
 import { persisted } from './idbCache';
 import { fetchPlaceFields } from './places';
+import { parseRoadPoint } from './roadPoint';
 
 export interface Coordinates {
   lat: number;
@@ -38,6 +39,8 @@ async function fetchCoordinates(placeId: string): Promise<Coordinates> {
 // a repeat visit skips the Places API call entirely rather than just
 // deduping within one page load.
 export function getCoordinates(placeId: string): Promise<Coordinates> {
+  const point = parseRoadPoint(placeId);
+  if (point) return Promise.resolve({ lat: point.lat, lng: point.lng });
   const storageKey = `place-coords:${CACHE_VERSION}:${placeId}`;
   return memoizeAsync(cache, placeId, () =>
     persisted(storageKey, CACHE_TTL_MS, () => fetchCoordinates(placeId)),

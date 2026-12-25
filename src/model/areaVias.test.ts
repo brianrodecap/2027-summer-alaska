@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { type AreaLookups, markPassedVias, passedVias, pathCrosses, viaKey } from './areaVias';
+import {
+  type AreaLookups,
+  entryPoint,
+  markAreaVias,
+  markRoute,
+  pathCrosses,
+  routeAreaVias,
+  viaKey,
+  type ViaRouting,
+} from './areaVias';
 import { PartlyOffline } from './asyncCache';
+import { roadPointId } from './roadPoint';
+import { buildDirectionsUrl, routeStop } from './tripModel';
 import type { Route, TripData } from './types';
 
 const box = { south: 1, west: 1, north: 2, east: 2 };
@@ -39,19 +50,22 @@ describe('pathCrosses', () => {
   });
 });
 
-describe('passedVias', () => {
+describe('routeAreaVias', () => {
   const through = line([0, 1.5], [3, 1.5]);
 
   it('is an area the road runs through anyway', async () => {
-    expect([...(await passedVias([route], lookups(through)))]).toEqual([viaKey('r', 'v', 0)]);
+    expect((await routeAreaVias([route], lookups(through))).get(viaKey('r', 'v', 0))?.passed).toBe(
+      true,
+    );
   });
 
   it('keeps a via the road goes elsewhere without', async () => {
-    expect((await passedVias([route], lookups(line([0, 0], [3, 0])))).size).toBe(0);
+    const routing = await routeAreaVias([route], lookups(line([0, 0], [3, 0])));
+    expect(routing.get(viaKey('r', 'v', 0))).toEqual({ passed: false, point: null });
   });
 
   it('keeps a via that is a point', async () => {
-    expect((await passedVias([route], lookups(through, false))).size).toBe(0);
+    expect((await routeAreaVias([route], lookups(through, false))).size).toBe(0);
   });
 
   it('keeps a via it can’t look up', async () => {
@@ -61,7 +75,7 @@ describe('passedVias', () => {
         throw new Error('no key');
       },
     };
-    expect((await passedVias([route], failing)).size).toBe(0);
+    expect((await routeAreaVias([route], failing)).size).toBe(0);
   });
 
   // Two city vias: the road straight from start to end runs through `city` only.
@@ -86,7 +100,8 @@ describe('passedVias', () => {
   };
 
   it('judges a via against the road as the others leave it', async () => {
-    expect((await passedVias([two], twoCities)).size).toBe(0);
+    const routing = await routeAreaVias([two], twoCities);
+    expect([...routing.values()].filter((via) => via.passed)).toEqual([]);
   });
 
   it('hands back what it found when another route has no connection', async () => {
@@ -97,15 +112,60 @@ describe('passedVias', () => {
         return box;
       },
     };
-    const error: unknown = await passedVias([route, { ...two, _id: 's' }], lost).catch((e) => e);
+    const error: unknown = await routeAreaVias([route, { ...two, _id: 's' }], lost).catch((e) => e);
     expect(error).toBeInstanceOf(PartlyOffline);
-    expect([...(error as PartlyOffline<Set<string>>).value]).toEqual([viaKey('r', 'v', 0)]);
+    expect([...(error as PartlyOffline<ViaRouting>).value.keys()]).toEqual([viaKey('r', 'v', 0)]);
   });
 
-  it('marks only the passed ones, leaving the data it was given alone', () => {
-    const data = { routes: [route] } as TripData;
-    const marked = markPassedVias(data, new Set([viaKey('r', 'v', 0)]));
-    expect(marked.routes[0].variants[0].places[0].passedAnyway).toBe(true);
-    expect(route.variants[0].places[0].passedAnyway).toBeUndefined();
+  // The way to the city comes up from the south and stops at its center.
+  const toCity: AreaLookups = {
+    area: async () => box,
+    path: async (_, to) => (to === 'city' ? line([0, 1.5], [1.5, 1.5]) : line([0, 0], [3, 0])),
+  };
+
+  it('steers a via off the road by where the way to it reaches the town', async () => {
+    const routing = await routeAreaVias([route], toCity);
+    const point = roadPointId({ lat: 1, lng: 1.5, heading: 0 });
+    expect(routing.get(viaKey('r', 'v', 0))).toEqual({ passed: false, point });
+    const data = markAreaVias({ routes: [route] } as TripData, routing);
+    expect(data.routes[0].variants[0].places[0].routeBy).toBe(point);
+    expect(route.variants[0].places[0].routeBy).toBeUndefined();
+  });
+
+  it('leaves a passed town out of the days but keeps its map on the road', async () => {
+    const routing = await routeAreaVias([route], lookups(through));
+    expect(markRoute(route, routing, 'days').variants[0].places[0].routeBy).toBeNull();
+    expect(markRoute(route, routing, 'map').variants[0].places[0].routeBy).toBe(
+      roadPointId({ lat: 1, lng: 1.5, heading: 0 }),
+    );
+  });
+});
+
+describe('entryPoint', () => {
+  it('heads the way the road is going', () => {
+    expect(entryPoint(line([1.5, 3], [1.5, 1.5]), box)).toEqual({
+      lat: 1.5,
+      lng: 2,
+      heading: 270,
+    });
+  });
+
+  it('has none for a road that starts in town or never gets there', () => {
+    expect(entryPoint(line([1.5, 1.5], [3, 3]), box)).toBeNull();
+    expect(entryPoint(line([0, 0], [3, 0]), box)).toBeNull();
+  });
+});
+
+describe('a Google Maps link', () => {
+  it('names a road point by its spot and drops the ids that no longer line up', () => {
+    const spot = roadPointId({ lat: 1, lng: 1.5, heading: 0 });
+    const url = new URL(
+      buildDirectionsUrl(null, routeStop({ id: 'end', label: 'End' })!, [
+        routeStop({ id: spot, label: 'City' })!,
+      ]),
+    );
+    expect(url.searchParams.get('waypoints')).toBe('1,1.5');
+    expect(url.searchParams.has('waypoint_place_ids')).toBe(false);
+    expect(url.searchParams.get('destination_place_id')).toBe('end');
   });
 });

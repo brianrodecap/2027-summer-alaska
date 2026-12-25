@@ -125,7 +125,9 @@ function unit({ x, y }: { x: number; y: number }) {
 
 // A variant's ends and places in driving order; null where a place has no id.
 export function variantPlaceIds(route: Route, variant: RouteVariant): (string | null)[] {
-  return [route.from.id, ...variant.places.map((p) => p.place?.id ?? null), route.to.id];
+  // A city via on a map is at its road point (areaVias.ts's markRoute).
+  const places = variant.places.map((p) => p.routeBy ?? p.place?.id ?? null);
+  return [route.from.id, ...places, route.to.id];
 }
 
 // Those as points; null where there is no id or no coordinates yet, so legs

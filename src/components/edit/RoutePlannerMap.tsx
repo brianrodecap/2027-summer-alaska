@@ -341,7 +341,7 @@ function StopMarkers({
     },
     ...places.map((p, i) => ({
       key: `p${i}`,
-      id: p.place?.id ?? null,
+      id: p.routeBy ?? p.place?.id ?? null,
       glyph: p.kind === 'waypoint' ? String(++number) : '',
       name: routePlaceName(p),
       via: p.kind === 'via',
