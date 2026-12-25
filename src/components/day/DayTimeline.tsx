@@ -27,6 +27,7 @@ import {
 } from 'react';
 
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
+import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import {
   type ClockChange,
@@ -54,6 +55,7 @@ import {
   listHops,
   listStops,
   morningCardKey,
+  type TravelLeg,
 } from '../../model/listHops';
 import { mapsLinks } from '../../model/mapsChain';
 import { activeMealOptions, isMealActivity, selectedMealOption } from '../../model/mealOptions';
@@ -231,6 +233,10 @@ function RowDot({
     </Box>
   );
 }
+
+// When an overnight drive gets there, as seen from the day it is listed on.
+const arrivalNote = (leg: TravelLeg, date: string): string =>
+  leg.arrivesOn === addDaysStr(date, 1) ? 'arriving next day' : 'arriving days later';
 
 // The travel's own item on the line.
 function TravelItem({ sx, children }: { sx?: object | null; children: ReactNode }) {
@@ -805,6 +811,53 @@ const TravelInfoControl = memo(function TravelInfoControl({
     </Box>
   );
 });
+
+// The rest of a drive whose way runs through places with no card on this day: one line
+// for the whole of it, summed leg by leg so it still goes by way of each. Its link is
+// the first leg's, which carries on through the others.
+function WayLine({ legs, note }: { legs: TravelLeg[]; note: string }) {
+  const { ref, inView } = useInViewport<HTMLDivElement>();
+  const { value, loading } = useLegTravel(inView ? legs : []);
+  const href = useContext(MapsLinksContext).get(legs[0].segmentKey);
+  const destination = legs[legs.length - 1].to.label;
+  const hops = legs.flatMap((leg) => value.get(leg.segmentKey) ?? []);
+  const total = {
+    minutes: hops.reduce((sum, hop) => sum + hop.minutes, 0),
+    miles: Math.round(hops.reduce((sum, hop) => sum + hop.miles, 0) * 10) / 10,
+  };
+  return (
+    <Box ref={ref}>
+      <InfoLink href={href} sx={{ display: 'flex', py: 0.75 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            columnGap: 0.5,
+            rowGap: 0.25,
+          }}
+        >
+          {href && (
+            <>
+              <MapsPin />
+              <span style={VISUALLY_HIDDEN}>Directions in Google Maps: </span>
+            </>
+          )}
+          <IconCaption icon={TRAVEL_MODE_ICON.DRIVE}>
+            {!inView || loading
+              ? '…'
+              : hops.length === legs.length
+                ? formatTravel(total)
+                : 'Unavailable'}
+          </IconCaption>
+          <Typography variant="caption" color="text.secondary">
+            to {destination}, {note}
+          </Typography>
+        </Box>
+      </InfoLink>
+    </Box>
+  );
+}
 
 // Wraps every drop-target-eligible row (Stay/Transit boundary or stage, or
 // an Activity) in dnd-kit's useSortable — a Stay row and a Transit's
@@ -1426,22 +1479,20 @@ export const DayTimeline = memo(function DayTimeline({
                 {scenarioId === null && line?.beforeId === null && (
                   <NowLineMarker label={line.label} />
                 )}
-                {onward.map((leg, i) => (
-                  <TravelItem key={leg.segmentKey}>
-                    <TravelInfoControl
-                      segmentKey={leg.segmentKey}
-                      origin={leg.from}
-                      destination={leg.to}
-                      note={
-                        i < onward.length - 1
-                          ? undefined
-                          : leg.arrivesOn === addDaysStr(day.date, 1)
-                            ? 'arriving next day'
-                            : 'arriving days later'
-                      }
-                    />
+                {onward.length > 0 && (
+                  <TravelItem>
+                    {onward.length > 1 ? (
+                      <WayLine legs={onward} note={arrivalNote(onward[0], day.date)} />
+                    ) : (
+                      <TravelInfoControl
+                        segmentKey={onward[0].segmentKey}
+                        origin={onward[0].from}
+                        destination={onward[0].to}
+                        note={arrivalNote(onward[0], day.date)}
+                      />
+                    )}
                   </TravelItem>
-                ))}
+                )}
               </Timeline>
             </SortableContext>
           </MapsLinksContext.Provider>
