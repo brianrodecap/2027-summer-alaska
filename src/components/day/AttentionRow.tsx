@@ -38,8 +38,8 @@ function tint(item: AttentionItem, theme: Theme): string | null {
 }
 
 // One thing that can bite. Dragging it left, or tapping it, shows a Dismiss button
-// behind it; the button is also reached by keyboard. An open row shows all of its
-// text.
+// beside it; the button is also reached by keyboard. An open row shows all of its
+// text, narrowed to make room for the button so none of it leaves the screen.
 export function AttentionRow({
   item,
   open,
@@ -102,6 +102,9 @@ export function AttentionRow({
           inset: '0 0 0 auto',
           width: REVEAL_PX,
           flexDirection: 'column',
+          // At the top, in view however long the row's text runs.
+          justifyContent: 'flex-start',
+          pt: 1.5,
           gap: 0.25,
           // Seen only once the row has moved; still there for the keyboard.
           opacity: shift === 0 ? 0 : 1,
@@ -140,8 +143,10 @@ export function AttentionRow({
             touchAction: 'pan-y',
             cursor: 'pointer',
             userSelect: drag === null ? 'auto' : 'none',
-            transform: `translateX(${shift}px)`,
-            transition: drag === null ? theme.transitions.create('transform') : 'none',
+            // Under the finger the row slides; at rest it gives up the button's width.
+            transform: `translateX(${drag ?? 0}px)`,
+            mr: drag === null && open ? `${REVEAL_PX}px` : 0,
+            transition: drag === null ? theme.transitions.create(['transform', 'margin']) : 'none',
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             ...(color
               ? {
