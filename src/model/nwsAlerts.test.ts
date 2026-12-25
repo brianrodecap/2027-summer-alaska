@@ -5,7 +5,9 @@ import { alertEndLabel, getAlertsForPlaces, type NwsAlert } from './nwsAlerts';
 
 vi.mock('./placeCoordinates', () => ({
   getCoordinates: async (id: string) => ({
-    lat: { p_denali: 63.7, p_seward: 60.1, p_healy: 63.9, p_sitka: 57.1 }[id] as number,
+    lat: { p_denali: 63.7, p_seward: 60.1, p_healy: 63.9, p_sitka: 57.1, p_nome: 64.5 }[
+      id
+    ] as number,
     lng: -148.9,
   }),
   coordKey: ({ lat }: { lat: number }) => String(lat),
@@ -40,6 +42,17 @@ describe('weather alerts for a day’s places', () => {
     const err: unknown = await getAlertsForPlaces(['p_healy', 'p_seward']).catch((e) => e);
     expect(err).toBeInstanceOf(PartlyOffline);
     expect((err as PartlyOffline<NwsAlert[]>).value.map((a) => a.id)).toEqual(['a2']);
+  });
+
+  it('joins NWS’s fixed-width lines, keeping paragraphs and list items', async () => {
+    const description =
+      '* WHAT...South winds with gusts\nnear 60 mph.\n\n* WHERE...Tolland.\n- Hartford';
+    const feature = { id: 'a5', properties: { event: 'Wind', severity: 'Minor', description } };
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ features: [feature] }) }));
+    const [alert] = await getAlertsForPlaces(['p_nome']);
+    expect(alert.description).toBe(
+      '* WHAT...South winds with gusts near 60 mph.\n\n* WHERE...Tolland.\n- Hartford',
+    );
   });
 
   it('ends an alert with its event, not with the message about it', async () => {

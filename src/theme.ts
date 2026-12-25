@@ -6,6 +6,7 @@ import {
   type PaletteOptions,
   type Theme,
 } from '@mui/material/styles';
+import type {} from '@mui/x-date-pickers/themeAugmentation';
 
 // The logo's navy and cream: the dark palette's, and the same in light and dark on
 // the date strip.
@@ -217,6 +218,12 @@ function buildTheme(mode: PaletteMode) {
       h4: { color: palette.gold.main },
     }),
     components: {
+      // iOS zooms the page to a focused field whose text is under 16px, and leaves it
+      // zoomed, so on touch screens every field's text is 16px.
+      MuiInputBase: { styleOverrides: { root: { '@media (pointer: coarse)': { fontSize: 16 } } } },
+      MuiPickersInputBase: {
+        styleOverrides: { root: { '@media (pointer: coarse)': { fontSize: 16 } } },
+      },
       // Dialogs keep the site's own paper color; MUI lightens a raised surface in dark mode.
       // A phone has little width to spare for fields or a calendar, so their margins shrink.
       // An 'xs' dialog keeps its own width cap.

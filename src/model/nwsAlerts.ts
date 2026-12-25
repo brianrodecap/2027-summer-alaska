@@ -50,6 +50,11 @@ interface NwsAlertsResponse {
   features: NwsAlertFeature[];
 }
 
+// NWS breaks its text into fixed-width lines, which a phone wraps a second time. A
+// lone break joins its line to the one before; a blank line, and a line that starts a
+// list item, still break.
+const unwrap = (text: string) => text.replace(/(?<=[^\n])\n(?![\n*-])/g, ' ');
+
 // Kept in-memory only, not persisted to localStorage the way weather.ts's
 // climate averages are — an active alert can be issued or cancelled at any
 // moment, so a cache that survives a page reload risks showing a stale
@@ -72,8 +77,8 @@ async function fetchAlertsForCoordinates(coords: Coordinates): Promise<NwsAlert[
       headline: f.properties.headline,
       severity: f.properties.severity,
       areaDesc: f.properties.areaDesc,
-      description: f.properties.description ?? '',
-      instruction: f.properties.instruction,
+      description: unwrap(f.properties.description ?? ''),
+      instruction: f.properties.instruction && unwrap(f.properties.instruction),
       effective: f.properties.effective,
       // `expires` is when this message lapses; some alerts name no other end.
       ends: f.properties.ends ?? f.properties.expires,
