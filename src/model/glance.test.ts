@@ -233,6 +233,14 @@ describe('an overnight drive', () => {
     expect(ids(dayLegs(tomorrow!.rows, tomorrow!.date))).toEqual(['p_museum>p_far']);
   });
 
+  it('is not under way once there is a night’s lodging on the way', () => {
+    const data = routed();
+    data.stays = [stay('s_motel', LODGE, `${DATE}T22:00`, `${NEXT}T08:00`)];
+    const [day, tomorrow] = days(data);
+    const glance = glanceFor(day, tomorrow, clockAt('23:00', DATE).now(), new Map());
+    expect(glance?.kind).not.toBe('next');
+  });
+
   it('goes through a via until it is passed, on both days', () => {
     const [day, tomorrow] = days(routed());
     const at = (on: Day, time: string, date: string) => {

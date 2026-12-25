@@ -228,6 +228,17 @@ function underWayGlance(
   );
   if (!arrival || (ahead[0] && ahead[0].key !== arrival.row.key)) return null;
   const { row, leg, on } = arrival;
+  // With a night's lodging on the way, the party isn't driving from start to end.
+  const lodged = [day, tomorrow]
+    .flatMap((d) => (d ? listed(d.rows) : []))
+    .some(
+      (r) =>
+        r.type === 'stay' &&
+        r.event !== null &&
+        r.event.instant > orderInstant(departure(row.transit), day.clock) &&
+        r.event.instant < row.event.instant,
+    );
+  if (lodged) return null;
   const item = itemOf(row, on);
   const legs = wayLegs(leg, row.transit, passedStops(row.transit, day, now));
   const onItsDay = on === day ? (i: RowItem) => i : asTomorrow;
