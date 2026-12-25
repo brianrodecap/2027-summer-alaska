@@ -137,6 +137,25 @@ const morning = () =>
     ],
   });
 
+describe('the way there', () => {
+  const ends = (glance: Glance | null) =>
+    glance && 'legs' in glance ? glance.legs.map((l) => `${l.originId}>${l.destinationId}`) : null;
+
+  it('leads to the card’s stop, whether or not its drive time is known', () => {
+    expect(ends(glanceAt(morning(), '06:05'))).toEqual(['p_hotel>p_rent']);
+    expect(ends(glanceAt(morning(), '06:25'))).toEqual(['p_hotel>p_rent']);
+    const [day, tomorrow] = days(morning());
+    const later = glanceFor(day, tomorrow, clockAt('06:25').now(), new Map());
+    expect(ends(later)).toEqual(['p_hotel>p_rent']);
+  });
+
+  it('is nothing for something done where the party already is', () => {
+    const [day, tomorrow] = days(morning());
+    const glance = glanceFor(day, tomorrow, clockAt('06:05').now(), new Map());
+    expect(glance).toMatchObject({ item: { title: 'Breakfast' }, legs: [] });
+  });
+});
+
 describe('leave by', () => {
   it('counts the drive back from a timed start, past what happens before leaving', () => {
     expect(glanceAt(morning(), '06:05')).toMatchObject({

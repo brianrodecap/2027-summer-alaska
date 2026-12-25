@@ -9,21 +9,26 @@ import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import { bookingPanel, statusLabel } from '../../model/bookingDetails';
 import { isOpenBooking } from '../../model/bookings';
+import { resolveTravelMode } from '../../model/editForms';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
 import { type Glance, glanceFor } from '../../model/glance';
-import { dayLegs } from '../../model/listHops';
+import { dayLegs, type TravelLeg } from '../../model/listHops';
+import { mapsLinks } from '../../model/mapsChain';
 import { placePhone } from '../../model/places';
 import type { RowItem } from '../../model/rowItem';
 import { stayName, stayRoom } from '../../model/stayPlaces';
 import { addDaysStr, dateOnly } from '../../model/tripModel';
 import type { Day, EnrichedStay } from '../../model/types';
 import { useLiveDays } from '../../state/useLiveDays';
+import { useTripData } from '../../state/useTripData';
 import { BRAND_CREAM, BRAND_NAVY } from '../../theme';
 import { usePlaceDetails } from '../detail/usePlaceDetails';
 import { materialIcon } from '../shared/materialIcon';
+import { OUTSIDE_LINK_PROPS } from '../shared/outsideLink';
 import { POSTER_GOLD } from './art/posterColors';
 
 const CallIcon = materialIcon('call');
+const DirectionsIcon = materialIcon('directions');
 
 // Trip mode's top card, which follows the clock (glanceFor). Only today's day has
 // one.
@@ -46,7 +51,37 @@ function TodayCard({ day, now }: { day: Day; now: number }) {
   if (glance.kind === 'tonight') {
     return <TonightCard stay={glance.stay} today={day.date} next={glance.next} />;
   }
-  return <Card {...contentOf(glance)} />;
+  // Tomorrow's card has nowhere to go yet.
+  const way = glance.kind === 'tomorrow' ? null : <DirectionsButton legs={glance.legs} />;
+  return <Card {...contentOf(glance)} action={way} />;
+}
+
+// Google Maps directions from where the reader is to the card's stop.
+function DirectionsButton({ legs }: { legs: TravelLeg[] }) {
+  const { data } = useTripData();
+  if (!legs.length) return null;
+  const modeOf = (leg: TravelLeg) =>
+    resolveTravelMode(data?.travelModeOverrides ?? [], leg.segmentKey);
+  const href = mapsLinks(legs, modeOf, 'reader').get(legs[0].segmentKey);
+  if (!href) return null;
+  return (
+    <Button
+      variant="contained"
+      size="large"
+      fullWidth
+      startIcon={<DirectionsIcon />}
+      href={href}
+      {...OUTSIDE_LINK_PROPS}
+      sx={{
+        mt: 1.5,
+        bgcolor: POSTER_GOLD,
+        color: BRAND_NAVY,
+        '&:hover': { bgcolor: alpha(POSTER_GOLD, 0.85) },
+      }}
+    >
+      Directions
+    </Button>
+  );
 }
 
 // Where you sleep: the room, what's paid, and a call to the front desk.

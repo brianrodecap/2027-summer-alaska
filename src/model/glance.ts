@@ -33,6 +33,8 @@ export type Glance =
       item: RowItem;
       minutes: number;
       miles: number;
+      // The way to the item, stops passed through included.
+      legs: TravelLeg[];
       next: RowItem[];
     }
   | {
@@ -43,6 +45,8 @@ export type Glance =
       // The drive to it, where it is looked up.
       miles: number | null;
       from: string | null;
+      // As a 'leave' card's; none where there is nowhere to go.
+      legs: TravelLeg[];
       next: RowItem[];
     }
   | { kind: 'tonight'; stay: EnrichedStay; next: RowItem[] }
@@ -142,6 +146,7 @@ function aheadGlance(
         leaveBy: timeText(day, wall),
         item: itemOf(ahead[at], day),
         ...drive,
+        legs,
         next: itemsFrom(0),
       };
     }
@@ -157,6 +162,7 @@ function aheadGlance(
     arriving: (row.type === 'transit' || row.type === 'port') && row.phase !== 'depart',
     miles: reached?.miles ?? null,
     from: reached ? legs[0].from.label : null,
+    legs: head === at ? legs : [],
     next: itemsFrom(head + 1),
   };
 }
