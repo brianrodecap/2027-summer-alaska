@@ -143,9 +143,10 @@ export function AttentionRow({
             touchAction: 'pan-y',
             cursor: 'pointer',
             userSelect: drag === null ? 'auto' : 'none',
-            // Under the finger the row slides; at rest it gives up the button's width.
-            transform: `translateX(${drag ?? 0}px)`,
-            mr: drag === null && open ? `${REVEAL_PX}px` : 0,
+            // An open row stays narrowed while dragged, so its text doesn't rewrap under
+            // the finger, and slides from there.
+            transform: `translateX(${shift + (open ? REVEAL_PX : 0)}px)`,
+            mr: open ? `${REVEAL_PX}px` : 0,
             transition: drag === null ? theme.transitions.create(['transform', 'margin']) : 'none',
             '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
             ...(color
