@@ -75,7 +75,10 @@ export function DayWeatherFacts({
   return (
     <>
       <HeaderFacts>
-        {leading}
+        {/* a line of its own on a phone, so the facts' icons start in one column */}
+        <Box sx={{ width: { xs: '100%', sm: 'auto' }, '&:empty': { display: 'none' } }}>
+          {leading}
+        </Box>
         {weatherPlace && (pending || !weather) && (
           <HeaderFact label="Weather" icon="thermostat">
             {pending ? (
