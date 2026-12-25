@@ -176,12 +176,19 @@ export interface TravelLeg {
   arrivesOn?: string;
 }
 
+// The stops on a routed drive's selected variant that have a place to go to.
+export const placedStages = ({ routeInfo }: TransitBoundaryRow['transit']) =>
+  routeInfo?.variants
+    .find((v) => v.id === routeInfo.selectedId)
+    ?.stages.filter((stage) => stage.place.id) ?? [];
+
 // The whole way of a drive that arrives on a later day than it leaves, which no two
-// cards of one day are the ends of. Null for any other transit. A routed drive's days
-// are told by its stages.
+// cards of one day are the ends of. Null for any other transit, and for a route with
+// a stop after the day it leaves, whose days are told by its stages.
 export function overnightLeg(transit: TransitBoundaryRow['transit']): TravelLeg | null {
   const { from, to, departsAt, arrivesAt } = transit;
-  if (transit.mode !== 'drive' || transit.routeId || !from.id || !to.id) return null;
+  if (transit.mode !== 'drive' || !from.id || !to.id) return null;
+  if (placedStages(transit).some((s) => dateOnly(s.key) > dateOnly(departsAt))) return null;
   if (!arrivesAt || dateOnly(arrivesAt) <= dateOnly(departsAt) || from.id === to.id) return null;
   const key = `overnight:${transit._id}`;
   return {
@@ -193,6 +200,20 @@ export function overnightLeg(transit: TransitBoundaryRow['transit']): TravelLeg 
     arrivalKey: key,
     boards: false,
     arrivesOn: dateOnly(arrivesAt),
+  };
+}
+
+// The stretch of a whole drive's leg between two of its places, under a key of its own.
+export function partOfLeg(whole: TravelLeg, from: Place, to: Place): TravelLeg {
+  if (from.id === whole.originId && to.id === whole.destinationId) return whole;
+  const end = to.id === whole.destinationId ? '' : `>${to.id}`;
+  return {
+    ...whole,
+    from,
+    to,
+    originId: from.id as string,
+    destinationId: to.id as string,
+    segmentKey: `${whole.segmentKey}:${from.id}${end}`,
   };
 }
 
@@ -208,9 +229,7 @@ export function departingLeg(stops: ListStop[]): TravelLeg | null {
     else if (drive && exitPlace?.id) from = exitPlace;
   }
   if (!drive || !from?.id || from.id === drive.destinationId) return null;
-  if (from.id === drive.originId) return drive;
-  // A key of its own, apart from the whole drive's.
-  return { ...drive, from, originId: from.id, segmentKey: `${drive.segmentKey}:${from.id}` };
+  return partOfLeg(drive, from, drive.to);
 }
 
 // Every travel the day list draws on a day, top to bottom, each plan on screen

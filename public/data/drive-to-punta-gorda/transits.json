@@ -1,6 +1,6 @@
 [
   {
-    "_id": "transit_quaddick_hartford",
+    "_id": "transit_drive_south",
     "legId": "f04bb64c-679f-4d46-8b14-d9b22f2bae18",
     "journeyId": "journey_drive_south",
     "scenarioId": null,
@@ -12,39 +12,16 @@
       "timeZone": "America/New_York"
     },
     "to": {
-      "id": "ChIJpVER8hFT5okRmVl96ahKjsw",
-      "label": "Hartford, CT",
+      "id": "ChIJT1pnRv5k24gRRbXUfU0BEQ4",
+      "label": "16440 Palmetto St, Punta Gorda, FL",
       "timeZone": "America/New_York"
     },
     "departsAt": "2026-12-24T18:00",
-    "arrivesAt": "2026-12-24T19:15",
-    "routeId": null,
-    "routeVariant": null,
+    "arrivesAt": null,
+    "routeId": "route_thompson_punta_gorda",
+    "routeVariant": "hartford",
     "bookingId": null,
-    "images": []
-  },
-  {
-    "_id": "transit_hartford_punta_gorda",
-    "legId": "f04bb64c-679f-4d46-8b14-d9b22f2bae18",
-    "journeyId": "journey_drive_south",
-    "scenarioId": null,
-    "mode": "drive",
-    "travelers": null,
-    "from": {
-      "id": "ChIJpVER8hFT5okRmVl96ahKjsw",
-      "label": "Hartford, CT",
-      "timeZone": "America/New_York"
-    },
-    "to": {
-      "id": "ChIJix0_xL1l24gRZ8tSCiHyd8g",
-      "label": "Publix at Crescent B Commons, Babcock Ranch",
-      "timeZone": "America/New_York"
-    },
-    "departsAt": "2026-12-24T19:15",
-    "arrivesAt": "2026-12-25T16:00",
-    "routeId": null,
-    "routeVariant": null,
-    "bookingId": null,
-    "images": []
+    "images": [],
+    "showEndpointsOnMap": true
   }
 ]

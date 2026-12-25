@@ -3,7 +3,7 @@
 // day (and the one after), and what the drive lookups have answered so far.
 import { primaryStayOf } from './dayHeader';
 import type { DriveInfo } from './directions';
-import { dayLegs, overnightLeg, type TravelLeg } from './listHops';
+import { dayLegs, overnightLeg, partOfLeg, placedStages, type TravelLeg } from './listHops';
 import { spanOf } from './nowLine';
 import { planChoices } from './planChoices';
 import { dragIdOf } from './reorder';
@@ -17,7 +17,7 @@ import {
   timeText,
 } from './rowItem';
 import { addDaysStr, departure, orderInstant, stayRowBoundary, wallClockAt } from './tripModel';
-import type { Day, EnrichedStay } from './types';
+import type { Day, EnrichedStay, TransitBoundaryRow } from './types';
 
 // From this time of day (where the trip is), with nothing left to do, the card
 // turns from tonight's room to tomorrow.
@@ -156,8 +156,11 @@ function aheadGlance(
   const row = ahead[head];
   // The first row ahead has no drive of its own unless it is the one at `at`.
   // An overnight drive about to be left on is the way from its departure.
+  const whole = row.type === 'transit' && row.phase === 'depart' ? overnightLeg(row.transit) : null;
   const onward =
-    row.type === 'transit' && row.phase === 'depart' ? overnightLeg(row.transit) : null;
+    whole && row.type === 'transit'
+      ? wayLegs(whole, row.transit, passedStops(row.transit, day, now))
+      : [];
   const way = head === at ? legs : [];
   const reached = way.length ? drive : null;
   return {
@@ -166,12 +169,28 @@ function aheadGlance(
     arriving: (row.type === 'transit' || row.type === 'port') && row.phase !== 'depart',
     miles: reached?.miles ?? null,
     from: reached ? legs[0].from.label : null,
-    legs: way.length ? way : onward ? [onward] : [],
+    legs: way.length ? way : onward,
     next: itemsFrom(head + 1),
   };
 }
 
 const asTomorrow = (item: RowItem): RowItem => ({ ...item, time: `Tomorrow ${item.time}` });
+
+// An overnight drive's way stop to stop, through the route's stops at `ahead` of the
+// party: from the last one passed, else its start. With no stops, the whole leg.
+function wayLegs(
+  whole: TravelLeg,
+  transit: TransitBoundaryRow['transit'],
+  passed: number,
+): TravelLeg[] {
+  const points = [whole.from, ...placedStages(transit).map((s) => s.place), whole.to].slice(passed);
+  return points.slice(1).map((to, i) => partOfLeg(whole, points[i], to));
+}
+
+// How many of a drive's stops the party is past.
+const passedStops = (transit: TransitBoundaryRow['transit'], day: Day, now: number) =>
+  placedStages(transit).filter((s) => orderInstant({ at: s.key, zone: s.zone }, day.clock) <= now)
+    .length;
 
 // The arrival of an overnight drive on either day's list, with the drive's whole way.
 function overnightArrivals(day: Day, tomorrow: Day | null) {
@@ -190,7 +209,7 @@ function overnightArrivals(day: Day, tomorrow: Day | null) {
 export function glanceLegs(day: Day, tomorrow: Day | null): TravelLeg[] {
   const legs = [
     ...dayLegs(day.rows, day.date),
-    ...overnightArrivals(day, tomorrow).map((a) => a.leg),
+    ...overnightArrivals(day, tomorrow).flatMap((a) => wayLegs(a.leg, a.row.transit, 0)),
   ];
   return [...new Map(legs.map((leg) => [leg.segmentKey, leg])).values()];
 }
@@ -210,13 +229,14 @@ function underWayGlance(
   if (!arrival || (ahead[0] && ahead[0].key !== arrival.row.key)) return null;
   const { row, leg, on } = arrival;
   const item = itemOf(row, on);
+  const legs = wayLegs(leg, row.transit, passedStops(row.transit, day, now));
   return {
     kind: 'next',
     item: on === day ? item : asTomorrow(item),
     arriving: true,
-    miles: travel.get(leg.segmentKey)?.miles ?? null,
-    from: leg.from.label,
-    legs: [leg],
+    miles: totalOf(legs, travel)?.miles ?? null,
+    from: legs[0].from.label,
+    legs,
     next: [],
   };
 }

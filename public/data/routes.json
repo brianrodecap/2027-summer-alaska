@@ -1144,5 +1144,52 @@
         "caption": null
       }
     ]
+  },
+  {
+    "_id": "route_thompson_punta_gorda",
+    "from": {
+      "id": "ChIJ7xrdHIMj5IkRAvN8HWFRb6Y",
+      "label": "Quaddick State Park, Thompson, CT",
+      "timeZone": "America/New_York"
+    },
+    "to": {
+      "id": "ChIJT1pnRv5k24gRRbXUfU0BEQ4",
+      "label": "16440 Palmetto St, Punta Gorda, FL",
+      "timeZone": "America/New_York"
+    },
+    "variants": [
+      {
+        "id": "direct",
+        "tone": "direct",
+        "label": "Direct",
+        "places": [],
+        "finalTravel": {
+          "minutes": 1440
+        }
+      },
+      {
+        "id": "hartford",
+        "tone": "scenic",
+        "label": "Through Hartford",
+        "places": [
+          {
+            "kind": "via",
+            "place": {
+              "id": "ChIJpVER8hFT5okRmVl96ahKjsw",
+              "label": "Hartford, CT",
+              "timeZone": "America/New_York"
+            },
+            "travel": {
+              "minutes": 70,
+              "miles": 56.2
+            }
+          }
+        ],
+        "finalTravel": {
+          "minutes": 1370
+        }
+      }
+    ],
+    "images": []
   }
 ]

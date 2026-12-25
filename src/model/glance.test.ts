@@ -182,6 +182,65 @@ describe('an overnight drive', () => {
     expect(dayLegs(tomorrow!.rows, tomorrow!.date)).toEqual([]);
   });
 
+  const routed = () => {
+    const data = overnight();
+    data.transits = [
+      transit('t_night', {
+        mode: 'drive',
+        departsAt: `${DATE}T19:00`,
+        arrivesAt: null,
+        routeId: 'route_n',
+        routeVariant: 'only',
+        showEndpointsOnMap: true,
+      }),
+    ];
+    data.routes = [
+      {
+        _id: 'route_n',
+        from: AIRPORT,
+        to: FAR,
+        images: [],
+        variants: [
+          { id: 'd', tone: 'direct', label: 'Direct', places: [], finalTravel: { minutes: 1260 } },
+          {
+            id: 'only',
+            tone: 'scenic',
+            label: 'Only',
+            places: [{ kind: 'via', place: MUSEUM, travel: { minutes: 60 } }],
+            finalTravel: { minutes: 1200 },
+          },
+        ],
+      },
+    ];
+    return data;
+  };
+  const ids = (legs: { originId: string; destinationId: string }[]) =>
+    legs.map((l) => `${l.originId}>${l.destinationId}`);
+  const through = ['p_air>p_museum', 'p_museum>p_far'];
+
+  it('counts a routed drive’s whole way on the departure day', () => {
+    const [day, tomorrow] = days(routed());
+    expect(ids(dayLegs(day.rows, day.date))).toEqual(through);
+    expect(dayLegs(tomorrow!.rows, tomorrow!.date)).toEqual([]);
+  });
+
+  it('goes through a via until it is passed, on both days', () => {
+    const [day, tomorrow] = days(routed());
+    const at = (on: Day, time: string, date: string) => {
+      const glance = glanceFor(
+        on,
+        on === day ? tomorrow : null,
+        clockAt(time, date).now(),
+        new Map(),
+      );
+      return glance && 'legs' in glance ? ids(glance.legs) : null;
+    };
+    expect(at(day, '18:00', DATE)).toEqual(through);
+    expect(at(day, '19:30', DATE)).toEqual(through);
+    expect(at(day, '21:00', DATE)).toEqual(['p_museum>p_far']);
+    expect(at(tomorrow!, '02:00', NEXT)).toEqual(['p_museum>p_far']);
+  });
+
   it('still runs to the destination after a stop on the way', () => {
     const data = overnight();
     data.activities = [at('Dinner', '21:00', MUSEUM)];
