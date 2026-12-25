@@ -1525,7 +1525,7 @@ function stageTimesForVariant(
       key: reached.at,
       zone: reached.zone,
       place: {
-        id: seg.place?.id ?? null,
+        id: seg.passedAnyway ? null : (seg.place?.id ?? null),
         label: seg.label ?? (seg.place?.label as string),
         images: image ? [image] : undefined,
       },

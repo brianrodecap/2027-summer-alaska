@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 
+import { useKeyedAsync } from '../hooks/useKeyedAsync';
+import { markPassedVias, passedVias } from '../model/areaVias';
 import { buildLiveDays, type LiveDayCache, type LiveSelections } from '../model/liveDays';
 import type { TripData, TripView } from '../model/types';
 import { LiveDaysContext, type LiveDaysValue } from './LiveDaysContextObject';
@@ -74,9 +76,22 @@ export function LiveDaysProvider({ children }: { children: ReactNode }) {
   const { routeVariantIds } = useRouteVariantSelection();
   const { mealOptionPicks } = useMealOptionSelection();
 
+  // The routes this trip drives, asked about again only when they change.
+  const driven = useMemo(() => {
+    const ids = new Set(data?.transits.map((t) => t.routeId));
+    return data?.routes.filter((r) => ids.has(r._id)) ?? [];
+  }, [data]);
+  const { value: passed } = useKeyedAsync(JSON.stringify(driven), driven.length > 0, () =>
+    passedVias(driven),
+  );
+  const routed = useMemo(
+    () => (data && passed ? markPassedVias(data, passed) : data),
+    [data, passed],
+  );
+
   const lazy = useMemo(
-    () => new LazyLiveDays(view, data, { scenarioPicks, routeVariantIds, mealOptionPicks }),
-    [view, data, scenarioPicks, routeVariantIds, mealOptionPicks],
+    () => new LazyLiveDays(view, routed, { scenarioPicks, routeVariantIds, mealOptionPicks }),
+    [view, routed, scenarioPicks, routeVariantIds, mealOptionPicks],
   );
 
   useEffect(() => {

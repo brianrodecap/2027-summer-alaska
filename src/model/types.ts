@@ -347,6 +347,9 @@ export interface RoutePlaceEntry {
   coordinates?: { lat: number; lng: number }; // fallback only when place has no resolvable id
   label?: string; // used together with coordinates, when place is absent
   travel: RouteTravel;
+  // Set while the days are built, never saved: a via the road passes through without
+  // being sent to (areaVias.ts), so it isn't a place to route to.
+  passedAnyway?: boolean;
   // Authored time spent stopped here — a waypoint only (a via is a
   // pass-through with no stop). Absent = DEFAULT_WAYPOINT_DURATION_MINUTES.
   durationMinutes?: number;
