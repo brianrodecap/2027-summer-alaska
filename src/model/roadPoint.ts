@@ -3,16 +3,24 @@
 export interface RoadPoint {
   lat: number;
   lng: number;
-  heading: number; // degrees clockwise from north, the way the road is being driven
+  // Degrees clockwise from north, the way the road is being driven; null when not known.
+  heading: number | null;
 }
 
 const PREFIX = 'road:';
 
 export const roadPointId = ({ lat, lng, heading }: RoadPoint): string =>
-  `${PREFIX}${lat.toFixed(5)},${lng.toFixed(5)},${Math.round(heading)}`;
+  `${PREFIX}${lat.toFixed(5)},${lng.toFixed(5)}${heading === null ? '' : `,${Math.round(heading)}`}`;
 
 export function parseRoadPoint(id: string): RoadPoint | null {
   if (!id.startsWith(PREFIX)) return null;
   const [lat, lng, heading] = id.slice(PREFIX.length).split(',').map(Number);
-  return { lat, lng, heading };
+  return { lat, lng, heading: heading ?? null };
+}
+
+// The same spot for a drive the other way, which the heading would send round to the
+// wrong side of the road.
+export function eitherWay(id: string): string {
+  const point = parseRoadPoint(id);
+  return point ? roadPointId({ ...point, heading: null }) : id;
 }

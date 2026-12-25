@@ -45,7 +45,10 @@ function waypoint(id: string, mode: TravelMode) {
   if (!point) return { placeId: id };
   const { lat: latitude, lng: longitude, heading } = point;
   return {
-    location: { latLng: { latitude, longitude }, ...(mode === 'DRIVE' && { heading }) },
+    location: {
+      latLng: { latitude, longitude },
+      ...(mode === 'DRIVE' && heading !== null && { heading }),
+    },
   };
 }
 

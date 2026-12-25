@@ -1,3 +1,4 @@
+import { eitherWay } from './roadPoint';
 import type { Place, Route, RouteVariant } from './types';
 
 type Ends = { from: Pick<Place, 'id'>; to: Pick<Place, 'id'> };
@@ -11,9 +12,11 @@ export function reverseVariant(variant: RouteVariant): RouteVariant {
   if (!places.length) return variant;
   return {
     ...variant,
-    places: [...places]
-      .reverse()
-      .map((p, j) => ({ ...p, travel: j === 0 ? finalTravel : places[places.length - j].travel })),
+    places: [...places].reverse().map((p, j) => ({
+      ...p,
+      ...(p.routeBy && { routeBy: eitherWay(p.routeBy) }),
+      travel: j === 0 ? finalTravel : places[places.length - j].travel,
+    })),
     finalTravel: places[0].travel,
   };
 }

@@ -11,7 +11,7 @@ import {
   type ViaRouting,
 } from './areaVias';
 import { PartlyOffline } from './asyncCache';
-import { roadPointId } from './roadPoint';
+import { eitherWay, parseRoadPoint, roadPointId } from './roadPoint';
 import { buildDirectionsUrl, routeStop } from './tripModel';
 import type { Route, TripData } from './types';
 
@@ -138,6 +138,14 @@ describe('routeAreaVias', () => {
     expect(markRoute(route, routing, 'map').variants[0].places[0].routeBy).toBe(
       roadPointId({ lat: 1, lng: 1.5, heading: 0 }),
     );
+  });
+});
+
+describe('a drive the other way', () => {
+  it('keeps the spot and drops the heading', () => {
+    const spot = roadPointId({ lat: 1, lng: 1.5, heading: 45 });
+    expect(parseRoadPoint(eitherWay(spot))).toEqual({ lat: 1, lng: 1.5, heading: null });
+    expect(eitherWay('p_city')).toBe('p_city');
   });
 });
 

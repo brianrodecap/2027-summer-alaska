@@ -93,7 +93,7 @@ export function entryPoint(path: LatLngPoint[], box: Bounds): RoadPoint | null {
   return null;
 }
 
-// Everything of a route that passedVias reads, to tell when to ask again.
+// Everything of a route that routeAreaVias reads, to tell when to ask again.
 export const viaStops = (route: Route) =>
   [
     route._id,
@@ -163,27 +163,32 @@ export async function routeAreaVias(routes: Route[], lookups = LOOKUPS): Promise
         dropped.delete(missed);
         missed = await missedVia(route, variant, dropped, lookups.path);
       }
-      const roadTo = async (fromId: string | null, toId: string | null, area: Bounds) => {
-        const road = fromId && toId ? await lookups.path(fromId, toId) : null;
-        const point = road && entryPoint(road, area);
-        return point ? roadPointId(point) : null;
-      };
+      // What is known already, so that a point that can't be had doesn't lose it.
+      for (const i of dropped.keys())
+        routing.set(viaKey(route._id, variant.id, i), { passed: true, point: null });
       // The last place the road is sent to.
       let fromId: string | null = route.from.id;
       for (const [i, entry] of variant.places.entries()) {
         const area = areas[i];
         const id = entry.place?.id ?? null;
         if (!area) {
-          fromId = id;
+          fromId = id ?? fromId;
           continue;
         }
         const passed = dropped.has(i);
         // Past a town the road goes through, the next place still routed to leads there.
-        const next = variant.places.find((_, j) => j > i && !dropped.has(j));
-        const toId = passed ? (next ? (next.place?.id ?? null) : route.to.id) : id;
-        const point = await roadTo(fromId, toId, area);
+        const next = variant.places.find((p, j) => j > i && !dropped.has(j) && p.place?.id);
+        const toId = passed ? (next?.place?.id ?? route.to.id) : id;
+        let point: string | null = null;
+        try {
+          const road = fromId && toId ? await lookups.path(fromId, toId) : null;
+          const entered = road && entryPoint(road, area);
+          point = entered ? roadPointId(entered) : null;
+        } catch (err) {
+          offline ||= isOfflineError(err);
+        }
         routing.set(viaKey(route._id, variant.id, i), { passed, point });
-        if (!passed) fromId = point ?? id;
+        if (!passed) fromId = point ?? id ?? fromId;
       }
     } catch (err) {
       offline ||= isOfflineError(err);
