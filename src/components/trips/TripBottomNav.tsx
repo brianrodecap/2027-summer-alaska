@@ -75,18 +75,23 @@ export function TripBottomNav() {
           pb: 'env(safe-area-inset-bottom)',
           // The page's own color, down through the inset, so no panel shows under the tabs.
           bgcolor: 'background.default',
+          borderTop: 1,
+          borderColor: 'divider',
         }}
       >
         <BottomNavigation
           showLabels
           value={value}
           onChange={(_, next: Tab) => select(next)}
+          // Sized as Apple's tab bar (Human Interface Guidelines): the current tab is told
+          // by its tint alone, and every label is one size.
           sx={{
             height: BOTTOM_NAV_HEIGHT,
             bgcolor: 'transparent',
-            px: 2,
-            '& .MuiBottomNavigationAction-root': { my: 0.5, borderRadius: 6 },
-            '& .MuiBottomNavigationAction-root.Mui-selected': { bgcolor: 'action.selected' },
+            '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+              fontSize: '0.625rem',
+              mt: 0.25,
+            },
           }}
         >
           {TABS.map((tab) => (

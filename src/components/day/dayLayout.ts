@@ -11,7 +11,7 @@ import { STOP_NODE_SIZE } from '../shared/StopRail';
 export const DAYS_APP_BAR_HEIGHT = '4rem';
 
 // A phone's trip bottom bar (TripBottomNav), in px.
-export const BOTTOM_NAV_HEIGHT = 56;
+export const BOTTOM_NAV_HEIGHT = 49;
 // The room that bar takes at the foot of the screen, as a CSS length.
 export const BOTTOM_NAV_CLEARANCE = `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`;
 
