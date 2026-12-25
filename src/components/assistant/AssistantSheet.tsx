@@ -24,6 +24,7 @@ export function AssistantSheet({
         paper: {
           sx: {
             height: '85vh',
+            pb: 'env(safe-area-inset-bottom)',
             borderTopLeftRadius: (theme) => theme.shape.borderRadius,
             borderTopRightRadius: (theme) => theme.shape.borderRadius,
           },

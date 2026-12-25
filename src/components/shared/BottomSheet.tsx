@@ -56,7 +56,8 @@ export function BottomSheet({
             borderTopLeftRadius: (theme) => theme.shape.borderRadius,
             borderTopRightRadius: (theme) => theme.shape.borderRadius,
             pt: 1.25,
-            pb: 1.5,
+            // From sm up the sheet reaches the foot of the screen; below, it sits above the nav.
+            pb: { xs: 1.5, sm: 'calc(12px + env(safe-area-inset-bottom))' },
           },
         },
       }}

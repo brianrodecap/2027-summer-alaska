@@ -233,6 +233,8 @@ function buildTheme(mode: PaletteMode) {
         styleOverrides: {
           paper: ({ theme, ownerState }) => ({
             backgroundImage: 'none',
+            // Keeps a full-screen dialog's foot out of the phone's swipe-up strip.
+            ...(ownerState.fullScreen && { paddingBottom: 'env(safe-area-inset-bottom)' }),
             ...(!ownerState.fullScreen &&
               ownerState.maxWidth !== 'xs' && {
                 [theme.breakpoints.down('sm')]: {
