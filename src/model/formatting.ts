@@ -17,6 +17,7 @@ import type {
   RoutePlaceKind,
   TravelMode,
 } from './types';
+import type { WeatherBasis } from './weather';
 
 // ---------- enum vocabularies ----------
 // Every value of each union, for pickers, AI tool/extraction schemas, and input
@@ -132,8 +133,8 @@ export function lodgingBits(
 }
 
 // "84°/65° (avg)", for the day header and a card alike.
-export function temperatureLabel(highF: number, lowF: number, isForecast: boolean): string {
-  return `${highF}°/${lowF}° (${isForecast ? 'forecast' : 'avg'})`;
+export function temperatureLabel(highF: number, lowF: number, basis: WeatherBasis): string {
+  return `${highF}°/${lowF}° (${basis === 'average' ? 'avg' : basis})`;
 }
 
 // "1 night", "7 nights".

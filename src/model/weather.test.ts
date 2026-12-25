@@ -127,7 +127,7 @@ describe('a weather client, with no network', () => {
     expect(await weather.getDayWeather(day('2027-07-18'), '2027-07-15')).toMatchObject({
       highF: 61,
       lowF: 49,
-      isForecast: true,
+      basis: 'forecast',
       windMph: 10,
       visibilityMi: 10,
     });
@@ -138,11 +138,52 @@ describe('a weather client, with no network', () => {
     expect(await weather.getDayWeather(day('2027-07-18'), '2026-11-28')).toMatchObject({
       highF: 60,
       lowF: 50,
-      isForecast: false,
+      basis: 'average',
       windMph: null,
     });
     expect(urls.filter((u) => u.includes('archive-api'))).toHaveLength(5);
     expect(urls.some((u) => u.includes('start_date=2025-07-15'))).toBe(true);
+  });
+
+  it('reads what a day past turned out to be, with no chance of rain', async () => {
+    const { weather } = client();
+    expect(await weather.getDayWeather(day('2027-07-10'), '2027-07-15')).toMatchObject({
+      highF: 61,
+      basis: 'actual',
+      precipProbabilityPct: null,
+    });
+  });
+
+  it('averages a day past too long ago to be on record', async () => {
+    const { weather } = client();
+    expect(await weather.getDayWeather(day('2027-01-10'), '2027-07-15')).toMatchObject({
+      basis: 'average',
+    });
+  });
+
+  it('shows the average, to be asked again, when the forecast finds no signal', async () => {
+    const { weather } = client(true, 1);
+    const err: unknown = await weather
+      .getDayWeather(day('2027-07-18'), '2027-07-15')
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(PartlyOffline);
+    expect((err as PartlyOffline<DayWeather>).value).toMatchObject({ highF: 60, basis: 'average' });
+    const place = client(true, 1).weather;
+    const failed: unknown = await place
+      .getPlaceTemperature('p_town', '2027-07-18', '2027-07-15')
+      .catch((e) => e);
+    expect((failed as PartlyOffline<unknown>).value).toEqual({
+      highF: 60,
+      lowF: 50,
+      basis: 'average',
+    });
+  });
+
+  it('ends the average with a year whose window is already over', async () => {
+    const { weather, urls } = client();
+    await weather.getDayWeather(day('2027-12-30'), '2027-01-02');
+    expect(urls.some((u) => u.includes('start_date=2025-12-27'))).toBe(true);
+    expect(urls.some((u) => u.includes('start_date=2026-12-27'))).toBe(false);
   });
 
   it('asks again after a lookup failed, rather than staying unavailable', async () => {
@@ -216,9 +257,9 @@ describe('a weather client, with no network', () => {
       persist: (_key, _ttl, compute) => compute(),
     });
     const ask = () => weather.getDayWeather({ ...day('2027-07-18'), aboard: true }, '2027-07-15');
-    expect(await ask()).toMatchObject({ isForecast: false, aqi: null, waveHeightFt: null });
+    expect(await ask()).toMatchObject({ basis: 'average', aqi: null, waveHeightFt: null });
     spent = false;
-    expect(await ask()).toMatchObject({ isForecast: true, aqi: 30, waveHeightFt: 3 });
+    expect(await ask()).toMatchObject({ basis: 'forecast', aqi: 30, waveHeightFt: 3 });
   });
 
   it('asks for the whole day again when one reading was lost to no signal', async () => {

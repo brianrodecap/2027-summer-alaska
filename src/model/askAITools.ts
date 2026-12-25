@@ -221,7 +221,7 @@ const READ_TOOL_DEFINITIONS: BetaTool[] = [
   {
     name: 'get_weather',
     description:
-      "Weather for a trip day at that day's own places: sunrise, sunset (sunsetNextDay when after midnight), daylight length, high/low °F, and, inside the 10-day forecast window only, cloud cover, chance of rain, wind and the day's lowest visibility in miles. Air quality and wave height show when forecast. With no sunrise or sunset, daylight says why: 24 or 0 hr daylight, or 'Sun up from/until' a time when only one end of the day has sun all day. Beyond the window temperatures are a multi-year climate average (isForecast false); say so when you use it.",
+      "Weather for a trip day at that day's own places: sunrise, sunset (sunsetNextDay when after midnight), daylight length, high/low °F, and, inside the 10-day forecast window only, cloud cover, chance of rain, wind and the day's lowest visibility in miles. Air quality and wave height show when forecast. With no sunrise or sunset, daylight says why: 24 or 0 hr daylight, or 'Sun up from/until' a time when only one end of the day has sun all day. A past day has what it turned out to be (basis actual). Beyond the window temperatures are a multi-year climate average (basis average); say so when you use it.",
     input_schema: {
       type: 'object',
       properties: { date: DATE_PROPERTY },

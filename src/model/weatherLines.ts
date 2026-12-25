@@ -29,7 +29,7 @@ export function weatherReadings(weather: DayWeather): WeatherReading[] {
       : [
           {
             kind: 'temperature' as const,
-            text: temperatureLabel(highF, lowF, weather.isForecast),
+            text: temperatureLabel(highF, lowF, weather.basis),
             color: temperatureColor(highF),
           },
         ]),

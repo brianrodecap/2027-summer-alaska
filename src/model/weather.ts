@@ -16,17 +16,19 @@ import { daySun, type SunTimes, sunTimes } from './sunTimes';
 import { addDaysStr, isKnownZone, wallClockIn, wallClockMs } from './tripModel';
 import type { Day } from './types';
 
+// Where a reading came from: Open-Meteo's forecast, its record of a day already
+// past, or a multi-year climate average.
+export type WeatherBasis = 'forecast' | 'actual' | 'average';
+
 // One place's weather on one date. Its sun, temperature and sky ride on one
 // Open-Meteo request (on the climate path, the archive's), so they're fetched
 // and cached together.
 interface PlaceForecast extends SunTimes {
   highF: number | null;
   lowF: number | null;
-  // true when this came from Open-Meteo's real short-range forecast (the date
-  // fell inside its model window); false for a multi-year climate average.
-  isForecast: boolean;
-  // These four are forecast only: null on the climate-average path (see
-  // averageForMonthDay's own note).
+  basis: WeatherBasis;
+  // These four are null on the climate-average path (see averageForMonthDay's own
+  // note), and the chance of rain once the day is over.
   cloudCoverPct: number | null;
   precipProbabilityPct: number | null;
   windMph: number | null;
@@ -45,6 +47,8 @@ export interface DayWeather extends PlaceForecast {
 // Open-Meteo's forecast model only covers a rolling window from today —
 // this must match what the trip actually means by "the 10-day forecast".
 const FORECAST_WINDOW_DAYS = 10;
+// How far back the forecast API still has a day's own weather.
+const PAST_DAYS = 90;
 // Kept short on purpose: this is an average, not a record, so 5 years is
 // plenty to smooth out a single unusual year while keeping the archive
 // requests (and the cache entry they're persisted into) a fraction
@@ -165,7 +169,7 @@ function averageForMonthDay(years: ClimateDay[], monthDay: string): PlaceForecas
     highF: Math.round(average(matches.map((y) => y.highF))),
     lowF: Math.round(average(matches.map((y) => y.lowF))),
     ...sunTimes(exact.sunrise, exact.sunset, exact.daylightSeconds),
-    isForecast: false,
+    basis: 'average',
     // Cloud cover, rain, wind and visibility stay null on the climate-average
     // path on purpose — a high/low range still describes something real about a
     // date ("typically 60s/40s"), but day-to-day cloud cover, whether it
@@ -184,7 +188,7 @@ function averageForMonthDay(years: ClimateDay[], monthDay: string): PlaceForecas
 export interface PlaceTemperature {
   highF: number;
   lowF: number;
-  isForecast: boolean;
+  basis: WeatherBasis;
 }
 
 // ---- air quality — US AQI at the day's weather place. Open-Meteo's
@@ -253,9 +257,8 @@ export function createWeatherClient(env: WeatherEnv) {
   // same place on adjacent days.
   const forecastCache = new Map<string, Promise<PlaceForecast | null>>();
 
-  // A real short-range forecast, only valid for dates inside Open-Meteo's
-  // model window (today..+9 days) — a 2027 trip date won't hit this path
-  // until the site is opened within ~10 days of that date actually arriving.
+  // The forecast API's answer for one day: a forecast inside the model window
+  // (today..+9 days), and for the last PAST_DAYS what the day turned out to be.
   function fetchForecastDay(
     coords: Coordinates,
     date: string,
@@ -263,6 +266,7 @@ export function createWeatherClient(env: WeatherEnv) {
   ): Promise<PlaceForecast | null> {
     const { lat, lng } = coords;
     const key = forecastKey(coords, date, today);
+    const past = date < today;
     return memoizeAsync(forecastCache, key, () => {
       const url =
         `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
@@ -278,9 +282,9 @@ export function createWeatherClient(env: WeatherEnv) {
           ...sunTimes(daily.sunrise[0], daily.sunset[0], daily.daylight_duration[0]),
           highF: Math.round(daily.temperature_2m_max[0]),
           lowF: Math.round(daily.temperature_2m_min[0]),
-          isForecast: true,
+          basis: past ? ('actual' as const) : ('forecast' as const),
           cloudCoverPct: daily.cloud_cover_mean?.[0] ?? null,
-          precipProbabilityPct: daily.precipitation_probability_max?.[0] ?? null,
+          precipProbabilityPct: past ? null : (daily.precipitation_probability_max?.[0] ?? null),
           windMph:
             daily.wind_speed_10m_max?.[0] != null ? Math.round(daily.wind_speed_10m_max[0]) : null,
           visibilityMi: miles(daily.visibility_min?.[0]),
@@ -366,18 +370,38 @@ export function createWeatherClient(env: WeatherEnv) {
   ): Promise<PlaceForecast | null> {
     const coords = await env.coordinates(placeId);
     const daysAway = daysFromToday(date, today);
-    if (daysAway >= 0 && daysAway < FORECAST_WINDOW_DAYS) {
-      // With no answer the average stands in, and the next ask tries the forecast again.
-      const forecast = await fetchForecastDay(coords, date, today).catch((err: unknown) => {
-        if (err instanceof NoAnswer) return null;
-        throw err;
+    let offline: unknown = null;
+    if (daysAway >= -PAST_DAYS && daysAway < FORECAST_WINDOW_DAYS) {
+      // With no answer the average stands in, and the next ask tries the day itself
+      // again. A past day the API turns down has only the average.
+      const reading = await fetchForecastDay(coords, date, today).catch((err: unknown) => {
+        if (isOfflineError(err)) offline = err;
+        else if (!(err instanceof NoAnswer) && daysAway >= 0) throw err;
+        return null;
       });
-      if (forecast) return forecast;
+      if (reading) return reading;
     }
+    const average = await averageFor(coords, date, today).catch((err: unknown) => {
+      throw offline ?? err;
+    });
+    // With no signal the saved average still shows, and the day is asked again.
+    if (offline) {
+      if (!average) throw offline;
+      throw new PartlyOffline(average);
+    }
+    return average;
+  }
+
+  async function averageFor(
+    coords: Coordinates,
+    date: string,
+    today: string,
+  ): Promise<PlaceForecast | null> {
     const monthDay = date.slice(5);
-    // The climate average ends with the last full year.
-    const years = await getClimateYears(coords, monthDay, Number(today.slice(0, 4)) - 1);
-    return averageForMonthDay(years, monthDay);
+    // The average ends with the last year whose window around the date is over.
+    let endYear = Number(today.slice(0, 4)) - 1;
+    if (shiftMonthDayInYear(endYear, monthDay, CLIMATE_WINDOW_DAYS) >= today) endYear -= 1;
+    return averageForMonthDay(await getClimateYears(coords, monthDay, endYear), monthDay);
   }
 
   // Single-place high/low + forecast-vs-average flag, for a per-entity "show
@@ -390,9 +414,14 @@ export function createWeatherClient(env: WeatherEnv) {
     today: string,
   ): Promise<PlaceTemperature | null> {
     if (!env.hasKey()) return null;
-    const weather = await getPlaceWeather(placeId, date, today);
-    if (!weather || weather.highF === null || weather.lowF === null) return null;
-    return { highF: weather.highF, lowF: weather.lowF, isForecast: weather.isForecast };
+    const narrowed = (weather: PlaceForecast | null) =>
+      !weather || weather.highF === null || weather.lowF === null
+        ? null
+        : { highF: weather.highF, lowF: weather.lowF, basis: weather.basis };
+    return getPlaceWeather(placeId, date, today).then(narrowed, (err: unknown) => {
+      if (err instanceof PartlyOffline) throw new PartlyOffline(narrowed(err.value));
+      throw err;
+    });
   }
 
   // Single-place sun times, for a fuzzy-timed ('Sunrise'/'Sunset' timeLabel, no
@@ -506,8 +535,15 @@ export function createWeatherClient(env: WeatherEnv) {
     ]);
     for (const outcome of settled) {
       if (outcome.status === 'fulfilled') resolved.set(...outcome.value);
-      else missing(outcome.reason);
     }
+    // With no signal a place may still have its saved average to show.
+    settled.forEach((outcome, i) => {
+      if (outcome.status === 'fulfilled') return;
+      if (outcome.reason instanceof PartlyOffline) {
+        offline = true;
+        resolved.set(uniqueIds[i], outcome.reason.value as PlaceForecast);
+      } else missing(outcome.reason);
+    });
     // Every place's lookup failing (no signal) is a failure the caller can retry,
     // not a day without weather.
     const [first] = settled;
@@ -528,7 +564,7 @@ export function createWeatherClient(env: WeatherEnv) {
       ...daySun(sunriseWeather ?? null, sunsetWeather ?? null),
       highF: tempWeather?.highF ?? null,
       lowF: tempWeather?.lowF ?? null,
-      isForecast: tempWeather?.isForecast ?? false,
+      basis: tempWeather?.basis ?? 'average',
       cloudCoverPct: tempWeather?.cloudCoverPct ?? null,
       precipProbabilityPct: tempWeather?.precipProbabilityPct ?? null,
       windMph: tempWeather?.windMph ?? null,

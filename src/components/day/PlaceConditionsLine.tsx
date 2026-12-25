@@ -74,7 +74,7 @@ export function PlaceConditionsLine({ place, date }: { place: Place | null; date
               sx={{ color: temperatureColor(weather.highF), fontSize: '1rem' }}
             />
             <Typography variant="caption" color="text.secondary" noWrap>
-              {temperatureLabel(weather.highF, weather.lowF, weather.isForecast)}
+              {temperatureLabel(weather.highF, weather.lowF, weather.basis)}
             </Typography>
           </Stack>
         </InfoLink>
