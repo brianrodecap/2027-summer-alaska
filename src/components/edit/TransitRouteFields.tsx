@@ -170,8 +170,10 @@ export function TransitRouteFields({
           />
           {(
             [
-              ['showStopWeather', 'Show weather at stops'],
-              ['showStopElevation', 'Show elevation at stops'],
+              ['showWaypointWeather', 'Show weather at waypoints'],
+              ['showWaypointElevation', 'Show elevation at waypoints'],
+              ['showViaWeather', 'Show weather at vias'],
+              ['showViaElevation', 'Show elevation at vias'],
             ] as const
           ).map(([key, text]) => (
             <FormControlLabel

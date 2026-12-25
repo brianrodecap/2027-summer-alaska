@@ -48,7 +48,7 @@ import { bookingOf } from './bookings';
 import { hashDoc } from './changeLog';
 import type { ClientOptions } from './clientOptions';
 import { isDateTime } from './dateTime';
-import { EDIT_KINDS, type EditKind, findByKind } from './editForms';
+import { EDIT_KINDS, type EditKind, findByKind, ROUTED_OPT_INS } from './editForms';
 import { searchPlaces } from './places';
 import {
   ADD_TRAVELER_TOOL,
@@ -1029,9 +1029,7 @@ function withRoute(transit: Transit, proposal: ProposedEdit, data: TripData): st
   if (routeId === '') {
     transit.routeId = null;
     transit.routeVariant = null;
-    delete transit.showEndpointsOnMap;
-    delete transit.showStopWeather;
-    delete transit.showStopElevation;
+    for (const key of ROUTED_OPT_INS) delete transit[key];
     // Off its route it needs a stored arrival again — the change's arrivesAt,
     // which drafting skipped while the drive was still routed.
     if (proposal.change.changes.arrivesAt) transit.arrivesAt = proposal.change.changes.arrivesAt;

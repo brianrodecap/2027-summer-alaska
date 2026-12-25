@@ -313,10 +313,12 @@ export interface Transit {
   // park), so maps, directions links and drive totals leave them out unless
   // this is set — e.g. a loop that starts and ends at one specific depot.
   showEndpointsOnMap?: boolean;
-  // Routed drives only: the weather and elevation at each of the route's waypoints and
+  // Routed drives only: the weather and elevation at the route's waypoints and at its
   // vias, on this drive's rows. Kept here, not on the Route, which drives share.
-  showStopWeather?: boolean;
-  showStopElevation?: boolean;
+  showWaypointWeather?: boolean;
+  showWaypointElevation?: boolean;
+  showViaWeather?: boolean;
+  showViaElevation?: boolean;
   bookingId: string | null;
   packages?: Package[] | null; // what the fare includes or adds (see Package)
   images: Image[];

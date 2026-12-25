@@ -472,6 +472,7 @@ const TransitStageNode = memo(function TransitStageNode({
   const { stage, transit } = item;
   const clock = useClockSuffix({ at: stage.key, zone: stage.zone });
   const rowId = dragIdOf(item, date);
+  const isWaypoint = stage.kind === 'waypoint';
   return (
     <TimelineRow travel={travel} pinId={rowId}>
       <RowCard
@@ -486,8 +487,8 @@ const TransitStageNode = memo(function TransitStageNode({
             place={{
               ...stage.place,
               id: stage.placeId,
-              showWeather: transit.showStopWeather,
-              showElevation: transit.showStopElevation,
+              showWeather: isWaypoint ? transit.showWaypointWeather : transit.showViaWeather,
+              showElevation: isWaypoint ? transit.showWaypointElevation : transit.showViaElevation,
             }}
             date={date}
           />

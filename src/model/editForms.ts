@@ -1085,8 +1085,10 @@ export interface TransitFormState {
   routeId: string | null;
   routeVariant: string | null;
   showEndpointsOnMap: boolean;
-  showStopWeather: boolean;
-  showStopElevation: boolean;
+  showWaypointWeather: boolean;
+  showWaypointElevation: boolean;
+  showViaWeather: boolean;
+  showViaElevation: boolean;
   carrier: string;
   flightNumber: string;
   operatedBy: string;
@@ -1108,6 +1110,15 @@ export function isOnBoard(travelerIds: string[], travelerId: string): boolean {
   return !travelerIds.length || travelerIds.includes(travelerId);
 }
 
+// A routed drive's opt-ins, each gone with its route.
+export const ROUTED_OPT_INS = [
+  'showEndpointsOnMap',
+  'showWaypointWeather',
+  'showWaypointElevation',
+  'showViaWeather',
+  'showViaElevation',
+] as const;
+
 export function transitFormFrom(transit: Transit, source: BookingSource): TransitFormState {
   return {
     from: transit.from,
@@ -1119,8 +1130,10 @@ export function transitFormFrom(transit: Transit, source: BookingSource): Transi
     routeId: transit.routeId,
     routeVariant: transit.routeVariant,
     showEndpointsOnMap: Boolean(transit.showEndpointsOnMap),
-    showStopWeather: Boolean(transit.showStopWeather),
-    showStopElevation: Boolean(transit.showStopElevation),
+    showWaypointWeather: Boolean(transit.showWaypointWeather),
+    showWaypointElevation: Boolean(transit.showWaypointElevation),
+    showViaWeather: Boolean(transit.showViaWeather),
+    showViaElevation: Boolean(transit.showViaElevation),
     carrier: transit.carrier ?? '',
     flightNumber: transit.flightNumber ?? '',
     operatedBy: transit.operatedBy ?? '',
@@ -1159,7 +1172,7 @@ export function applyTransitForm(transit: Transit, form: TransitFormState): stri
   transit.routeVariant = form.routeId ? form.routeVariant : null;
   // Only meaningful for a routed drive — dropped rather than stored false, so the data
   // only ever carries the opt-in.
-  for (const key of ['showEndpointsOnMap', 'showStopWeather', 'showStopElevation'] as const) {
+  for (const key of ROUTED_OPT_INS) {
     if (form.routeId && form[key]) transit[key] = true;
     else delete transit[key];
   }
