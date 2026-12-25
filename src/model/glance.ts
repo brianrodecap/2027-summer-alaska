@@ -230,14 +230,17 @@ function underWayGlance(
   const { row, leg, on } = arrival;
   const item = itemOf(row, on);
   const legs = wayLegs(leg, row.transit, passedStops(row.transit, day, now));
+  const onItsDay = on === day ? (i: RowItem) => i : asTomorrow;
+  const plans = listed(on.rows).filter(isPlan);
+  const after = plans.slice(plans.findIndex((p) => p.key === row.key) + 1).slice(0, LISTED);
   return {
     kind: 'next',
-    item: on === day ? item : asTomorrow(item),
+    item: onItsDay(item),
     arriving: true,
     miles: totalOf(legs, travel)?.miles ?? null,
     from: legs[0].from.label,
     legs,
-    next: [],
+    next: after.map((p) => onItsDay(itemOf(p, on))),
   };
 }
 

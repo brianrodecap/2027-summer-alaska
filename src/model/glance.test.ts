@@ -255,7 +255,10 @@ describe('an overnight drive', () => {
     const data = overnight();
     data.activities = [activity('Supper', { startAt: `${NEXT}T18:00`, place: MUSEUM })];
     const [day, tomorrow] = days(data);
-    expect(glanceFor(tomorrow!, null, clockAt('02:00', NEXT).now(), new Map())).toMatchObject(way);
+    expect(glanceFor(tomorrow!, null, clockAt('02:00', NEXT).now(), new Map())).toMatchObject({
+      ...way,
+      next: [{ title: 'Supper' }],
+    });
     expect(day.date).toBe(DATE);
   });
 
