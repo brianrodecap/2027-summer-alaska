@@ -155,14 +155,15 @@ function aheadGlance(
   }
   const row = ahead[head];
   // The first row ahead has no drive of its own unless it is the one at `at`.
-  const reached = head === at ? drive : null;
+  const way = head === at ? legs : [];
+  const reached = way.length ? drive : null;
   return {
     kind: 'next',
     item: itemOf(row, day),
     arriving: (row.type === 'transit' || row.type === 'port') && row.phase !== 'depart',
     miles: reached?.miles ?? null,
     from: reached ? legs[0].from.label : null,
-    legs: head === at ? legs : [],
+    legs: way,
     next: itemsFrom(head + 1),
   };
 }

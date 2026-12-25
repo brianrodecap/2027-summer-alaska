@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { isAboardHop } from './dayMap';
 import { dayLegs, type TravelLeg } from './listHops';
-import { mapsLinks, nextMapsUrl } from './mapsChain';
+import { mapsLinks, mapsUrlTo, nextMapsUrl } from './mapsChain';
 import type { DayMapRouteNode } from './tripModel';
 import { activityNodeKey } from './tripModel';
 import type { DayRow, TravelMode } from './types';
@@ -85,6 +85,23 @@ describe('nextMapsUrl', () => {
 
   it('is nothing once every stop is behind', () => {
     expect(nextMapsUrl(road('ab'), new Set(['row-b']), drive, 'reader')).toBeNull();
+  });
+});
+
+describe('mapsUrlTo', () => {
+  it('goes through the stops on the way', () => {
+    expect(visits(mapsUrlTo(road('abc'), drive))).toEqual(['b', 'c']);
+  });
+
+  it('goes straight to the last stop when one link can’t hold the way there', () => {
+    const modeOf = (l: TravelLeg): TravelMode => (l.originId === 'b' ? 'WALK' : 'DRIVE');
+    expect(visits(mapsUrlTo(road('abc'), modeOf))).toEqual(['c']);
+    expect(visits(mapsUrlTo(road('abc'), () => 'TRANSIT'))).toEqual(['c']);
+    expect(visits(mapsUrlTo(road('abcdefghijklm'), drive))).toEqual(['m']);
+  });
+
+  it('is nothing with nowhere to go', () => {
+    expect(mapsUrlTo([], drive)).toBeNull();
   });
 });
 

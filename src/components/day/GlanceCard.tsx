@@ -13,7 +13,7 @@ import { resolveTravelMode } from '../../model/editForms';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
 import { type Glance, glanceFor } from '../../model/glance';
 import { dayLegs, type TravelLeg } from '../../model/listHops';
-import { mapsLinks } from '../../model/mapsChain';
+import { mapsUrlTo } from '../../model/mapsChain';
 import { placePhone } from '../../model/places';
 import type { RowItem } from '../../model/rowItem';
 import { stayName, stayRoom } from '../../model/stayPlaces';
@@ -59,10 +59,9 @@ function TodayCard({ day, now }: { day: Day; now: number }) {
 // Google Maps directions from where the reader is to the card's stop.
 function DirectionsButton({ legs }: { legs: TravelLeg[] }) {
   const { data } = useTripData();
-  if (!legs.length) return null;
   const modeOf = (leg: TravelLeg) =>
     resolveTravelMode(data?.travelModeOverrides ?? [], leg.segmentKey);
-  const href = mapsLinks(legs, modeOf, 'reader').get(legs[0].segmentKey);
+  const href = mapsUrlTo(legs, modeOf);
   if (!href) return null;
   return (
     <Button

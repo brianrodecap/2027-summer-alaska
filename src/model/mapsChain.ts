@@ -10,21 +10,29 @@ type ModeOf = (leg: TravelLeg) => TravelMode;
 // planning, away from the road).
 export type MapsOrigin = 'reader' | 'leg';
 
-// The link that starts with the leg at `at`. It takes in each leg after it that
-// carries straight on: one starting where the last ended, by the same mode. It ends
+// How far the link that starts with the leg at `at` gets: the index after the last leg
+// it takes in. It takes in each leg after it that carries straight on: one starting where the last ended, by the same mode. It ends
 // where the party boards a flight, ferry or bus, even one that comes back to the same
 // stop. Public transit takes no stops on the way, so it is that one leg.
+function chainEnd(legs: TravelLeg[], at: number, modeOf: ModeOf): number {
+  const first = legs[at];
+  if (!first) return at;
+  const mode = modeOf(first);
+  let i = at + 1;
+  for (; mode !== 'TRANSIT' && i < legs.length; i++) {
+    const leg = legs[i];
+    if (i - at > MAX_ROUTE_WAYPOINTS || legs[i - 1].boards) break;
+    if (leg.originId !== legs[i - 1].destinationId || modeOf(leg) !== mode) break;
+  }
+  return i;
+}
+
+// The link that starts with the leg at `at`.
 function mapsUrl(legs: TravelLeg[], at: number, modeOf: ModeOf, origin: MapsOrigin): string | null {
   const first = legs[at];
   if (!first) return null;
   const mode = modeOf(first);
-  const places = [first.to];
-  for (let i = at + 1; mode !== 'TRANSIT' && i < legs.length; i++) {
-    const leg = legs[i];
-    if (places.length > MAX_ROUTE_WAYPOINTS || legs[i - 1].boards) break;
-    if (leg.originId !== legs[i - 1].destinationId || modeOf(leg) !== mode) break;
-    places.push(leg.to);
-  }
+  const places = legs.slice(at, chainEnd(legs, at, modeOf)).map((leg) => leg.to);
   const stops = places.flatMap((place) => routeStop(place) ?? []);
   const destination = stops.pop();
   const start = origin === 'leg' ? routeStop(first.from) : null;
@@ -57,4 +65,11 @@ export function nextMapsUrl(
     ? legs.reduce((last, leg, i) => (finished.has(leg.arrivalKey) ? i : last), -1)
     : -1;
   return mapsUrl(legs, done + 1, modeOf, origin);
+}
+
+// The link from where the reader is to where the last leg ends: through the stops
+// before it where one link holds them all, else straight there.
+export function mapsUrlTo(legs: TravelLeg[], modeOf: ModeOf): string | null {
+  const at = chainEnd(legs, 0, modeOf) === legs.length ? 0 : legs.length - 1;
+  return mapsUrl(legs, at, modeOf, 'reader');
 }
