@@ -1537,6 +1537,7 @@ function stageTimesForVariant(
       kind: seg.kind,
       key: reached.at,
       zone: reached.zone,
+      placeId: seg.place?.id ?? null,
       place: {
         id: seg.passedAnyway ? null : (seg.place?.id ?? null),
         label: seg.label ?? (seg.place?.label as string),

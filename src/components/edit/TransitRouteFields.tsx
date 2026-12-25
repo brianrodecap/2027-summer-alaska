@@ -168,6 +168,23 @@ export function TransitRouteFields({
               />
             }
           />
+          {(
+            [
+              ['showStopWeather', 'Show weather at stops'],
+              ['showStopElevation', 'Show elevation at stops'],
+            ] as const
+          ).map(([key, text]) => (
+            <FormControlLabel
+              key={key}
+              control={
+                <Switch
+                  checked={form[key]}
+                  onChange={(e) => onChange({ ...form, [key]: e.target.checked })}
+                />
+              }
+              label={text}
+            />
+          ))}
         </>
       )}
     </>

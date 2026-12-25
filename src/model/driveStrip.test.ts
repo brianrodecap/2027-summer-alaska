@@ -17,6 +17,7 @@ const stage = (
   key,
   zone: null,
   leavesAt,
+  placeId: null,
   place: place(label),
 });
 const travel = (minutes: number, miles: number) => ({ minutes, miles });

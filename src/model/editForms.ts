@@ -1085,6 +1085,8 @@ export interface TransitFormState {
   routeId: string | null;
   routeVariant: string | null;
   showEndpointsOnMap: boolean;
+  showStopWeather: boolean;
+  showStopElevation: boolean;
   carrier: string;
   flightNumber: string;
   operatedBy: string;
@@ -1117,6 +1119,8 @@ export function transitFormFrom(transit: Transit, source: BookingSource): Transi
     routeId: transit.routeId,
     routeVariant: transit.routeVariant,
     showEndpointsOnMap: Boolean(transit.showEndpointsOnMap),
+    showStopWeather: Boolean(transit.showStopWeather),
+    showStopElevation: Boolean(transit.showStopElevation),
     carrier: transit.carrier ?? '',
     flightNumber: transit.flightNumber ?? '',
     operatedBy: transit.operatedBy ?? '',
@@ -1153,10 +1157,12 @@ export function applyTransitForm(transit: Transit, form: TransitFormState): stri
   transit.to = to;
   transit.routeId = form.routeId;
   transit.routeVariant = form.routeId ? form.routeVariant : null;
-  // Only meaningful for a routed drive (transitPhaseOnMap) — dropped
-  // rather than stored false, so the data only ever carries the opt-in.
-  if (form.routeId && form.showEndpointsOnMap) transit.showEndpointsOnMap = true;
-  else delete transit.showEndpointsOnMap;
+  // Only meaningful for a routed drive — dropped rather than stored false, so the data
+  // only ever carries the opt-in.
+  for (const key of ['showEndpointsOnMap', 'showStopWeather', 'showStopElevation'] as const) {
+    if (form.routeId && form[key]) transit[key] = true;
+    else delete transit[key];
+  }
   for (const key of TRANSIT_DETAIL_KEYS) setOptionalText(transit, key, form[key]);
   transit.travelers = form.travelerIds.length ? form.travelerIds : null;
   // A seat for a traveler since unchecked stays in the form (re-checking them

@@ -1030,6 +1030,8 @@ function withRoute(transit: Transit, proposal: ProposedEdit, data: TripData): st
     transit.routeId = null;
     transit.routeVariant = null;
     delete transit.showEndpointsOnMap;
+    delete transit.showStopWeather;
+    delete transit.showStopElevation;
     // Off its route it needs a stored arrival again — the change's arrivesAt,
     // which drafting skipped while the drive was still routed.
     if (proposal.change.changes.arrivesAt) transit.arrivesAt = proposal.change.changes.arrivesAt;

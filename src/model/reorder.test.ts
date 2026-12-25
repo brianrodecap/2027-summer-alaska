@@ -105,7 +105,7 @@ const transitRow = (
     event,
     transit,
     phase,
-    stage: { kind: 'via', place: transit.from, key, leavesAt: key, zone: null },
+    stage: { kind: 'via', place: transit.from, placeId: null, key, leavesAt: key, zone: null },
     stageIndex: 0,
     key,
   };

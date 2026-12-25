@@ -469,7 +469,7 @@ const TransitStageNode = memo(function TransitStageNode({
   item: TransitStageRow;
   travel?: ReactNode;
 }) {
-  const { stage } = item;
+  const { stage, transit } = item;
   const clock = useClockSuffix({ at: stage.key, zone: stage.zone });
   const rowId = dragIdOf(item, date);
   return (
@@ -481,6 +481,17 @@ const TransitStageNode = memo(function TransitStageNode({
           stage.leavesAt === stage.key ? '' : `–${formatTime(stage.leavesAt)}`
         }${clock} ·\u00a0${STAGE_KIND_LABEL[stage.kind] ?? 'Via'}`}
         title={stage.place.label}
+        conditions={
+          <PlaceConditionsLine
+            place={{
+              ...stage.place,
+              id: stage.placeId,
+              showWeather: transit.showStopWeather,
+              showElevation: transit.showStopElevation,
+            }}
+            date={date}
+          />
+        }
         photo={<AvatarOrDot image={stage.place.images?.[0] ?? null} icon="signpost" />}
       />
     </TimelineRow>

@@ -202,6 +202,20 @@ describe('Transit show-endpoints-on-maps opt-in', () => {
     expect('showEndpointsOnMap' in transit).toBe(false);
   });
 
+  it('stores the weather and elevation at stops only on a routed Transit', () => {
+    const transit = routed();
+    const form = {
+      ...transitFormFrom(transit, NO_BOOKINGS),
+      showStopWeather: true,
+      showStopElevation: true,
+    };
+    expect(applyTransitForm(transit, form)).toBeNull();
+    expect(transit).toMatchObject({ showStopWeather: true, showStopElevation: true });
+    const unrouted = { routeId: null, arrivesDate: '2027-06-01', arrivesTime: '12:00' };
+    expect(applyTransitForm(transit, { ...form, ...unrouted })).toBeNull();
+    expect('showStopWeather' in transit || 'showStopElevation' in transit).toBe(false);
+  });
+
   it('drops the opt-in once the route is cleared', () => {
     const transit = { ...routed(), showEndpointsOnMap: true };
     const form = {

@@ -313,6 +313,10 @@ export interface Transit {
   // park), so maps, directions links and drive totals leave them out unless
   // this is set — e.g. a loop that starts and ends at one specific depot.
   showEndpointsOnMap?: boolean;
+  // Routed drives only: the weather and elevation at each of the route's waypoints and
+  // vias, on this drive's rows. Kept here, not on the Route, which drives share.
+  showStopWeather?: boolean;
+  showStopElevation?: boolean;
   bookingId: string | null;
   packages?: Package[] | null; // what the fare includes or adds (see Package)
   images: Image[];
@@ -596,6 +600,9 @@ export interface RouteStage {
   // any Activity during it. Equal to `key` for a pass-through.
   leavesAt: string;
   place: Place;
+  // The stop's own place, for looking things up there. A passed via has it though
+  // place.id, what gets routed to, is null.
+  placeId: string | null;
 }
 
 export interface ResolvedRouteVariant {
