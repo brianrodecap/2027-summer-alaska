@@ -10,10 +10,15 @@ import { STOP_NODE_SIZE } from '../shared/StopRail';
 
 export const DAYS_APP_BAR_HEIGHT = '4rem';
 
-// A phone's trip bottom bar (TripBottomNav), in px.
-export const BOTTOM_NAV_HEIGHT = 49;
-// The room that bar takes at the foot of the screen, as a CSS length.
-export const BOTTOM_NAV_CLEARANCE = `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom))`;
+// A phone's trip bottom bar (TripBottomNav) floats above the foot of the screen: the
+// height of its tabs, and of the whole capsule with its padding and edge, in px.
+export const BOTTOM_NAV_HEIGHT = 54;
+const BOTTOM_NAV_CAPSULE = BOTTOM_NAV_HEIGHT + 10;
+// How far it floats: low into the phone's swipe-up strip's margin, still clear of the
+// strip itself.
+export const BOTTOM_NAV_OFFSET = 'max(12px, calc(env(safe-area-inset-bottom) - 13px))';
+// The room the bar takes at the foot of the screen, as a CSS length.
+export const BOTTOM_NAV_CLEARANCE = `calc(${BOTTOM_NAV_OFFSET} + ${BOTTOM_NAV_CAPSULE + 8}px)`;
 
 // One of these rem lengths in pixels, at the reader's own text size.
 export const remToPx = (length: string): number =>

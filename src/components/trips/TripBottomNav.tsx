@@ -3,6 +3,7 @@ import BottomNavigation from '@mui/material/BottomNavigation';
 import BottomNavigationAction from '@mui/material/BottomNavigationAction';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
+import { alpha } from '@mui/material/styles';
 import { useContext, useMemo } from 'react';
 import { useMatch } from 'react-router-dom';
 
@@ -10,7 +11,7 @@ import { describeScenarioGroupProblems } from '../../model/scenarioGroups';
 import { useOpenDayMode } from '../../state/useDayMode';
 import { useTripData } from '../../state/useTripData';
 import { useTripSection } from '../../state/useTripSlug';
-import { BOTTOM_NAV_CLEARANCE, BOTTOM_NAV_HEIGHT } from '../day/dayLayout';
+import { BOTTOM_NAV_CLEARANCE, BOTTOM_NAV_HEIGHT, BOTTOM_NAV_OFFSET } from '../day/dayLayout';
 import { renderMaterialIcon } from '../shared/materialIcon';
 import { MoreSheet } from './MoreSheet';
 import { MoreSheetContext } from './moreSheetContext';
@@ -63,33 +64,40 @@ export function TripBottomNav() {
       <Paper
         component="nav"
         aria-label="Trip sections"
-        square
-        elevation={0}
+        elevation={8}
         sx={{
           display: { xs: 'block', sm: 'none' },
           position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 0,
+          left: 20,
+          right: 20,
+          bottom: BOTTOM_NAV_OFFSET,
           zIndex: 'appBar',
-          pb: 'env(safe-area-inset-bottom)',
-          // The page's own color, down through the inset, so no panel shows under the tabs.
-          bgcolor: 'background.default',
-          borderTop: 1,
+          p: 0.5,
+          border: 1,
           borderColor: 'divider',
+          borderRadius: '36px',
+          backgroundImage: 'none',
+          bgcolor: (theme) => alpha(theme.palette.background.paper, 0.85),
+          backdropFilter: 'blur(18px) saturate(1.6)',
         }}
       >
         <BottomNavigation
           showLabels
           value={value}
           onChange={(_, next: Tab) => select(next)}
-          // Sized as Apple's tab bar (Human Interface Guidelines): the current tab is told
-          // by its tint alone, and every label is one size.
           sx={{
             height: BOTTOM_NAV_HEIGHT,
             bgcolor: 'transparent',
+            '& .MuiBottomNavigationAction-root': {
+              minWidth: 0,
+              maxWidth: 'none',
+              p: 0,
+              borderRadius: '30px',
+            },
+            '& .MuiBottomNavigationAction-root.Mui-selected': { bgcolor: 'action.selected' },
             '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
-              fontSize: '0.625rem',
+              fontSize: '0.6875rem',
+              fontWeight: 700,
               mt: 0.25,
             },
           }}
