@@ -51,9 +51,9 @@ interface NwsAlertsResponse {
 }
 
 // NWS breaks its text into fixed-width lines, which a phone wraps a second time. A
-// lone break joins its line to the one before; a blank line, and a line that starts a
-// list item, still break.
-const unwrap = (text: string) => text.replace(/(?<=[^\n])\n(?![\n*-])/g, ' ');
+// lone break joins its line to the one before; a blank line, and a line that is indented or
+// starts a list item or heading, still break.
+const unwrap = (text: string) => text.replace(/(?<=[^\n])\n(?![\n*.\- ])/g, ' ');
 
 // Kept in-memory only, not persisted to localStorage the way weather.ts's
 // climate averages are — an active alert can be issued or cancelled at any

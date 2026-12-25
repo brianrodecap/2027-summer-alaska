@@ -46,12 +46,12 @@ describe('weather alerts for a day’s places', () => {
 
   it('joins NWS’s fixed-width lines, keeping paragraphs and list items', async () => {
     const description =
-      '* WHAT...South winds with gusts\nnear 60 mph.\n\n* WHERE...Tolland.\n- Hartford';
+      '* WHAT...South winds with gusts\nnear 60 mph.\n\n* WHERE...Tolland.\n- Hartford\n  Vernon';
     const feature = { id: 'a5', properties: { event: 'Wind', severity: 'Minor', description } };
     vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ features: [feature] }) }));
     const [alert] = await getAlertsForPlaces(['p_nome']);
     expect(alert.description).toBe(
-      '* WHAT...South winds with gusts near 60 mph.\n\n* WHERE...Tolland.\n- Hartford',
+      '* WHAT...South winds with gusts near 60 mph.\n\n* WHERE...Tolland.\n- Hartford\n  Vernon',
     );
   });
 
