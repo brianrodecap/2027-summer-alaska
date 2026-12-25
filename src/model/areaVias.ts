@@ -1,18 +1,13 @@
 // A via that names a town or region asks to go by way of it, not to its center. Where
 // the road past it already runs through it, the via keeps its row and its time but is
 // no place to route to. Where the road goes elsewhere, it steers as any via does.
+// This is for what the days show: a route's stored leg times still go to the via.
 import { isOfflineError, memoizeAsync } from './asyncCache';
 import { type LatLngPoint, lookupRoutePath } from './directions';
 import { persisted } from './idbCache';
 import { fetchPlaceFields } from './places';
-import type { Route, RoutePlaceEntry, TripData } from './types';
-
-export interface Box {
-  south: number;
-  west: number;
-  north: number;
-  east: number;
-}
+import type { Bounds } from './routePlanner';
+import type { Route, RoutePlaceEntry, RouteVariant, TripData } from './types';
 
 const AREA_TYPES = new Set([
   'locality',
@@ -32,10 +27,10 @@ interface AreaFields {
   };
 }
 
-const cache = new Map<string, Promise<Box | null>>();
+const cache = new Map<string, Promise<Bounds | null>>();
 
 // The ground a place covers, or null when it is a point to go to.
-function getArea(placeId: string): Promise<Box | null> {
+function getArea(placeId: string): Promise<Bounds | null> {
   return memoizeAsync(cache, placeId, () =>
     persisted(`place-area:v1:${placeId}`, Infinity, async () => {
       const { types, viewport } = await fetchPlaceFields<AreaFields>(placeId, 'types,viewport');
@@ -53,7 +48,7 @@ function getArea(placeId: string): Promise<Box | null> {
 
 // Whether any stretch of a path enters a box: each stretch is clipped against the box's
 // sides, so one that crosses between two points outside still counts.
-export function pathCrosses(path: LatLngPoint[], box: Box): boolean {
+export function pathCrosses(path: LatLngPoint[], box: Bounds): boolean {
   return path.some((a, i) => {
     const b = path[i + 1] ?? a;
     let from = 0;
@@ -74,8 +69,17 @@ export function pathCrosses(path: LatLngPoint[], box: Box): boolean {
   });
 }
 
+// Everything of a route that passedVias reads, to tell when to ask again.
+export const viaStops = (route: Route) =>
+  [
+    route._id,
+    route.from.id,
+    route.to.id,
+    ...route.variants.flatMap((v) => [v.id, ...v.places.map((p) => `${p.kind}:${p.place?.id}`)]),
+  ].join(',');
+
 export interface AreaLookups {
-  area: (placeId: string) => Promise<Box | null>;
+  area: (placeId: string) => Promise<Bounds | null>;
   path: (fromId: string, toId: string) => Promise<LatLngPoint[] | null>;
 }
 
@@ -94,24 +98,23 @@ export async function passedVias(routes: Route[], lookups = LOOKUPS): Promise<Se
   const passed = new Set<string>();
   const areaOf = async (entry: RoutePlaceEntry) =>
     entry.kind === 'via' && entry.place?.id ? lookups.area(entry.place.id) : null;
-  for (const route of routes) {
-    for (const variant of route.variants) {
-      try {
-        const areas = await Promise.all(variant.places.map(areaOf));
-        let fromId = route.from.id;
-        for (const [i, entry] of variant.places.entries()) {
-          const area = areas[i];
-          const after = variant.places.find((_, j) => j > i && !areas[j]);
-          const toId = after ? after.place?.id : route.to.id;
-          const path = area && fromId && toId ? await lookups.path(fromId, toId) : null;
-          if (area && path && pathCrosses(path, area)) passed.add(viaKey(route._id, variant.id, i));
-          else fromId = entry.place?.id ?? null;
-        }
-      } catch (err) {
-        if (isOfflineError(err)) throw err;
+  const check = async (route: Route, variant: RouteVariant) => {
+    try {
+      const areas = await Promise.all(variant.places.map(areaOf));
+      let fromId = route.from.id;
+      for (const [i, entry] of variant.places.entries()) {
+        const area = areas[i];
+        const after = variant.places.find((_, j) => j > i && !areas[j]);
+        const toId = after ? after.place?.id : route.to.id;
+        const path = area && fromId && toId ? await lookups.path(fromId, toId) : null;
+        if (area && path && pathCrosses(path, area)) passed.add(viaKey(route._id, variant.id, i));
+        else fromId = entry.place?.id ?? null;
       }
+    } catch (err) {
+      if (isOfflineError(err)) throw err;
     }
-  }
+  };
+  await Promise.all(routes.flatMap((route) => route.variants.map((v) => check(route, v))));
   return passed;
 }
 

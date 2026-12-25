@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react';
 
 import { useKeyedAsync } from '../hooks/useKeyedAsync';
-import { markPassedVias, passedVias } from '../model/areaVias';
+import { markPassedVias, passedVias, viaStops } from '../model/areaVias';
 import { buildLiveDays, type LiveDayCache, type LiveSelections } from '../model/liveDays';
 import type { TripData, TripView } from '../model/types';
 import { LiveDaysContext, type LiveDaysValue } from './LiveDaysContextObject';
@@ -81,9 +81,8 @@ export function LiveDaysProvider({ children }: { children: ReactNode }) {
     const ids = new Set(data?.transits.map((t) => t.routeId));
     return data?.routes.filter((r) => ids.has(r._id)) ?? [];
   }, [data]);
-  const { value: passed } = useKeyedAsync(JSON.stringify(driven), driven.length > 0, () =>
-    passedVias(driven),
-  );
+  const stops = useMemo(() => driven.map(viaStops).join(';'), [driven]);
+  const { value: passed } = useKeyedAsync(stops, driven.length > 0, () => passedVias(driven));
   const routed = useMemo(
     () => (data && passed ? markPassedVias(data, passed) : data),
     [data, passed],
