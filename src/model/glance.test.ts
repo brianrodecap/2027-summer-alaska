@@ -156,6 +156,67 @@ describe('the way there', () => {
   });
 });
 
+describe('an overnight drive', () => {
+  const overnight = () =>
+    trip({
+      transits: [
+        transit('t_night', {
+          mode: 'drive',
+          departsAt: `${DATE}T19:00`,
+          arrivesAt: `${NEXT}T16:00`,
+        }),
+      ],
+    });
+  const way = {
+    kind: 'next',
+    arriving: true,
+    from: 'Airport',
+    legs: [{ to: { label: 'Far Town' } }],
+  };
+
+  it('is the departure day’s whole leg', () => {
+    const [day, tomorrow] = days(overnight());
+    expect(dayLegs(day.rows, day.date)).toMatchObject([
+      { originId: 'p_air', destinationId: 'p_far' },
+    ]);
+    expect(dayLegs(tomorrow!.rows, tomorrow!.date)).toEqual([]);
+  });
+
+  it('still runs to the destination after a stop on the way', () => {
+    const data = overnight();
+    data.activities = [at('Dinner', '21:00', MUSEUM)];
+    const [day] = days(data);
+    expect(dayLegs(day.rows, day.date).map((l) => `${l.originId}>${l.destinationId}`)).toEqual([
+      'p_air>p_museum',
+      'p_museum>p_far',
+    ]);
+  });
+
+  it('keeps its way with something planned after arriving', () => {
+    const data = overnight();
+    data.activities = [activity('Supper', { startAt: `${NEXT}T18:00`, place: MUSEUM })];
+    const [day, tomorrow] = days(data);
+    expect(glanceFor(tomorrow!, null, clockAt('02:00', NEXT).now(), new Map())).toMatchObject(way);
+    expect(day.date).toBe(DATE);
+  });
+
+  it('leads to the arrival from the departure on', () => {
+    const [day, tomorrow] = days(overnight());
+    expect(glanceFor(day, tomorrow, clockAt('18:00').now(), new Map())).toMatchObject({
+      item: { title: 'Depart Airport' },
+      legs: [{ to: { label: 'Far Town' } }],
+    });
+    expect(glanceFor(day, tomorrow, clockAt('23:00').now(), new Map())).toMatchObject({
+      ...way,
+      item: { time: 'Tomorrow 4:00pm' },
+    });
+    expect(glanceFor(tomorrow!, null, clockAt('02:00', NEXT).now(), new Map())).toMatchObject({
+      ...way,
+      item: { time: '4:00pm' },
+    });
+  });
+});
+
 describe('leave by', () => {
   it('counts the drive back from a timed start, past what happens before leaving', () => {
     expect(glanceAt(morning(), '06:05')).toMatchObject({

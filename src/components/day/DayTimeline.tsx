@@ -47,7 +47,14 @@ import {
   STAGE_KIND_LABEL,
   TRAVEL_MODES,
 } from '../../model/formatting';
-import { dayLegs, isBoundaryRow, listHops, listStops, morningCardKey } from '../../model/listHops';
+import {
+  dayLegs,
+  departingLeg,
+  isBoundaryRow,
+  listHops,
+  listStops,
+  morningCardKey,
+} from '../../model/listHops';
 import { mapsLinks } from '../../model/mapsChain';
 import { activeMealOptions, isMealActivity, selectedMealOption } from '../../model/mealOptions';
 import { nowLine } from '../../model/nowLine';
@@ -64,6 +71,7 @@ import { stayName, stayRowPlace } from '../../model/stayPlaces';
 import {
   activeTrackOf,
   activityNodeKey,
+  addDaysStr,
   entryNotes,
   flattenStayBoundaries,
   formatTime,
@@ -224,6 +232,24 @@ function RowDot({
   );
 }
 
+// The travel's own item on the line.
+function TravelItem({ sx, children }: { sx?: object | null; children: ReactNode }) {
+  return (
+    <TimelineItem sx={{ ...ITEM_SX, ...sx }}>
+      <LeadingGutter />
+      <TimelineSeparator sx={SEPARATOR_SX}>
+        <TimelineConnector />
+      </TimelineSeparator>
+      {/* lined up with the card's text, midway between the two cards */}
+      <TimelineContent sx={{ py: 0, pr: 0, pl: `${8 + CARD_PADDING_PX}px`, pb: 1 }}>
+        <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+          {children}
+        </Stack>
+      </TimelineContent>
+    </TimelineItem>
+  );
+}
+
 // One list row on the timeline: the drag handle's gutter, the dot on the line, and
 // the row's card. The travel that ends here is its own item just above, on the line
 // between the two cards. A plan section passes `bare`: its own nested list already
@@ -250,20 +276,7 @@ function TimelineRow({
   const fade = useContext(RowFinishedContext) ? FINISHED_SX : null;
   return (
     <>
-      {travel && (
-        <TimelineItem sx={{ ...ITEM_SX, ...fade }}>
-          <LeadingGutter />
-          <TimelineSeparator sx={SEPARATOR_SX}>
-            <TimelineConnector />
-          </TimelineSeparator>
-          {/* lined up with the card's text, midway between the two cards */}
-          <TimelineContent sx={{ py: 0, pr: 0, pl: `${8 + CARD_PADDING_PX}px`, pb: 1 }}>
-            <Stack spacing={0.5} sx={{ alignItems: 'flex-start' }}>
-              {travel}
-            </Stack>
-          </TimelineContent>
-        </TimelineItem>
-      )}
+      {travel && <TravelItem sx={fade}>{travel}</TravelItem>}
       {/* the row's alerts, above its dot; no item while there are none */}
       <TimelineItem
         sx={{ ...ITEM_SX, ...fade, '&:has([data-alerts-slot]:empty)': { display: 'none' } }}
@@ -681,10 +694,13 @@ const TravelInfoControl = memo(function TravelInfoControl({
   segmentKey: segKey,
   origin,
   destination,
+  note,
 }: {
   segmentKey: string;
   origin: Place;
   destination: Place;
+  // What else to say about where it ends.
+  note?: string;
 }) {
   const { data, setData } = useTripData();
   const trip = useContext(TripDayContext);
@@ -693,7 +709,7 @@ const TravelInfoControl = memo(function TravelInfoControl({
   const ends = { originId: origin.id as string, destinationId: destination.id as string };
   const href = useContext(MapsLinksContext).get(segKey);
   const label = `Directions to ${destination.label} in Google Maps`;
-  const to = `to ${destination.label}`;
+  const to = note ? `to ${destination.label}, ${note}` : `to ${destination.label}`;
   const line = {
     display: 'flex',
     flexWrap: 'wrap',
@@ -1241,6 +1257,12 @@ export const DayTimeline = memo(function DayTimeline({
     return before;
   }, [filtered, day.date, leadingTravel, allNodes, clockChanges]);
 
+  // Below the last card: the overnight drive the day ends on.
+  const onward = useMemo(
+    () => (scenarioId === null ? departingLeg(listStops(filtered, day.date)) : null),
+    [scenarioId, filtered, day.date],
+  );
+
   const firstRow = allNodes.findIndex((node) => !node.spacer);
 
   if (!flattened.length) {
@@ -1314,7 +1336,7 @@ export const DayTimeline = memo(function DayTimeline({
                   const travel = travelBefore.get(node.key);
                   const ends =
                     ROW_ENDS[Number(i === firstRow && inheritFirst)][
-                      Number(i === allNodes.length - 1 && inheritLast)
+                      Number(i === allNodes.length - 1 && inheritLast && !onward)
                     ];
                   return (
                     <RowFinishedContext.Provider
@@ -1391,6 +1413,20 @@ export const DayTimeline = memo(function DayTimeline({
                 })}
                 {scenarioId === null && line?.beforeId === null && (
                   <NowLineMarker label={line.label} />
+                )}
+                {onward && (
+                  <TravelItem>
+                    <TravelInfoControl
+                      segmentKey={onward.segmentKey}
+                      origin={onward.from}
+                      destination={onward.to}
+                      note={
+                        onward.arrivesOn === addDaysStr(day.date, 1)
+                          ? 'arriving next day'
+                          : 'arriving days later'
+                      }
+                    />
+                  </TravelItem>
                 )}
               </Timeline>
             </SortableContext>

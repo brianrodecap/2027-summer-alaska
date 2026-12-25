@@ -6,6 +6,7 @@ import { stayRowPlace } from './stayPlaces';
 import {
   activeTrackOf,
   addDaysStr,
+  dateOnly,
   portCallUnderway,
   segmentKey,
   shownRows,
@@ -171,11 +172,56 @@ export interface TravelLeg {
   arrivalKey: string;
   // Ends where the party is next carried off: a flight's, a ferry's or a bus's Depart.
   boards: boolean;
+  // The date an overnight drive gets there.
+  arrivesOn?: string;
+}
+
+// The whole way of a drive that arrives on a later day than it leaves, which no two
+// cards of one day are the ends of. Null for any other transit. A routed drive's days
+// are told by its stages.
+export function overnightLeg(transit: TransitBoundaryRow['transit']): TravelLeg | null {
+  const { from, to, departsAt, arrivesAt } = transit;
+  if (transit.mode !== 'drive' || transit.routeId || !from.id || !to.id) return null;
+  if (!arrivesAt || dateOnly(arrivesAt) <= dateOnly(departsAt) || from.id === to.id) return null;
+  const key = `overnight:${transit._id}`;
+  return {
+    originId: from.id,
+    destinationId: to.id,
+    segmentKey: key,
+    from,
+    to,
+    arrivalKey: key,
+    boards: false,
+    arrivesOn: dateOnly(arrivesAt),
+  };
+}
+
+// What is left of the overnight drive a day's list leaves on, drawn below its last
+// card: from the last stop since it left, else from where it started.
+export function departingLeg(stops: ListStop[]): TravelLeg | null {
+  let drive: TravelLeg | null = null;
+  let from: Place | null = null;
+  for (const { exitRow: row, exitPlace } of stops) {
+    const leaving =
+      row?.type === 'transit' && row.phase === 'depart' ? overnightLeg(row.transit) : null;
+    if (leaving) [drive, from] = [leaving, leaving.from];
+    else if (drive && exitPlace?.id) from = exitPlace;
+  }
+  if (!drive || !from?.id || from.id === drive.destinationId) return null;
+  if (from.id === drive.originId) return drive;
+  // A key of its own, apart from the whole drive's.
+  return { ...drive, from, originId: from.id, segmentKey: `${drive.segmentKey}:${from.id}` };
 }
 
 // Every travel the day list draws on a day, top to bottom, each plan on screen
 // included: what the day header totals.
 export function dayLegs(rows: DayRow[], date: string): TravelLeg[] {
+  const onward = departingLeg(listStops(rows, date));
+  return [...legsBetween(rows, date), ...(onward ? [onward] : [])];
+}
+
+// The travel between a list's own cards.
+function legsBetween(rows: DayRow[], date: string): TravelLeg[] {
   const stops = listStops(rows, date);
   const into = new Map(listHops(stops, date).map((hop) => [hop.toKey, hop]));
   return stops.flatMap(({ key, row }) => {
@@ -196,7 +242,7 @@ export function dayLegs(rows: DayRow[], date: string): TravelLeg[] {
         : [];
     const inside =
       row.type === 'box'
-        ? row.tracks.flatMap((track) => (track.active ? dayLegs(track.rows, date) : []))
+        ? row.tracks.flatMap((track) => (track.active ? legsBetween(track.rows, date) : []))
         : [];
     return [...own, ...inside];
   });

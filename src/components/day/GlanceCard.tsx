@@ -11,8 +11,8 @@ import { bookingPanel, statusLabel } from '../../model/bookingDetails';
 import { isOpenBooking } from '../../model/bookings';
 import { resolveTravelMode } from '../../model/editForms';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
-import { type Glance, glanceFor } from '../../model/glance';
-import { dayLegs, type TravelLeg } from '../../model/listHops';
+import { type Glance, glanceFor, glanceLegs } from '../../model/glance';
+import { type TravelLeg } from '../../model/listHops';
 import { mapsUrlTo } from '../../model/mapsChain';
 import { placePhone } from '../../model/places';
 import type { RowItem } from '../../model/rowItem';
@@ -39,9 +39,9 @@ export function GlanceCard({ day }: { day: Day }) {
 
 function TodayCard({ day, now }: { day: Day; now: number }) {
   const { byDate } = useLiveDays();
-  const legs = useMemo(() => dayLegs(day.rows, day.date), [day.rows, day.date]);
-  const { value: travel, loading } = useLegTravel(legs);
   const tomorrow = byDate.get(addDaysStr(day.date, 1)) ?? null;
+  const legs = useMemo(() => glanceLegs(day, tomorrow), [day, tomorrow]);
+  const { value: travel, loading } = useLegTravel(legs);
   // Which card it is can turn on a drive time, so none is picked until they're in.
   if (loading) {
     return <Skeleton variant="rounded" height={150} sx={{ mx: 2, mt: 1.5 }} />;

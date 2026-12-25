@@ -3,7 +3,7 @@
 // day (and the one after), and what the drive lookups have answered so far.
 import { primaryStayOf } from './dayHeader';
 import type { DriveInfo } from './directions';
-import { dayLegs, type TravelLeg } from './listHops';
+import { dayLegs, overnightLeg, type TravelLeg } from './listHops';
 import { spanOf } from './nowLine';
 import { planChoices } from './planChoices';
 import { dragIdOf } from './reorder';
@@ -16,7 +16,7 @@ import {
   type RowItem,
   timeText,
 } from './rowItem';
-import { addDaysStr, orderInstant, stayRowBoundary, wallClockAt } from './tripModel';
+import { addDaysStr, departure, orderInstant, stayRowBoundary, wallClockAt } from './tripModel';
 import type { Day, EnrichedStay } from './types';
 
 // From this time of day (where the trip is), with nothing left to do, the card
@@ -155,6 +155,9 @@ function aheadGlance(
   }
   const row = ahead[head];
   // The first row ahead has no drive of its own unless it is the one at `at`.
+  // An overnight drive about to be left on is the way from its departure.
+  const onward =
+    row.type === 'transit' && row.phase === 'depart' ? overnightLeg(row.transit) : null;
   const way = head === at ? legs : [];
   const reached = way.length ? drive : null;
   return {
@@ -163,8 +166,58 @@ function aheadGlance(
     arriving: (row.type === 'transit' || row.type === 'port') && row.phase !== 'depart',
     miles: reached?.miles ?? null,
     from: reached ? legs[0].from.label : null,
-    legs: way,
+    legs: way.length ? way : onward ? [onward] : [],
     next: itemsFrom(head + 1),
+  };
+}
+
+const asTomorrow = (item: RowItem): RowItem => ({ ...item, time: `Tomorrow ${item.time}` });
+
+// The arrival of an overnight drive on either day's list, with the drive's whole way.
+function overnightArrivals(day: Day, tomorrow: Day | null) {
+  return [day, tomorrow].flatMap((on) =>
+    on
+      ? listed(on.rows).flatMap((row) => {
+          if (row.type !== 'transit' || row.phase !== 'arrive') return [];
+          const leg = overnightLeg(row.transit);
+          return leg ? [{ row, leg, on }] : [];
+        })
+      : [],
+  );
+}
+
+// Every drive the card can ask about, so their times are looked up.
+export function glanceLegs(day: Day, tomorrow: Day | null): TravelLeg[] {
+  const legs = [
+    ...dayLegs(day.rows, day.date),
+    ...overnightArrivals(day, tomorrow).map((a) => a.leg),
+  ];
+  return [...new Map(legs.map((leg) => [leg.segmentKey, leg])).values()];
+}
+
+// The card while the party is on an overnight drive, with nothing else left today to
+// reach first. Null otherwise.
+function underWayGlance(
+  day: Day,
+  tomorrow: Day | null,
+  ahead: PlainRow[],
+  now: number,
+  travel: ReadonlyMap<string, DriveInfo>,
+): Glance | null {
+  const arrival = overnightArrivals(day, tomorrow).find(
+    ({ row }) => orderInstant(departure(row.transit), day.clock) <= now && row.event.instant > now,
+  );
+  if (!arrival || (ahead[0] && ahead[0].key !== arrival.row.key)) return null;
+  const { row, leg, on } = arrival;
+  const item = itemOf(row, on);
+  return {
+    kind: 'next',
+    item: on === day ? item : asTomorrow(item),
+    arriving: true,
+    miles: travel.get(leg.segmentKey)?.miles ?? null,
+    from: leg.from.label,
+    legs: [leg],
+    next: [],
   };
 }
 
@@ -180,6 +233,8 @@ export function glanceFor(
   const rows = listed(day.rows);
   const ahead = rows.filter((row) => isPlan(row) && isAhead(row, day, now));
   const next = tomorrow && tomorrow.date === addDaysStr(day.date, 1) ? tomorrow : null;
+  const underWay = underWayGlance(day, next, ahead, now, travel);
+  if (underWay) return underWay;
   const planned = next
     ? listed(next.rows)
         .filter(isPlan)
@@ -200,7 +255,7 @@ export function glanceFor(
   }
   if (stay && !toTomorrow) {
     const tonight = ahead.map((row) => itemOf(row, day));
-    const after = planned.map((item) => ({ ...item, time: `Tomorrow ${item.time}` }));
+    const after = planned.map(asTomorrow);
     return { kind: 'tonight', stay, next: [...tonight, ...after].slice(0, LISTED) };
   }
   if (!next) return null;

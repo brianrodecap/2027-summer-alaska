@@ -219,7 +219,7 @@ function buildTheme(mode: PaletteMode) {
     components: {
       // Dialogs keep the site's own paper color; MUI lightens a raised surface in dark mode.
       // A phone has little width to spare for fields or a calendar, so their margins shrink.
-      // An 'xs' dialog holds neither, and keeps its own width cap.
+      // An 'xs' dialog keeps its own width cap.
       MuiDialog: {
         styleOverrides: {
           paper: ({ theme, ownerState }) => ({
