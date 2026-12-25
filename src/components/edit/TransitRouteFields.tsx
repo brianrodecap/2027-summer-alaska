@@ -1,10 +1,10 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import { useTheme } from '@mui/material/styles';
-import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
@@ -154,39 +154,41 @@ export function TransitRouteFields({
               </MenuItem>
             ))}
           </TextField>
-          <FormControlLabel
-            control={
-              <Switch
-                checked={form.showEndpointsOnMap}
-                onChange={(e) => onChange({ ...form, showEndpointsOnMap: e.target.checked })}
-              />
-            }
-            label={
-              <LabelWithTip
-                text="Show start and end on maps"
-                tip="Off by default: a drive's start and end are usually a whole city or park, so maps and drive totals use the route's own stops instead."
-              />
-            }
-          />
-          {(
-            [
-              ['showWaypointWeather', 'Show weather at waypoints'],
-              ['showWaypointElevation', 'Show elevation at waypoints'],
-              ['showViaWeather', 'Show weather at vias'],
-              ['showViaElevation', 'Show elevation at vias'],
-            ] as const
-          ).map(([key, text]) => (
+          <Stack>
             <FormControlLabel
-              key={key}
               control={
-                <Switch
-                  checked={form[key]}
-                  onChange={(e) => onChange({ ...form, [key]: e.target.checked })}
+                <Checkbox
+                  checked={form.showEndpointsOnMap}
+                  onChange={(e) => onChange({ ...form, showEndpointsOnMap: e.target.checked })}
                 />
               }
-              label={text}
+              label={
+                <LabelWithTip
+                  text="Show start and end on maps"
+                  tip="Off by default: a drive's start and end are usually a whole city or park, so maps and drive totals use the route's own stops instead."
+                />
+              }
             />
-          ))}
+            {(
+              [
+                ['showWaypointWeather', 'Show weather at waypoints'],
+                ['showWaypointElevation', 'Show elevation at waypoints'],
+                ['showViaWeather', 'Show weather at vias'],
+                ['showViaElevation', 'Show elevation at vias'],
+              ] as const
+            ).map(([key, text]) => (
+              <FormControlLabel
+                key={key}
+                control={
+                  <Checkbox
+                    checked={form[key]}
+                    onChange={(e) => onChange({ ...form, [key]: e.target.checked })}
+                  />
+                }
+                label={text}
+              />
+            ))}
+          </Stack>
         </>
       )}
     </>
