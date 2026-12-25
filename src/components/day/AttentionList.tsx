@@ -62,16 +62,18 @@ function TodayList({ day, now }: { day: Day; now: number }) {
         />
       ))}
       {hidden > 0 && (
-        <Typography variant="caption" color="text.secondary">
-          {hidden} dismissed
+        <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+          <Typography variant="caption" color="text.secondary">
+            {hidden} dismissed
+          </Typography>
           <Button
             size="small"
-            sx={{ ml: 0.5, minWidth: 0 }}
+            sx={{ minWidth: 0 }}
             onClick={() => keep(clearDay(dismissed, day.date))}
           >
             Show
           </Button>
-        </Typography>
+        </Stack>
       )}
     </Stack>
   );

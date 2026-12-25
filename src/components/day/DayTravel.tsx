@@ -1,3 +1,4 @@
+import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
@@ -95,7 +96,8 @@ export function DayTravel({
       {looking ? (
         <Skeleton variant="text" width={100} />
       ) : toMaps ? (
-        <>
+        // One row, so the map button centers on the total beside it.
+        <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <InfoLink href={toMaps} label={`${total}, directions in Google Maps`}>
             {total}
           </InfoLink>
@@ -109,7 +111,7 @@ export function DayTravel({
               <MapIcon fontSize="small" />
             </IconButton>
           </Tooltip>
-        </>
+        </Box>
       ) : (
         <Tooltip title="Show map">
           <ButtonBase
