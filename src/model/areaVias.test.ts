@@ -132,6 +132,33 @@ describe('routeAreaVias', () => {
     expect(route.variants[0].places[0].routeBy).toBeUndefined();
   });
 
+  // `city` steers the road; the way on from its center runs through `next`, the way on
+  // from the point where the road reaches it doesn't.
+  it('counts a town as passed only on the road actually routed', async () => {
+    const two: Route = {
+      ...route,
+      variants: [
+        {
+          ...route.variants[0],
+          places: ['city', 'next'].map((id) => ({
+            kind: 'via' as const,
+            place: { id, label: id },
+            travel: { minutes: 30 },
+          })),
+        },
+      ],
+    };
+    const north = { south: 5, west: 1, north: 6, east: 2 };
+    const found = await routeAreaVias([two], {
+      area: async (id) => (id === 'city' ? box : north),
+      path: async (from, to) => {
+        if (to === 'city') return line([0, 1.5], [1.5, 1.5]);
+        return from === 'city' ? line([1.5, 1.5], [7, 1.5]) : line([0, 0], [3, 0]);
+      },
+    });
+    expect(found.get(viaKey('r', 'v', 1))?.passed).toBe(false);
+  });
+
   it('leaves a passed town out of the days but keeps its map on the road', async () => {
     const routing = await routeAreaVias([route], lookups(through));
     expect(markRoute(route, routing, 'days').variants[0].places[0].routeBy).toBeNull();

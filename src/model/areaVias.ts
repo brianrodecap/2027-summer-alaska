@@ -121,9 +121,11 @@ async function missedVia(
   route: Route,
   variant: RouteVariant,
   dropped: ReadonlyMap<number, Bounds>,
+  points: ReadonlyMap<number, string>,
   path: AreaLookups['path'],
 ): Promise<number | null> {
-  const idAt = (i: number) => (dropped.has(i) ? null : (variant.places[i].place?.id ?? null));
+  const idAt = (i: number) =>
+    dropped.has(i) ? null : (points.get(i) ?? variant.places[i].place?.id ?? null);
   const ids = [route.from.id, ...variant.places.map((_, i) => idAt(i)), route.to.id];
   for (const [i, area] of dropped) {
     // `ids` has the start ahead of the places, so place i is at i + 1.
@@ -151,44 +153,73 @@ export type ViaRouting = ReadonlyMap<string, ViaRoute>;
 export async function routeAreaVias(routes: Route[], lookups = LOOKUPS): Promise<ViaRouting> {
   const routing = new Map<string, ViaRoute>();
   let offline = false;
+  // Where the road from `fromId` to `toId` reaches a town; null when it can't be said.
+  const roadPoint = async (fromId: string | null, toId: string | null, area: Bounds) => {
+    try {
+      const road = fromId && toId ? await lookups.path(fromId, toId) : null;
+      const entered = road && entryPoint(road, area);
+      return entered ? roadPointId(entered) : null;
+    } catch (err) {
+      offline ||= isOfflineError(err);
+      return null;
+    }
+  };
   const areaOf = async (entry: RoutePlaceEntry) =>
     entry.kind === 'via' && entry.place?.id ? lookups.area(entry.place.id) : null;
   const check = async (route: Route, variant: RouteVariant) => {
     try {
       const areas = await Promise.all(variant.places.map(areaOf));
       const dropped = new Map(areas.flatMap((area, i) => (area ? [[i, area] as const] : [])));
-      // A via put back changes the road past the others, so they are all tried again.
-      let missed = await missedVia(route, variant, dropped, lookups.path);
+      // What each via still routed to is steered by, in driving order: each point is
+      // found on the way from the one before it.
+      const steer = async () => {
+        const points = new Map<number, string>();
+        let fromId = route.from.id;
+        for (const [i, entry] of variant.places.entries()) {
+          const id = entry.place?.id ?? null;
+          const area = areas[i];
+          if (dropped.has(i)) continue;
+          const point = area ? await roadPoint(fromId, id, area) : null;
+          if (point) points.set(i, point);
+          fromId = point ?? id ?? fromId;
+        }
+        return points;
+      };
+      // A town counts as passed only on the road actually routed. A via put back changes
+      // that road past the others, so they are all tried again.
+      let points = await steer();
+      let missed = await missedVia(route, variant, dropped, points, lookups.path);
       while (missed !== null) {
         dropped.delete(missed);
-        missed = await missedVia(route, variant, dropped, lookups.path);
+        points = await steer();
+        missed = await missedVia(route, variant, dropped, points, lookups.path);
       }
+      for (const [i, point] of points)
+        routing.set(viaKey(route._id, variant.id, i), { passed: false, point });
+      for (const i of areas.keys())
+        if (areas[i] && !dropped.has(i) && !points.has(i))
+          routing.set(viaKey(route._id, variant.id, i), { passed: false, point: null });
       // What is known already, so that a point that can't be had doesn't lose it.
       for (const i of dropped.keys())
         routing.set(viaKey(route._id, variant.id, i), { passed: true, point: null });
-      // The last place the road is sent to.
-      let fromId: string | null = route.from.id;
-      for (const [i, entry] of variant.places.entries()) {
-        const area = areas[i];
-        const id = entry.place?.id ?? null;
-        if (!area) {
-          fromId = id ?? fromId;
-          continue;
-        }
-        const passed = dropped.has(i);
-        // Past a town the road goes through, the next place still routed to leads there.
-        const next = variant.places.find((p, j) => j > i && !dropped.has(j) && p.place?.id);
-        const toId = passed ? (next?.place?.id ?? route.to.id) : id;
-        let point: string | null = null;
-        try {
-          const road = fromId && toId ? await lookups.path(fromId, toId) : null;
-          const entered = road && entryPoint(road, area);
-          point = entered ? roadPointId(entered) : null;
-        } catch (err) {
-          offline ||= isOfflineError(err);
-        }
-        routing.set(viaKey(route._id, variant.id, i), { passed, point });
-        if (!passed) fromId = point ?? id ?? fromId;
+      // A passed town's own point, for a map that keeps its line on the road: found on
+      // the way to the next place still routed to.
+      const routed = (i: number) =>
+        dropped.has(i) ? null : (points.get(i) ?? variant.places[i].place?.id ?? null);
+      for (const [i, area] of dropped) {
+        const fromId =
+          variant.places
+            .map((_, j) => routed(j))
+            .slice(0, i)
+            .reverse()
+            .find((id) => id) ?? route.from.id;
+        const toId =
+          variant.places
+            .map((_, j) => routed(j))
+            .slice(i + 1)
+            .find((id) => id) ?? route.to.id;
+        const point = await roadPoint(fromId, toId, area);
+        routing.set(viaKey(route._id, variant.id, i), { passed: true, point });
       }
     } catch (err) {
       offline ||= isOfflineError(err);
