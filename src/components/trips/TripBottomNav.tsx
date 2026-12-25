@@ -72,6 +72,8 @@ export function TripBottomNav() {
           bottom: 0,
           zIndex: 'appBar',
           pb: 'env(safe-area-inset-bottom)',
+          // Without the raised-surface tint, so the inset under the bar is the bar's color.
+          backgroundImage: 'none',
         }}
       >
         <BottomNavigation
