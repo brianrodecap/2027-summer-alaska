@@ -27,6 +27,7 @@ import {
 } from 'react';
 
 import { useKeyedAsync } from '../../hooks/useKeyedAsync';
+import { useLegMode } from '../../hooks/useLegMode';
 import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import {
@@ -1071,18 +1072,14 @@ export const DayTimeline = memo(function DayTimeline({
     [scenarioId, now, filtered, day.date, day.clock],
   );
   const line = scenarioId === null ? ownLine : inheritedLine;
-  const overrides = useTripData().data?.travelModeOverrides;
+  const legMode = useLegMode();
   const inheritedLinks = useContext(MapsLinksContext);
   const ownLinks = useMemo(
     () =>
       scenarioId === null
-        ? mapsLinks(
-            dayLegs(filtered, day.date),
-            (leg) => resolveTravelMode(overrides ?? [], leg.segmentKey),
-            trip ? 'reader' : 'leg',
-          )
+        ? mapsLinks(dayLegs(filtered, day.date), legMode, trip ? 'reader' : 'leg')
         : null,
-    [scenarioId, filtered, day.date, overrides, trip],
+    [scenarioId, filtered, day.date, legMode, trip],
   );
   const dayStart = `${day.date}T00:00`;
 

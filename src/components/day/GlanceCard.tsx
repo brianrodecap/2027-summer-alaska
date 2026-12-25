@@ -5,11 +5,11 @@ import { alpha } from '@mui/material/styles';
 import Typography from '@mui/material/Typography';
 import { type ReactNode, useMemo } from 'react';
 
+import { useLegMode } from '../../hooks/useLegMode';
 import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import { bookingPanel, statusLabel } from '../../model/bookingDetails';
 import { isOpenBooking } from '../../model/bookings';
-import { resolveTravelMode } from '../../model/editForms';
 import { dotted, formatMinutes, lodgingBits } from '../../model/formatting';
 import { type Glance, glanceFor, glanceLegs } from '../../model/glance';
 import { type TravelLeg } from '../../model/listHops';
@@ -17,10 +17,9 @@ import { mapsUrlTo } from '../../model/mapsChain';
 import { placePhone } from '../../model/places';
 import type { RowItem } from '../../model/rowItem';
 import { stayName, stayRoom } from '../../model/stayPlaces';
-import { addDaysStr, dateOnly } from '../../model/tripModel';
+import { addDaysStr, buildDirectionsUrl, dateOnly, routeStop } from '../../model/tripModel';
 import type { Day, EnrichedStay } from '../../model/types';
 import { useLiveDays } from '../../state/useLiveDays';
-import { useTripData } from '../../state/useTripData';
 import { BRAND_CREAM, BRAND_NAVY } from '../../theme';
 import { usePlaceDetails } from '../detail/usePlaceDetails';
 import { materialIcon } from '../shared/materialIcon';
@@ -58,11 +57,11 @@ function TodayCard({ day, now }: { day: Day; now: number }) {
 
 // Google Maps directions from where the reader is to the card's stop.
 function DirectionsButton({ legs }: { legs: TravelLeg[] }) {
-  const { data } = useTripData();
-  const modeOf = (leg: TravelLeg) =>
-    resolveTravelMode(data?.travelModeOverrides ?? [], leg.segmentKey);
-  const href = mapsUrlTo(legs, modeOf);
-  if (!href) return null;
+  const href = mapsUrlTo(legs, useLegMode());
+  return href ? <DirectionsLink href={href} /> : null;
+}
+
+function DirectionsLink({ href }: { href: string }) {
   return (
     <Button
       variant="contained"
@@ -94,6 +93,7 @@ function TonightCard({
   next: RowItem[];
 }) {
   const place = stay.lodging?.place;
+  const stop = place ? routeStop(place) : null;
   const { details } = usePlaceDetails(place?.id ?? null);
   const phone = placePhone(details, place);
   const { booking } = stay;
@@ -111,18 +111,21 @@ function TonightCard({
       headline={stayName(stay) ?? 'Lodging still open'}
       detail={dotted([...lodgingBits(stayRoom(stay)), payment])}
       action={
-        phone && (
-          <Button
-            variant="outlined"
-            size="small"
-            color="inherit"
-            startIcon={<CallIcon />}
-            href={`tel:${phone}`}
-            sx={{ mt: 1 }}
-          >
-            Call
-          </Button>
-        )
+        <>
+          {stop && <DirectionsLink href={buildDirectionsUrl(null, stop, [])} />}
+          {phone && (
+            <Button
+              variant="outlined"
+              size="small"
+              color="inherit"
+              startIcon={<CallIcon />}
+              href={`tel:${phone}`}
+              sx={{ mt: 1 }}
+            >
+              Call
+            </Button>
+          )}
+        </>
       }
       next={next}
     />

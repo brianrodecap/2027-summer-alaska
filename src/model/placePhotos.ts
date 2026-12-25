@@ -75,9 +75,9 @@ export function autoPlaceImage(
 // A resolved place with no image yet, given its primary photo; any other place
 // as is (the same object, so a pass over unchanged places stays cheap).
 export function withPrimaryImage<P extends Place | null | undefined>(place: P): P {
-  return place?.id && !place.images?.length
-    ? { ...place, images: [placePrimaryImage(place.id)] }
-    : place;
+  // Google's count isn't known here, so any resolved place is taken to have one.
+  const image = place && autoPlaceImage(place.id, place.images, 1);
+  return image ? { ...place, images: [image] } : place;
 }
 
 // A place just picked from a search over `previous`, with its primary photo. A

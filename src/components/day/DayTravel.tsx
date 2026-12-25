@@ -5,16 +5,15 @@ import Skeleton from '@mui/material/Skeleton';
 import Tooltip from '@mui/material/Tooltip';
 import { useContext, useMemo } from 'react';
 
+import { useLegMode } from '../../hooks/useLegMode';
 import { useLegTravel } from '../../hooks/useLegTravel';
 import { useNowOn } from '../../hooks/useNow';
 import { mapRouteNodes } from '../../model/dayMap';
-import { resolveTravelMode } from '../../model/editForms';
 import { formatMinutes } from '../../model/formatting';
 import { dayLegs, type TravelLeg } from '../../model/listHops';
 import { nextMapsUrl } from '../../model/mapsChain';
 import { nowLine } from '../../model/nowLine';
 import type { Day } from '../../model/types';
-import { useTripData } from '../../state/useTripData';
 import { InfoLink } from '../shared/InfoLink';
 import { MapsPin } from '../shared/MapsPin';
 import { materialIcon } from '../shared/materialIcon';
@@ -61,7 +60,7 @@ export function DayTravel({
   alwaysShown?: boolean;
 }) {
   const legs = useMemo(() => dayLegs(day.rows, day.date), [day.rows, day.date]);
-  const { data } = useTripData();
+  const modeOf = useLegMode();
   const { value: travel, loading } = useDayTravelTotal(legs, active);
   // On the day itself, the link starts after what the now-line has finished.
   const now = useNowOn(day.date, day.clock);
@@ -72,10 +71,10 @@ export function DayTravel({
       nextMapsUrl(
         legs,
         now === null ? null : (nowLine(day.rows, day.date, now, day.clock)?.finished ?? null),
-        (leg) => resolveTravelMode(data?.travelModeOverrides ?? [], leg.segmentKey),
+        modeOf,
         trip ? 'reader' : 'leg',
       ),
-    [legs, now, day.rows, day.date, day.clock, data?.travelModeOverrides, trip],
+    [legs, now, day.rows, day.date, day.clock, modeOf, trip],
   );
   // A day with no place to put on a map has none to open.
   const mappable = useMemo(
